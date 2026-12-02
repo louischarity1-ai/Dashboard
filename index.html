@@ -149,6 +149,7 @@ html[data-mode="night"] .bar-item .rounded-t-md { border-top-color: rgba(255,255
 input[type="date"] { display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; font-size: calc(15px * var(--fs)); text-align: left; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .bar-cad { color: var(--cd); }
+.bar-item div { font-size: 11px; line-height: 1.15; white-space: nowrap; }
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=t.co||0.62;h.dataset.pal=t.pal||"s90";h.dataset.bg=t.bg==="grid"?"grid":"plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"?"equal":"scale";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="s90";document.documentElement.dataset.mode="day"}</script>
 </head>
@@ -619,7 +620,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
       lvMsg.textContent = "";
       try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e2) {}
     } catch (err) {
-      setSt(kind, err && err.name === "NotFoundError" ? "cancelled" : "failed (" + (err && err.message ? err.message : "error") + ")");
+      setSt(kind, err && err.name === "NotFoundError" ? "cancelled" : "failed (" + (err && err.name ? err.name : "error") + (err && err.message ? ": " + err.message : "") + ")");
     }
   }
   btnConnP.addEventListener("click", function() { connectSensor("power"); });
@@ -726,7 +727,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var rg = el("input"); rg.type = "range"; rg.min = "35"; rg.max = "100"; rg.value = "62"; rg.style.width = "150px";
   rg.addEventListener("input", function() { var t = curTheme(); t.co = rg.value / 100; setTheme(t); });
   trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Card opacity", rg); trow("Night mode", sw);
-  themeSec.appendChild(el("div", "text-xs text-slate-400", "Build: set2 diag · Web Bluetooth: " + (navigator.bluetooth ? "available" : "not available") + " · pointer events: " + (window.PointerEvent ? "yes" : "no")));
+  themeSec.appendChild(el("div", "text-xs text-slate-400", "Build: set2b diag · Web Bluetooth: " + (navigator.bluetooth ? "available" : "not available") + " · pointer events: " + (window.PointerEvent ? "yes" : "no")));
   function curTheme() {
     var h = document.documentElement;
     return { pal: h.dataset.pal || "s90", mode: h.dataset.mode || "day", bg: h.dataset.bg === "grid" ? "grid" : "plain", fs: h.dataset.fs || "n", bw: h.dataset.bw === "equal" ? "equal" : "scale", co: parseFloat(h.style.getPropertyValue("--co")) || 0.62 };
@@ -764,7 +765,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   function barGeom(w) {
     var eq = document.documentElement.dataset.bw === "equal", xs = new Array(), ws = new Array(), x = 0;
     w.steps.forEach(function(s) {
-      var bw = eq ? 72 : Math.max(48, Math.round(s.durationSec * 0.2));
+      var bw = eq ? 72 : Math.max(56, Math.round(s.durationSec * 0.2));
       xs.push(x); ws.push(bw); x += bw + 6;
     });
     return { xs: xs, ws: ws, total: x - 6 };
@@ -795,7 +796,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     w.steps.forEach(function(s, si) {
       var sw = Math.round((s.ftpPct / 100) * state.ftp);
       var sh = Math.round((s.lthrPct / 100) * state.lthr);
-      var bH = Math.max(16, Math.round((s.ftpPct / maxPct) * 48));
+      var bH = Math.max(14, Math.round((s.ftpPct / maxPct) * 40));
       var col = /warm|cool/i.test(s.name) ? "bar-book" : s.ftpPct <= 55 ? "bar-rest" : s.ftpPct >= 115 ? "bar-vo2" : s.ftpPct >= 95 ? "bar-thr" : s.ftpPct >= 76 ? "bar-tempo" : "bar-z2";
 
       var wrap = el("div", "bar-item flex flex-col items-center justify-end shrink-0");
@@ -805,7 +806,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
         el("div", "text-[11px] font-extrabold text-white", sw + "W"),
         el("div", "text-[10px] font-semibold text-rose-300", sh + " bpm"),
         el("div", "text-[10px] font-bold text-purple-300", "RPE " + s.rpe),
-        el("div", "text-[10px] font-semibold bar-cad", s.cad ? s.cad.at(0) + "-" + s.cad.at(1) + " rpm" : "free")
+        el("div", "text-[10px] font-semibold bar-cad", s.cad ? s.cad.at(0) + "-" + s.cad.at(1) + (g.ws.at(si) < 64 ? "" : " rpm") : "free")
       );
       var bar = el("div", "w-full rounded-t-md border-t-2 " + col);
       bar.style.height = bH + "px";
@@ -829,8 +830,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     }
     scrubber.style.left = sx + "px";
     if (!padDrag && Date.now() - lastUser > 4000) {
-      var vw = scrollBox.clientWidth, sl = scrollBox.scrollLeft;
-      if (sx > sl + vw * 0.85 || sx < sl) scrollBox.scrollTo({ left: Math.max(0, sx - vw * 0.3), behavior: "smooth" });
+      var vw = scrollBox.clientWidth, sl = scrollBox.scrollLeft, ci = info.index, ni = Math.min(ci + 1, w.steps.length - 1);
+      var sxS = sx + 8, curL = g.xs.at(ci) + 8, nextR = g.xs.at(ni) + g.ws.at(ni) + 16;
+      if (nextR > sl + vw || sxS < sl + 8) {
+        var T = (nextR - vw <= curL - 6) ? curL - 6 : nextR - vw;
+        T = Math.max(0, Math.min(T, sxS - 24));
+        if (Math.abs(T - sl) > 4) scrollBox.scrollTo({ left: T, behavior: "smooth" });
+      }
     }
   }
   function scrubAt(clientX) {
