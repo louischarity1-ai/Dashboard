@@ -222,13 +222,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
   try {
     var sb = JSON.parse(localStorage.getItem("cyc_base_v3"));
-    if (sb) { state.ftp = sb.ftp || 240; state.lthr = sb.lthr || 175; }
+    state.maxhr = 195;
+    if (sb) { state.ftp = sb.ftp || 240; state.lthr = sb.lthr || 175; if (sb.maxhr) state.maxhr = sb.maxhr; }
     var sl = JSON.parse(localStorage.getItem("cyc_logs_v3"));
     if (Array.isArray(sl)) state.logs = sl;
   } catch (e) {}
 
   function saveState() {
-    localStorage.setItem("cyc_base_v3", JSON.stringify({ ftp: state.ftp, lthr: state.lthr }));
+    localStorage.setItem("cyc_base_v3", JSON.stringify({ ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }));
     localStorage.setItem("cyc_logs_v3", JSON.stringify(state.logs));
   }
 
@@ -284,6 +285,15 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     return "";
   }
   function fmtDur(sec) { if (sec <= 60) return sec + "s"; return (Math.round(sec / 6) / 10) + "m"; }
+  function assignHr(title, steps) {
+    if (!/norwegian/i.test(title)) return;
+    var mx = state.maxhr;
+    steps.forEach(function(s) {
+      if (s.name === "Warm-Up" || s.name === "Cool-Down") return;
+      s.hrBand = s.name === "Recovery" ? new Array(Math.round(0.65 * mx), Math.round(0.75 * mx)) : new Array(Math.round(0.90 * mx), Math.round(0.95 * mx));
+    });
+  }
+  function hrTarget(s) { return s.hrBand ? Math.round((s.hrBand.at(0) + s.hrBand.at(1)) / 2) : Math.round((s.lthrPct / 100) * state.lthr); }
   function getWorkout() {
     var cat = CATEGORIES.find(function(c) { return c.id === state.catId; }) || CATEGORIES.at(0);
     var title = PROTOCOLS[cat.id][state.env][state.workoutIdx];
@@ -308,6 +318,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     }
     steps.push({ name: "Cool-Down", durationSec: 300, ftpPct: 50, lthrPct: 60, rpe: 2 });
     assignCad(cat, title, steps);
+    assignHr(title, steps);
     var totalSec = steps.reduce(function(a, b) { return a + b.durationSec; }, 0);
     return {
       title: title, cat: cat, env: state.env, steps: steps, totalSec: totalSec,
@@ -504,7 +515,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   lthrTop.append(el("span", "text-slate-700", "Lactate Threshold Heart Rate (LTHR)"), lthrValSpan);
   var lthrSlider = el("input", "w-full"); lthrSlider.type = "range"; lthrSlider.min = 120; lthrSlider.max = 210; lthrSlider.value = state.lthr;
   lthrRow.append(lthrTop, lthrSlider);
-  baseSec.append(ftpRow, lthrRow);
+  var mhRow = el("div", "");
+  var mhTop = el("div", "flex justify-between items-center gap-2");
+  var mhInput = el("input", ""); mhInput.type = "number"; mhInput.min = "140"; mhInput.max = "230"; mhInput.value = state.maxhr;
+  mhInput.setAttribute("inputmode", "numeric"); mhInput.style.cssText = "width:84px;text-align:center;padding:6px;";
+  var mhBox = el("div", "flex items-center gap-2"); mhBox.append(mhInput, el("span", "text-sm font-bold", "bpm"));
+  mhTop.append(el("span", "font-bold text-sm", "Maximum Heart Rate (Max HR)"), mhBox);
+  mhRow.appendChild(mhTop);
+  baseSec.append(ftpRow, lthrRow, mhRow);
 
   /* ===== LIVE RIDE (Web Bluetooth) ===== */
   var IN = "var(--in)", HI = "var(--hi)", LO = "var(--lo)", WHITE = "inherit";
@@ -590,22 +608,26 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     live.hr = (dv.getUint8(0) & 1) ? dv.getUint16(1, true) : dv.getUint8(1);
   }
 
-  async function connectSensor(kind) {
-    if (!navigator.bluetooth) { lvMsg.textContent = "Web Bluetooth is not available here. Open this page in Bluefy."; return; }
+  function loadSensors() { try { return JSON.parse(localStorage.getItem("cyc_sensors_v1")) || {}; } catch (e) { return {}; } }
+  function saveSensor(kind, dev) {
+    try { var o = loadSensors(); o[kind] = { id: dev.id, name: dev.name || "sensor" }; localStorage.setItem("cyc_sensors_v1", JSON.stringify(o)); } catch (e) {}
+  }
+  function savedHint(kind) { var o = loadSensors(), v = o[kind]; return v ? "tap Connect (last: " + v.name + ")" : "not connected"; }
+  async function wireDevice(kind, dev) {
     var svc = kind === "power" ? "cycling_power" : "heart_rate";
     var chr = kind === "power" ? "cycling_power_measurement" : "heart_rate_measurement";
     var handler = kind === "power" ? onPower : onHr;
-    try {
-      var dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }] });
-      var attach = async function() {
-        var srv = await dev.gatt.connect();
-        var s = await srv.getPrimaryService(svc);
-        var c = await s.getCharacteristic(chr);
-        await c.startNotifications();
-        c.addEventListener("characteristicvaluechanged", handler);
-        if (kind === "power") live.hasP = true; else live.hasH = true;
-        setSt(kind, "connected");
-      };
+    var attach = async function() {
+      var srv = await dev.gatt.connect();
+      var s = await srv.getPrimaryService(svc);
+      var c = await s.getCharacteristic(chr);
+      await c.startNotifications();
+      c.addEventListener("characteristicvaluechanged", handler);
+      if (kind === "power") live.hasP = true; else live.hasH = true;
+      setSt(kind, "connected");
+    };
+    if (!dev.wiredOnce) {
+      dev.wiredOnce = true;
       dev.addEventListener("gattserverdisconnected", async function() {
         for (var n = 1; n <= 4; n++) {
           setSt(kind, "reconnecting (" + n + "/4)...");
@@ -615,16 +637,51 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
         if (kind === "power") live.hasP = false; else live.hasH = false;
         setSt(kind, "lost. Tap Connect to retry.");
       });
-      setSt(kind, "connecting...");
-      await attach();
-      lvMsg.textContent = "";
-      try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e2) {}
+    }
+    setSt(kind, "connecting...");
+    await attach();
+    saveSensor(kind, dev);
+    lvMsg.textContent = "";
+    try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e2) {}
+  }
+  async function connectSensor(kind) {
+    if (!navigator.bluetooth) { lvMsg.textContent = "Web Bluetooth is not available here. Open this page in Bluefy."; return; }
+    var svc = kind === "power" ? "cycling_power" : "heart_rate";
+    try {
+      var dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }] });
+      await wireDevice(kind, dev);
     } catch (err) {
       setSt(kind, err && err.name === "NotFoundError" ? "cancelled" : "failed (" + (err && err.name ? err.name : "error") + (err && err.message ? ": " + err.message : "") + ")");
     }
   }
+  async function tryAuto(kind, dev) {
+    setSt(kind, "searching (saved)...");
+    try { await wireDevice(kind, dev); return; } catch (e) {}
+    try {
+      if (dev.watchAdvertisements) {
+        var once = function() { dev.removeEventListener("advertisementreceived", once); wireDevice(kind, dev).catch(function() { setSt(kind, savedHint(kind)); }); };
+        dev.addEventListener("advertisementreceived", once);
+        await dev.watchAdvertisements();
+        setSt(kind, "waiting for saved sensor...");
+      } else { setSt(kind, savedHint(kind)); }
+    } catch (e) { setSt(kind, savedHint(kind)); }
+  }
+  async function autoReconnect() {
+    var saved = loadSensors();
+    if (saved.power) setSt("power", savedHint("power"));
+    if (saved.hr) setSt("hr", savedHint("hr"));
+    if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== "function") return;
+    var list;
+    try { list = await navigator.bluetooth.getDevices(); } catch (e) { return; }
+    new Array("power", "hr").forEach(function(kind) {
+      var sv = saved[kind]; if (!sv) return;
+      var dev = list.find(function(d) { return d.id === sv.id; });
+      if (dev) tryAuto(kind, dev);
+    });
+  }
   btnConnP.addEventListener("click", function() { connectSensor("power"); });
   btnConnH.addEventListener("click", function() { connectSensor("hr"); });
+  autoReconnect();
 
   function pow3() {
     var now = Date.now(), a = live.pwr.filter(function(x) { return now - x.t <= 3000; });
@@ -673,12 +730,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     tC.val.style.color = (jp && band) ? zcol(cdr, "var(--cd)") : WHITE;
     setArrow(tC.arr, (jp && band) ? cdr : 0);
     tC.sub.textContent = band ? band.at(0) + "-" + band.at(1) + " rpm" : "free";
-    var th = Math.round(st.lthrPct / 100 * state.lthr), hp = Math.round(live.hr / state.lthr * 100), hd = zdir(live.hr, th, 0.04), jh = live.hasH && judge;
+    var th = hrTarget(st), htol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04, hLbl = st.hrBand ? st.hrBand.at(0) + "-" + st.hrBand.at(1) : th;
+    var hp = Math.round(live.hr / state.lthr * 100), hd = zdir(live.hr, th, htol), jh = live.hasH && judge;
     tH.val.textContent = live.hasH ? live.hr + " bpm" : "--";
     tH.val.style.color = jh ? zcol(hd, "var(--hrc)") : WHITE;
     setArrow(tH.arr, jh ? hd : 0);
-    tH.sub.textContent = (live.hasH ? "Z" + hz(hp) + " · " + hp + "% LTHR · " : "") + "target " + th + " bpm";
-    setGauge(gH, live.hr, th, 0.04, 0.15, zcol(hd, "var(--hrc)"), live.hasH);
+    tH.sub.textContent = (live.hasH ? "Z" + hz(hp) + " · " + hp + "% LTHR · " : "") + "target " + hLbl + " bpm";
+    setGauge(gH, live.hr, th, htol, 0.15, zcol(hd, "var(--hrc)"), live.hasH);
     var d = decouple(), dd = (d !== null && d >= 5) ? 1 : 0;
     tD.val.textContent = d === null ? "--" : d.toFixed(1) + " %";
     tD.val.style.color = d === null ? WHITE : zcol(dd, "var(--dr)");
@@ -727,7 +785,20 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var rg = el("input"); rg.type = "range"; rg.min = "35"; rg.max = "100"; rg.value = "62"; rg.style.width = "150px";
   rg.addEventListener("input", function() { var t = curTheme(); t.co = rg.value / 100; setTheme(t); });
   trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Card opacity", rg); trow("Night mode", sw);
-  themeSec.appendChild(el("div", "text-xs text-slate-400", "Build: set2b diag · Web Bluetooth: " + (navigator.bluetooth ? "available" : "not available") + " · pointer events: " + (window.PointerEvent ? "yes" : "no")));
+  var capTxt = function() {
+    var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
+    return "Build: step1 · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+      " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
+      " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
+      " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · pointer events " + yn(window.PointerEvent);
+  };
+  themeSec.appendChild(el("div", "text-xs text-slate-400", capTxt()));
+  var btnForget = el("button", "pal-btn", "Forget saved sensors");
+  btnForget.addEventListener("click", function() {
+    try { localStorage.removeItem("cyc_sensors_v1"); } catch (e) {}
+    setSt("power", live.hasP ? "connected" : "not connected"); setSt("hr", live.hasH ? "connected" : "not connected");
+  });
+  themeSec.appendChild(btnForget);
   function curTheme() {
     var h = document.documentElement;
     return { pal: h.dataset.pal || "s90", mode: h.dataset.mode || "day", bg: h.dataset.bg === "grid" ? "grid" : "plain", fs: h.dataset.fs || "n", bw: h.dataset.bw === "equal" ? "equal" : "scale", co: parseFloat(h.style.getPropertyValue("--co")) || 0.62 };
@@ -775,7 +846,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     var info = stepAt(w, state.elapsedSec);
     var st = info.step;
     var watts = Math.round((st.ftpPct / 100) * state.ftp);
-    var hr = Math.round((st.lthrPct / 100) * state.lthr);
+    var hr = hrTarget(st);
 
     tCat.textContent = w.env + " • " + w.cat.name;
     tTitle.textContent = w.title;
@@ -795,7 +866,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
     w.steps.forEach(function(s, si) {
       var sw = Math.round((s.ftpPct / 100) * state.ftp);
-      var sh = Math.round((s.lthrPct / 100) * state.lthr);
+      var sh = hrTarget(s);
       var bH = Math.max(14, Math.round((s.ftpPct / maxPct) * 40));
       var col = /warm|cool/i.test(s.name) ? "bar-book" : s.ftpPct <= 55 ? "bar-rest" : s.ftpPct >= 115 ? "bar-vo2" : s.ftpPct >= 95 ? "bar-thr" : s.ftpPct >= 76 ? "bar-tempo" : "bar-z2";
 
@@ -1133,6 +1204,10 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     r.readAsText(f);
   });
 
+  mhInput.addEventListener("change", function() {
+    var v = Math.round(Number(mhInput.value));
+    if (v >= 140 && v <= 230) { state.maxhr = v; saveState(); renderTracker(); } else { mhInput.value = state.maxhr; }
+  });
   ftpSlider.addEventListener("input", function(e) {
     state.ftp = Number(e.target.value); ftpValSpan.textContent = state.ftp + " Watts"; saveState(); renderTracker();
   });
