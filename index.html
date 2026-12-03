@@ -151,7 +151,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .bar-cad { color: var(--cd); }
 .bar-item div { font-size: 11px; line-height: 1.15; white-space: nowrap; }
 </style>
-<script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=t.co||0.62;h.dataset.pal=t.pal||"s90";h.dataset.bg=t.bg==="grid"?"grid":"plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"?"equal":"scale";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="s90";document.documentElement.dataset.mode="day"}</script>
+<script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=t.co||0.62;h.dataset.pal=t.pal||"s90";h.dataset.bg=t.bg==="grid"?"grid":"plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"?"equal":"scale";h.dataset.voice=t.voice==="off"?"off":"on";h.dataset.silent=t.silent==="off"?"off":"on";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="s90";document.documentElement.dataset.mode="day"}</script>
 </head>
 <body>
   <div id="app"></div>
@@ -238,6 +238,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     if (!state.soundOn) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
       var osc = audioCtx.createOscillator();
       var gain = audioCtx.createGain();
       osc.frequency.value = freq || 880;
@@ -247,6 +248,44 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
       osc.start(); osc.stop(audioCtx.currentTime + (dur || 0.12));
     } catch (e) {}
   }
+
+
+  /* ===== STEP 3: silent-mode sound + spoken cues ===== */
+  var silentEl = null;
+  function silentWavUrl() {
+    var n = 2000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+    var w = function(o, t) { for (var i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    w(0, "RIFF"); dv.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, "data"); dv.setUint32(40, n, true); b.fill(128, 44);
+    return URL.createObjectURL(new Blob(new Array(b), { type: "audio/wav" }));
+  }
+  function unlockAudio() {
+    try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {}
+    if (document.documentElement.dataset.silent !== "off") {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      try {
+        if (!silentEl) { silentEl = document.createElement("audio"); silentEl.src = silentWavUrl(); silentEl.loop = true; silentEl.setAttribute("playsinline", ""); }
+        var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function() {});
+      } catch (e) {}
+    }
+    try { if ("speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
+  }
+  function stopSilent() {
+    try { if (silentEl) silentEl.pause(); } catch (e) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch (e) {}
+  }
+  function speak(text) {
+    if (!state.soundOn || document.documentElement.dataset.voice === "off" || !("speechSynthesis" in window)) return;
+    try { var u = new SpeechSynthesisUtterance(text); u.lang = navigator.language || "en-US"; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } catch (e) {}
+  }
+  function spokenDur(sec) { if (sec <= 60) return sec + " seconds"; var m = Math.round(sec / 6) / 10; return m === 1 ? "1 minute" : m + " minutes"; }
+  function sayStep(st) {
+    var t = st.name + ". " + spokenDur(st.durationSec) + " at " + Math.round(st.ftpPct / 100 * state.ftp) + " watts.";
+    t += st.cad ? " Cadence " + st.cad.at(0) + " to " + st.cad.at(1) + "." : " Cadence free.";
+    if (st.hrBand) t += " Heart rate " + st.hrBand.at(0) + " to " + st.hrBand.at(1) + ".";
+    return t;
+  }
+  document.addEventListener("touchend", function() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {} }, { once: true, passive: true });
 
   function fmtTime(sec) {
     var s = Math.max(0, Math.floor(sec));
@@ -760,7 +799,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     btns.forEach(function(b) { b.style.cssText = "flex:1;padding:9px 4px;white-space:nowrap;font-size:calc(13px * var(--fs));"; r.appendChild(b); });
     return r;
   }
-  var bTcx = el("button", "", "Export TCX"), bCsv = el("button", "", "Export CSV"), bJson = el("button", "", "Export JSON");
+  var bTcx = el("button", "", "Ride TCX"), bCsv = el("button", "", "Ride CSV"), bJson = el("button", "", "Ride JSON");
   var bShare = el("button", "", "Share TCX"), bBackup = el("button", "", "Backup all data"), bDiscard = el("button", "", "Discard ride");
   var recMsg = el("div", "text-xs text-slate-400 live-msg");
   recSec.append(recInfo, recFound, rowOf(new Array(bTcx, bCsv, bJson)), rowOf(new Array(bShare, bBackup, bDiscard)), recMsg);
@@ -918,18 +957,20 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var gPal = group(new Array({ k: "s90", l: "90s neon" }, { k: "her", l: "Heritage" }), "pal");
   var gBg = group(new Array({ k: "plain", l: "Plain" }, { k: "grid", l: "Grid" }), "bg");
   var gFs = group(new Array({ k: "n", l: "Normal" }, { k: "l", l: "Large" }, { k: "x", l: "XL" }), "fs");
+  var gVoice = group(new Array({ k: "on", l: "On" }, { k: "off", l: "Off" }), "voice");
+  var gSil = group(new Array({ k: "on", l: "On" }, { k: "off", l: "Off" }), "silent");
   var gBw = group(new Array({ k: "scale", l: "To scale" }, { k: "equal", l: "Equal" }), "bw");
   var sw = el("button", "sw"); sw.setAttribute("role", "switch"); sw.setAttribute("aria-label", "Night mode");
   sw.addEventListener("click", function() { var t = curTheme(); t.mode = t.mode === "night" ? "day" : "night"; setTheme(t); });
   var rg = el("input"); rg.type = "range"; rg.min = "35"; rg.max = "100"; rg.value = "62"; rg.style.width = "150px";
   rg.addEventListener("input", function() { var t = curTheme(); t.co = rg.value / 100; setTheme(t); });
-  trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Card opacity", rg); trow("Night mode", sw);
+  trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Card opacity", rg); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step2 · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step3 · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
-      " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
+      " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
   };
   themeSec.appendChild(el("div", "text-xs text-slate-400", capTxt()));
   var btnForget = el("button", "pal-btn", "Forget saved sensors");
@@ -940,15 +981,15 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   themeSec.appendChild(btnForget);
   function curTheme() {
     var h = document.documentElement;
-    return { pal: h.dataset.pal || "s90", mode: h.dataset.mode || "day", bg: h.dataset.bg === "grid" ? "grid" : "plain", fs: h.dataset.fs || "n", bw: h.dataset.bw === "equal" ? "equal" : "scale", co: parseFloat(h.style.getPropertyValue("--co")) || 0.62 };
+    return { pal: h.dataset.pal || "s90", mode: h.dataset.mode || "day", bg: h.dataset.bg === "grid" ? "grid" : "plain", fs: h.dataset.fs || "n", bw: h.dataset.bw === "equal" ? "equal" : "scale", voice: h.dataset.voice === "off" ? "off" : "on", silent: h.dataset.silent === "off" ? "off" : "on", co: parseFloat(h.style.getPropertyValue("--co")) || 0.62 };
   }
   function mark(g, v) { Object.keys(g.btns).forEach(function(k) { g.btns[k].classList.toggle("pal-on", k === v); }); }
   function setTheme(t) {
     var h = document.documentElement;
-    h.dataset.pal = t.pal; h.dataset.mode = t.mode; h.dataset.bg = t.bg; h.dataset.fs = t.fs; h.dataset.bw = t.bw;
+    h.dataset.pal = t.pal; h.dataset.mode = t.mode; h.dataset.bg = t.bg; h.dataset.fs = t.fs; h.dataset.bw = t.bw; h.dataset.voice = t.voice; h.dataset.silent = t.silent;
     h.style.setProperty("--co", t.co); h.style.setProperty("--cod", Math.min(1, t.co + 0.23));
     try { localStorage.setItem("cycTheme", JSON.stringify(t)); } catch (e) {}
-    mark(gPal, t.pal); mark(gBg, t.bg); mark(gFs, t.fs); mark(gBw, t.bw);
+    mark(gPal, t.pal); mark(gBg, t.bg); mark(gFs, t.fs); mark(gBw, t.bw); mark(gVoice, t.voice); mark(gSil, t.silent);
     if (String(rg.value) !== String(Math.round(t.co * 100))) rg.value = Math.round(t.co * 100);
     sw.setAttribute("aria-checked", t.mode === "night" ? "true" : "false");
     if (themeReady) { renderHistory(); renderTracker(); }
@@ -1091,9 +1132,11 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     var n = stepAt(w, state.elapsedSec);
     if (n.rem <= 3 && n.rem > 0) playBeep(660, 0.08);
     if (n.index !== p.index) playBeep(1046, 0.22);
+    if (state.elapsedSec === 1) speak("Starting. " + sayStep(w.steps.at(0)));
+    if (n.rem === 10 && n.index < w.steps.length - 1 && w.steps.at(n.index).durationSec > 10) speak("Next: " + sayStep(w.steps.at(n.index + 1)));
     if (state.elapsedSec >= w.totalSec) {
       state.elapsedSec = w.totalSec; state.isRunning = false;
-      btnPlay.innerHTML = ICON.play; playBeep(1174, 0.35);
+      btnPlay.innerHTML = ICON.play; playBeep(1174, 0.35); speak("Session complete."); setTimeout(stopSilent, 4000);
     }
     renderTracker();
   }, 1000);
@@ -1112,9 +1155,12 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   });
   catSelect.addEventListener("change", function(e) { state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
   workSelect.addEventListener("change", function(e) { state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
-  btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) acquireWake(); });
-  btnReset.addEventListener("click", function() { state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
-  btnSound.addEventListener("click", function() { state.soundOn = !state.soundOn; btnSound.innerHTML = state.soundOn ? ICON.on : ICON.off; });
+  btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); } else { stopSilent(); } });
+  btnReset.addEventListener("click", function() { stopSilent(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
+  btnSound.addEventListener("click", function() {
+    state.soundOn = !state.soundOn; btnSound.innerHTML = state.soundOn ? ICON.on : ICON.off;
+    if (state.soundOn) { if (state.isRunning) unlockAudio(); } else { stopSilent(); try { window.speechSynthesis.cancel(); } catch (e) {} }
+  });
 
   btnSend.addEventListener("click", function() {
     var w = getWorkout();
