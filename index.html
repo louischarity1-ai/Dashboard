@@ -170,43 +170,289 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   ];
 
   var PROTOCOLS = {
-    z1: {
-      Indoor: ["Easy High-Cadence Spin", "Post-Race Flush 30m", "95 RPM Neuromuscular Spin", "Active Blood-Flow Recovery", "Light Pedaling Efficiency", "Morning Wake-Up Spin", "30m Zero-Strain Flush", "Cadence Isolation Spin", "Easy Recovery Pyramid", "Evening Leg Opener"],
-      Outdoor: ["Flat Coffee Shop Spin", "Easy River Path Roll", "Low-Stress Cadence Ride", "Active Recovery Loop", "45m Flat Easy Spin", "Gentle Aerobic Flush", "Social Easy Spin", "Zero-Climb Recovery Ride", "Post-Event Leg Flush", "Easy Park Loop"]
-    },
-    z2: {
-      Indoor: ["60m Steady Zone 2 Base", "Aerobic Drift Control 75m", "Cadence-Varied Endurance", "Mitochondrial Base Block", "3x15m Steady Aerobic", "45m Time-Crunched Zone 2", "90m Endurance Builder", "Zone 2 + 5s Spin-Ups", "Fat Oxidation Base 60m", "Steady Aerobic Rhythm"],
-      Outdoor: ["60m Steady Aerobic Miles", "Rolling Endurance Base", "90m Zone 2 Road Ride", "Flat Aerobic Durability", "2-Hour Endurance Foundation", "Steady Out-and-Back Z2", "Aerobic Base Loop", "Controlled Heart-Rate Ride", "75m Endurance Cruise", "Low-Cadence Aerobic Base"]
-    },
-    z3: {
-      Indoor: ["2x20m Steady Tempo", "3x15m Low-Cadence Torque", "40m Continuous Tempo", "Tempo + 10s Sprints", "3x12m Progressive Tempo", "2x25m Fatigue Resistance", "Tempo Cadence Pyramids", "4x10m Tempo Build", "Tempo + Z2 Extended", "3x15m Seated Force"],
-      Outdoor: ["Rolling Terrain Tempo", "False-Flat Sustained Tempo", "2x20m Headwind Tempo", "Group Paceline Tempo", "45m Steady Road Tempo", "Tempo Climb Simulation", "3x15m Aero Tuck Tempo", "Tempo w/ Town-Sign Jumps", "Progressive Road Tempo", "2x25m Gran Fondo Tempo"]
-    },
-    ss: {
-      Indoor: ["Classic 2x20m Sweet Spot", "3x15m Sweet Spot", "4x10m Sweet Spot Intro", "2x30m Extended Sweet Spot", "3x20m Sweet Spot Endurance", "Sweet Spot Over/Unders", "5x8m High-Cadence SS", "1x45m Continuous SS", "Sweet Spot Criss-Cross", "3x12m Low-Cadence SS"],
-      Outdoor: ["2x20m Uninterrupted Road SS", "3x15m Climb Sweet Spot", "4x10m Rolling Sweet Spot", "2x30m TT Position SS", "Tempo-to-Threshold Build", "3x20m Sustained Gradient", "Out-and-Back 40m SS", "SS w/ Corner Accelerations", "5x8m Brisk Group Pulls", "2x25m Race-Pace SS"]
-    },
-    z4: {
-      Indoor: ["Classic 2x20m Threshold", "3x12m Threshold Build", "Over/Unders 2m/1m", "4x8m Supra-Threshold", "1x30m Continuous TT", "3x15m Threshold Progression", "Threshold Criss-Cross", "5x6m Lactate Clearance", "2x15m Torque Threshold", "40/20 Threshold Repeats"],
-      Outdoor: ["2x20m Flat TT Course", "3x12m Sustained Climb", "Outdoor Rolling Over/Unders", "4x8m Headwind TT Repeats", "30m Uninterrupted TT", "3x15m Aero Tuck Threshold", "Breakaway Simulation 2x15m", "5x6m Brisk Paceline Pulls", "Progressive 25m Ascent", "Threshold w/ Standing Surges"]
-    },
-    hill: {
-      Indoor: ["1x15m Steady Gradient TT", "2x10m Negative Split Climb", "3x8m Seated/Standing Climb", "4x5m Steep Pitch Repeats", "12m Progressive Climb", "Over/Under Climb Pacing", "Low-Cadence Torque 2x10m", "3x6m Summit Finish", "15m Tempo-to-Threshold Climb", "2x8m Hill TT Benchmark"],
-      Outdoor: ["15m Sustained Climb TT", "2x10m Negative Split Ascent", "3x8m Rhythm-Change Climb", "4x5m Steep Hill Repeats", "12m Progressive Mountain Effort", "Rolling Climb Over/Unders", "65 RPM Seated Climb Torque", "3x6m Summit Attack", "15m Draft-Free Climb Pace", "2x8m Local Climb Benchmark"]
-    },
-    z5: {
-      Indoor: ["Classic 5x4m VO2 Max", "4x5m Aerobic Ceiling", "30/30 Billat Micro-Intervals", "40/20 Hard-Start VO2", "6x3m High-Cadence VO2", "Ronnestad 30/15s (3x13)", "VO2 Pyramid 1-2-3-4-3-2-1m", "Hard-Start 4x4m Surge", "8x2m Short VO2 Repeats", "4x4m Norwegian Intervals"],
-      Outdoor: ["5x4m Steep Hill Repeats", "4x5m Sustained Climb VO2", "Outdoor 30/30 Rolling Attacks", "6x3m Punchy Climb Repeats", "Hard-Start Breakaway 4x4m", "40/20 Crit Simulation", "Pyramid Hill Intervals", "8x2m False-Flat VO2", "4x4m Draft-Free Climb", "3x8m Variable Gradient VO2"]
-    },
-    z6: {
-      Indoor: ["Wingate 30s Repeats (6x30s)", "1-Min Anaerobic Capacity (6x1m)", "Tabata 20/10 Micro-Bursts", "Standing Starts (8x15s)", "Anaerobic Pyramid 30-60-30s", "Sprint-to-Threshold 4x15s+3m", "High-Cadence 10x10s Spins", "90s Glycolytic Torture (5x90s)", "45/45 Anaerobic Repeatability", "Lead-Out & Final Kick 5x60s"],
-      Outdoor: ["30s All-Out Road Sprints", "1-Min Steep Hill Attacks", "20/10 Crit Corner Jumps", "Big-Gear Standing Starts", "Rolling Terrain Attack Pyramid", "Breakaway 15s Sprint + 3m TT", "Downhill Overspeed 10x10s", "90s Power Climb Repeats", "45/45 Team Paceline Surges", "Bunch Sprint Lead-Out Sim"]
-    },
-    test: {
-      Indoor: ["Progressive Step Ramp Test", "Classic 20-Min FTP Test", "2x8-Min CTS Field Test", "1-Min Anaerobic Power Test", "5-Min VO2 Max Power Test", "30-Min LTHR Steady-State Test", "4-Point Power Profile Test", "60-Min Hour-of-Power TT", "60m Aerobic Decoupling Test", "Peak 5s & 15s Sprint Test"],
-      Outdoor: ["Graded Climb Ramp Test", "20-Min Uninterrupted Road FTP", "2x8-Min Hill Repeats FTP Test", "1-Min Uphill Power Benchmark", "5-Min Steep Hill VO2 Test", "30-Min Flat TT LTHR Test", "Outdoor 4-Point Power Profile", "40km / 60-Min Road TT", "60m Flat Endurance Drift Test", "Road Sprint Benchmark 5s/15s"]
-    }
-  };
+ "z1": {
+  "Indoor": [
+   "Easy High-Cadence Spin",
+   "Post-Race Flush 30m",
+   "95 RPM Neuromuscular Spin",
+   "Active Blood-Flow Recovery",
+   "Light Pedaling Efficiency",
+   "Morning Wake-Up Spin",
+   "30m Zero-Strain Flush",
+   "Cadence Isolation Spin",
+   "Easy Recovery Pyramid",
+   "Evening Leg Opener",
+   "20m Quick Leg Loosener",
+   "60m Easy Reset Spin"
+  ],
+  "Outdoor": [
+   "Flat Coffee Shop Spin",
+   "Easy River Path Roll",
+   "Low-Stress Cadence Ride",
+   "Active Recovery Loop",
+   "45m Flat Easy Spin",
+   "Gentle Aerobic Flush",
+   "Social Easy Spin",
+   "Zero-Climb Recovery Ride",
+   "Post-Event Leg Flush",
+   "Easy Park Loop",
+   "20m Easy Roll-Out",
+   "30m Easy Neighbourhood Spin",
+   "60m Easy Recovery Ride"
+  ]
+ },
+ "z2": {
+  "Indoor": [
+   "60m Steady Zone 2 Base",
+   "Aerobic Drift Control 75m",
+   "Cadence-Varied Endurance",
+   "Mitochondrial Base Block",
+   "3x15m Steady Aerobic",
+   "45m Time-Crunched Zone 2",
+   "90m Endurance Builder",
+   "Zone 2 + 5s Spin-Ups",
+   "Fat Oxidation Base 60m",
+   "Steady Aerobic Rhythm",
+   "30m Quick Zone 2",
+   "120m Long Aerobic Base"
+  ],
+  "Outdoor": [
+   "60m Steady Aerobic Miles",
+   "Rolling Endurance Base",
+   "90m Zone 2 Road Ride",
+   "Flat Aerobic Durability",
+   "2-Hour Endurance Foundation",
+   "Steady Out-and-Back Z2",
+   "Aerobic Base Loop",
+   "Controlled Heart-Rate Ride",
+   "75m Endurance Cruise",
+   "Low-Cadence Aerobic Base",
+   "30m Quick Aerobic Spin",
+   "45m Steady Aerobic Spin",
+   "150m Long Endurance Ride",
+   "180m Big Aerobic Day"
+  ]
+ },
+ "z3": {
+  "Indoor": [
+   "2x20m Steady Tempo",
+   "3x15m Low-Cadence Torque",
+   "40m Continuous Tempo",
+   "Tempo + 10s Sprints",
+   "3x12m Progressive Tempo",
+   "2x25m Fatigue Resistance",
+   "Tempo Cadence Pyramids",
+   "4x10m Tempo Build",
+   "Tempo + Z2 Extended",
+   "3x15m Seated Force",
+   "30m Compact Tempo",
+   "2x12m Tempo Intro",
+   "2x30m Long Tempo",
+   "3x20m Tempo Endurance"
+  ],
+  "Outdoor": [
+   "Rolling Terrain Tempo",
+   "False-Flat Sustained Tempo",
+   "2x20m Headwind Tempo",
+   "Group Paceline Tempo",
+   "45m Steady Road Tempo",
+   "Tempo Climb Simulation",
+   "3x15m Aero Tuck Tempo",
+   "Tempo w/ Town-Sign Jumps",
+   "Progressive Road Tempo",
+   "2x25m Gran Fondo Tempo",
+   "30m Compact Road Tempo",
+   "2x12m Rolling Tempo Intro",
+   "2x30m Steady Road Tempo",
+   "3x20m Fondo Tempo Endurance"
+  ]
+ },
+ "ss": {
+  "Indoor": [
+   "Classic 2x20m Sweet Spot",
+   "3x15m Sweet Spot",
+   "4x10m Sweet Spot Intro",
+   "2x30m Extended Sweet Spot",
+   "3x20m Sweet Spot Endurance",
+   "Sweet Spot Over/Unders",
+   "5x8m High-Cadence SS",
+   "1x45m Continuous SS",
+   "Sweet Spot Criss-Cross",
+   "3x12m Low-Cadence SS",
+   "1x20m SS Express",
+   "2x12m SS Short",
+   "3x25m Long Sweet Spot"
+  ],
+  "Outdoor": [
+   "2x20m Uninterrupted Road SS",
+   "3x15m Climb Sweet Spot",
+   "4x10m Rolling Sweet Spot",
+   "2x30m TT Position SS",
+   "Tempo-to-Threshold Build",
+   "3x20m Sustained Gradient",
+   "Out-and-Back 40m SS",
+   "SS w/ Corner Accelerations",
+   "5x8m Brisk Group Pulls",
+   "2x25m Race-Pace SS",
+   "1x20m Road SS Express",
+   "2x12m Rolling SS Short",
+   "3x25m Long Road Sweet Spot"
+  ]
+ },
+ "z4": {
+  "Indoor": [
+   "Classic 2x20m Threshold",
+   "3x12m Threshold Build",
+   "Over/Unders 2m/1m",
+   "4x8m Supra-Threshold",
+   "1x30m Continuous TT",
+   "3x15m Threshold Progression",
+   "Threshold Criss-Cross",
+   "5x6m Lactate Clearance",
+   "2x15m Torque Threshold",
+   "40/20 Threshold Repeats",
+   "2x8m Threshold Express",
+   "2x10m Threshold",
+   "4x12m Threshold Volume"
+  ],
+  "Outdoor": [
+   "2x20m Flat TT Course",
+   "3x12m Sustained Climb",
+   "Outdoor Rolling Over/Unders",
+   "4x8m Headwind TT Repeats",
+   "30m Uninterrupted TT",
+   "3x15m Aero Tuck Threshold",
+   "Breakaway Simulation 2x15m",
+   "5x6m Brisk Paceline Pulls",
+   "Progressive 25m Ascent",
+   "Threshold w/ Standing Surges",
+   "2x8m Road Threshold Express",
+   "2x10m Road Threshold",
+   "4x12m Road Threshold Volume"
+  ]
+ },
+ "hill": {
+  "Indoor": [
+   "1x15m Steady Gradient TT",
+   "2x10m Negative Split Climb",
+   "3x8m Seated/Standing Climb",
+   "4x5m Steep Pitch Repeats",
+   "12m Progressive Climb",
+   "Over/Under Climb Pacing",
+   "Low-Cadence Torque 2x10m",
+   "3x6m Summit Finish",
+   "15m Tempo-to-Threshold Climb",
+   "2x8m Hill TT Benchmark",
+   "4x8m Climb Repeats",
+   "4x10m Long Climb Repeats"
+  ],
+  "Outdoor": [
+   "15m Sustained Climb TT",
+   "2x10m Negative Split Ascent",
+   "3x8m Rhythm-Change Climb",
+   "4x5m Steep Hill Repeats",
+   "12m Progressive Mountain Effort",
+   "Rolling Climb Over/Unders",
+   "65 RPM Seated Climb Torque",
+   "3x6m Summit Attack",
+   "15m Draft-Free Climb Pace",
+   "2x8m Local Climb Benchmark",
+   "4x8m Hill Repeats",
+   "4x10m Long Hill Repeats"
+  ]
+ },
+ "z5": {
+  "Indoor": [
+   "Classic 5x4m VO2 Max",
+   "4x5m Aerobic Ceiling",
+   "30/30 Billat Micro-Intervals",
+   "40/20 Hard-Start VO2",
+   "6x3m High-Cadence VO2",
+   "Ronnestad 30/15s (3x13)",
+   "VO2 Pyramid 1-2-3-4-3-2-1m",
+   "Hard-Start 4x4m Surge",
+   "8x2m Short VO2 Repeats",
+   "4x4m Norwegian Intervals",
+   "3x4m VO2 Express",
+   "4x3m VO2 Short",
+   "6x4m VO2 Volume",
+   "Ronnestad 30/15s (4x13)"
+  ],
+  "Outdoor": [
+   "5x4m Steep Hill Repeats",
+   "4x5m Sustained Climb VO2",
+   "Outdoor 30/30 Rolling Attacks",
+   "6x3m Punchy Climb Repeats",
+   "Hard-Start Breakaway 4x4m",
+   "40/20 Crit Simulation",
+   "Pyramid Hill Intervals",
+   "8x2m False-Flat VO2",
+   "4x4m Draft-Free Climb",
+   "3x8m Variable Gradient VO2",
+   "3x4m Hill VO2 Express",
+   "4x3m Hill VO2 Short",
+   "6x4m Hill VO2 Volume"
+  ]
+ },
+ "z6": {
+  "Indoor": [
+   "Wingate 30s Repeats (6x30s)",
+   "1-Min Anaerobic Capacity (6x1m)",
+   "Tabata 20/10 Micro-Bursts",
+   "Standing Starts (8x15s)",
+   "Anaerobic Pyramid 30-60-30s",
+   "Sprint-to-Threshold 4x15s+3m",
+   "High-Cadence 10x10s Spins",
+   "90s Glycolytic Torture (5x90s)",
+   "45/45 Anaerobic Repeatability",
+   "Lead-Out & Final Kick 5x60s",
+   "4x30s Wingate Starter",
+   "Neuromuscular Sprint Sets 4x(6x10s)"
+  ],
+  "Outdoor": [
+   "30s All-Out Road Sprints",
+   "1-Min Steep Hill Attacks",
+   "20/10 Crit Corner Jumps",
+   "Big-Gear Standing Starts",
+   "Rolling Terrain Attack Pyramid",
+   "Breakaway 15s Sprint + 3m TT",
+   "Downhill Overspeed 10x10s",
+   "90s Power Climb Repeats",
+   "45/45 Team Paceline Surges",
+   "Bunch Sprint Lead-Out Sim",
+   "4x30s All-Out Road Sprints",
+   "Road Sprint Sets 4x(6x10s)"
+  ]
+ },
+ "test": {
+  "Indoor": [
+   "Progressive Step Ramp Test",
+   "Classic 20-Min FTP Test",
+   "2x8-Min CTS Field Test",
+   "1-Min Anaerobic Power Test",
+   "5-Min VO2 Max Power Test",
+   "30-Min LTHR Steady-State Test",
+   "4-Point Power Profile Test",
+   "60-Min Hour-of-Power TT",
+   "60m Aerobic Decoupling Test",
+   "Peak 5s & 15s Sprint Test"
+  ],
+  "Outdoor": [
+   "Graded Climb Ramp Test",
+   "20-Min Uninterrupted Road FTP",
+   "2x8-Min Hill Repeats FTP Test",
+   "1-Min Uphill Power Benchmark",
+   "5-Min Steep Hill VO2 Test",
+   "30-Min Flat TT LTHR Test",
+   "Outdoor 4-Point Power Profile",
+   "40km / 60-Min Road TT",
+   "60m Flat Endurance Drift Test",
+   "Road Sprint Benchmark 5s/15s"
+  ]
+ }
+};
+  var SPECS = {"Post-Race Flush 30m":{"wu":5,"cd":5,"d":"WU 5m, 20m steady, CD 5m","s":[["Block",1200,null]]},"30m Zero-Strain Flush":{"wu":5,"cd":5,"d":"WU 5m, 20m steady, CD 5m","s":[["Block",1200,null]]},"20m Quick Leg Loosener":{"wu":5,"cd":5,"d":"WU 5m, 10m steady, CD 5m","s":[["Block",600,null]]},"60m Easy Reset Spin":{"wu":5,"cd":5,"d":"WU 5m, 50m steady, CD 5m","s":[["Block",3000,null]]},"45m Flat Easy Spin":{"wu":5,"cd":5,"d":"WU 5m, 35m steady, CD 5m","s":[["Block",2100,null]]},"20m Easy Roll-Out":{"wu":5,"cd":5,"d":"WU 5m, 10m steady, CD 5m","s":[["Block",600,null]]},"30m Easy Neighbourhood Spin":{"wu":5,"cd":5,"d":"WU 5m, 20m steady, CD 5m","s":[["Block",1200,null]]},"60m Easy Recovery Ride":{"wu":5,"cd":5,"d":"WU 5m, 50m steady, CD 5m","s":[["Block",3000,null]]},"60m Steady Zone 2 Base":{"wu":5,"cd":5,"d":"WU 5m, 50m steady, CD 5m","s":[["Block",3000,null]]},"Aerobic Drift Control 75m":{"wu":5,"cd":5,"d":"WU 5m, 65m steady, CD 5m","s":[["Block",3900,null]]},"3x15m Steady Aerobic":{"wu":5,"cd":5,"d":"WU 5m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"45m Time-Crunched Zone 2":{"wu":5,"cd":5,"d":"WU 5m, 35m steady, CD 5m","s":[["Block",2100,null]]},"90m Endurance Builder":{"wu":5,"cd":5,"d":"WU 5m, 80m steady, CD 5m","s":[["Block",4800,null]]},"Zone 2 + 5s Spin-Ups":{"wu":5,"cd":5,"d":"WU 5m, 6 x (8.2m Z2 + 5s spin-up) = 50m, CD 5m","s":[["Z2",495,null],["Spin-up",5,null],["Z2",495,null],["Spin-up",5,null],["Z2",495,null],["Spin-up",5,null],["Z2",495,null],["Spin-up",5,null],["Z2",495,null],["Spin-up",5,null],["Z2",495,null],["Spin-up",5,null]]},"Fat Oxidation Base 60m":{"wu":5,"cd":5,"d":"WU 5m, 50m steady, CD 5m","s":[["Block",3000,null]]},"30m Quick Zone 2":{"wu":5,"cd":5,"d":"WU 5m, 20m steady, CD 5m","s":[["Block",1200,null]]},"120m Long Aerobic Base":{"wu":5,"cd":5,"d":"WU 5m, 110m steady, CD 5m","s":[["Block",6600,null]]},"60m Steady Aerobic Miles":{"wu":5,"cd":5,"d":"WU 5m, 50m steady, CD 5m","s":[["Block",3000,null]]},"90m Zone 2 Road Ride":{"wu":5,"cd":5,"d":"WU 5m, 80m steady, CD 5m","s":[["Block",4800,null]]},"2-Hour Endurance Foundation":{"wu":5,"cd":5,"d":"WU 5m, 110m steady, CD 5m","s":[["Block",6600,null]]},"75m Endurance Cruise":{"wu":5,"cd":5,"d":"WU 5m, 65m steady, CD 5m","s":[["Block",3900,null]]},"30m Quick Aerobic Spin":{"wu":5,"cd":5,"d":"WU 5m, 20m steady, CD 5m","s":[["Block",1200,null]]},"45m Steady Aerobic Spin":{"wu":5,"cd":5,"d":"WU 5m, 35m steady, CD 5m","s":[["Block",2100,null]]},"150m Long Endurance Ride":{"wu":5,"cd":5,"d":"WU 5m, 140m steady, CD 5m","s":[["Block",8400,null]]},"180m Big Aerobic Day":{"wu":5,"cd":5,"d":"WU 5m, 170m steady, CD 5m","s":[["Block",10200,null]]},"2x20m Steady Tempo":{"wu":5,"cd":5,"d":"WU 5m, 2 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"3x15m Low-Cadence Torque":{"wu":5,"cd":5,"d":"WU 5m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"40m Continuous Tempo":{"wu":5,"cd":5,"d":"WU 5m, 1 x 40m, CD 5m","s":[["Effort",2400,null]]},"Tempo + 10s Sprints":{"wu":5,"cd":5,"d":"WU 5m, 2 x 15m (tempo+3x10s), rest 4m, CD 5m","s":[["Tempo",290,null],["Sprint",10,"max"],["Tempo",290,null],["Sprint",10,"max"],["Tempo",290,null],["Sprint",10,"max"],["Rest",240,"rest"],["Tempo",290,null],["Sprint",10,"max"],["Tempo",290,null],["Sprint",10,"max"],["Tempo",290,null],["Sprint",10,"max"]]},"3x12m Progressive Tempo":{"wu":5,"cd":5,"d":"WU 5m, 3 x 12m @78/82/86%, rest 4m, CD 5m","s":[["Effort",720,78],["Rest",240,"rest"],["Effort",720,82],["Rest",240,"rest"],["Effort",720,86]]},"2x25m Fatigue Resistance":{"wu":5,"cd":5,"d":"WU 5m, 2 x 25m, rest 4m, CD 5m","s":[["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null]]},"4x10m Tempo Build":{"wu":5,"cd":5,"d":"WU 5m, 4 x 10m @78/82/86/90%, rest 4m, CD 5m","s":[["Effort",600,78],["Rest",240,"rest"],["Effort",600,82],["Rest",240,"rest"],["Effort",600,86],["Rest",240,"rest"],["Effort",600,90]]},"3x15m Seated Force":{"wu":5,"cd":5,"d":"WU 5m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"30m Compact Tempo":{"wu":5,"cd":5,"d":"WU 5m, 1 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null]]},"2x12m Tempo Intro":{"wu":5,"cd":5,"d":"WU 5m, 2 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"2x30m Long Tempo":{"wu":5,"cd":5,"d":"WU 5m, 2 x 30m, rest 4m, CD 5m","s":[["Effort",1800,null],["Rest",240,"rest"],["Effort",1800,null]]},"3x20m Tempo Endurance":{"wu":5,"cd":5,"d":"WU 5m, 3 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"2x20m Headwind Tempo":{"wu":5,"cd":5,"d":"WU 5m, 2 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"45m Steady Road Tempo":{"wu":5,"cd":5,"d":"WU 5m, 1 x 45m, CD 5m","s":[["Effort",2700,null]]},"3x15m Aero Tuck Tempo":{"wu":5,"cd":5,"d":"WU 5m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"2x25m Gran Fondo Tempo":{"wu":5,"cd":5,"d":"WU 5m, 2 x 25m, rest 4m, CD 5m","s":[["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null]]},"30m Compact Road Tempo":{"wu":5,"cd":5,"d":"WU 5m, 1 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null]]},"2x12m Rolling Tempo Intro":{"wu":5,"cd":5,"d":"WU 5m, 2 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"2x30m Steady Road Tempo":{"wu":5,"cd":5,"d":"WU 5m, 2 x 30m, rest 4m, CD 5m","s":[["Effort",1800,null],["Rest",240,"rest"],["Effort",1800,null]]},"3x20m Fondo Tempo Endurance":{"wu":5,"cd":5,"d":"WU 5m, 3 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"Classic 2x20m Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 2 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"3x15m Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"4x10m Sweet Spot Intro":{"wu":5,"cd":5,"d":"WU 5m, 4 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"2x30m Extended Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 2 x 30m, rest 4m, CD 5m","s":[["Effort",1800,null],["Rest",240,"rest"],["Effort",1800,null]]},"3x20m Sweet Spot Endurance":{"wu":5,"cd":5,"d":"WU 5m, 3 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"5x8m High-Cadence SS":{"wu":5,"cd":5,"d":"WU 5m, 5 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"1x45m Continuous SS":{"wu":5,"cd":5,"d":"WU 5m, 1 x 45m, rest 4m, CD 5m","s":[["Effort",2700,null]]},"3x12m Low-Cadence SS":{"wu":5,"cd":5,"d":"WU 5m, 3 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"1x20m SS Express":{"wu":5,"cd":5,"d":"WU 5m, 1 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null]]},"2x12m SS Short":{"wu":5,"cd":5,"d":"WU 5m, 2 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"3x25m Long Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 3 x 25m, rest 4m, CD 5m","s":[["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null]]},"2x20m Uninterrupted Road SS":{"wu":5,"cd":5,"d":"WU 5m, 2 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"3x15m Climb Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"4x10m Rolling Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 4 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"2x30m TT Position SS":{"wu":5,"cd":5,"d":"WU 5m, 2 x 30m, rest 4m, CD 5m","s":[["Effort",1800,null],["Rest",240,"rest"],["Effort",1800,null]]},"3x20m Sustained Gradient":{"wu":5,"cd":5,"d":"WU 5m, 3 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"Out-and-Back 40m SS":{"wu":5,"cd":5,"d":"WU 5m, 1 x 40m, CD 5m","s":[["Effort",2400,null]]},"5x8m Brisk Group Pulls":{"wu":5,"cd":5,"d":"WU 5m, 5 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"2x25m Race-Pace SS":{"wu":5,"cd":5,"d":"WU 5m, 2 x 25m, rest 4m, CD 5m","s":[["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null]]},"1x20m Road SS Express":{"wu":5,"cd":5,"d":"WU 5m, 1 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null]]},"2x12m Rolling SS Short":{"wu":5,"cd":5,"d":"WU 5m, 2 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"3x25m Long Road Sweet Spot":{"wu":5,"cd":5,"d":"WU 5m, 3 x 25m, rest 4m, CD 5m","s":[["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null],["Rest",240,"rest"],["Effort",1500,null]]},"Classic 2x20m Threshold":{"wu":10,"cd":5,"d":"WU 10m, 2 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"3x12m Threshold Build":{"wu":10,"cd":5,"d":"WU 10m, 3 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"Over/Unders 2m/1m":{"wu":10,"cd":5,"d":"WU 10m, 3 x 12m (4x(2m@105/1m@95)), rest 4m, CD 5m","s":[["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Rest",240,"rest"],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Rest",240,"rest"],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95],["Over",120,105],["Under",60,95]]},"4x8m Supra-Threshold":{"wu":10,"cd":5,"d":"WU 10m, 4 x 8m @105%, rest 4m, CD 5m","s":[["Effort",480,105],["Rest",240,"rest"],["Effort",480,105],["Rest",240,"rest"],["Effort",480,105],["Rest",240,"rest"],["Effort",480,105]]},"1x30m Continuous TT":{"wu":10,"cd":5,"d":"WU 10m, 1 x 30m, rest 4m, CD 5m","s":[["Effort",1800,null]]},"3x15m Threshold Progression":{"wu":10,"cd":5,"d":"WU 10m, 3 x 15m @95/100/105%, rest 4m, CD 5m","s":[["Effort",900,95],["Rest",240,"rest"],["Effort",900,100],["Rest",240,"rest"],["Effort",900,105]]},"5x6m Lactate Clearance":{"wu":10,"cd":5,"d":"WU 10m, 5 x 6m, rest 4m, CD 5m","s":[["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null]]},"2x15m Torque Threshold":{"wu":10,"cd":5,"d":"WU 10m, 2 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"40/20 Threshold Repeats":{"wu":10,"cd":5,"d":"WU 10m, 3 sets x 8 x (40s @110% / 20s @60%), set rest 4m, CD 5m","s":[["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["Set rest",240,"rest"],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["Set rest",240,"rest"],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60],["On",40,110],["Off",20,60]]},"2x8m Threshold Express":{"wu":10,"cd":5,"d":"WU 10m, 2 x 8m, rest 3m, CD 5m","s":[["Effort",480,null],["Rest",180,"rest"],["Effort",480,null]]},"2x10m Threshold":{"wu":10,"cd":5,"d":"WU 10m, 2 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"4x12m Threshold Volume":{"wu":10,"cd":5,"d":"WU 10m, 4 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"2x20m Flat TT Course":{"wu":10,"cd":5,"d":"WU 10m, 2 x 20m, rest 4m, CD 5m","s":[["Effort",1200,null],["Rest",240,"rest"],["Effort",1200,null]]},"3x12m Sustained Climb":{"wu":10,"cd":5,"d":"WU 10m, 3 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"4x8m Headwind TT Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"30m Uninterrupted TT":{"wu":10,"cd":5,"d":"WU 10m, 1 x 30m, CD 5m","s":[["Effort",1800,null]]},"3x15m Aero Tuck Threshold":{"wu":10,"cd":5,"d":"WU 10m, 3 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"Breakaway Simulation 2x15m":{"wu":10,"cd":5,"d":"WU 10m, 2 x 15m, rest 4m, CD 5m","s":[["Effort",900,null],["Rest",240,"rest"],["Effort",900,null]]},"5x6m Brisk Paceline Pulls":{"wu":10,"cd":5,"d":"WU 10m, 5 x 6m, rest 4m, CD 5m","s":[["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null]]},"Progressive 25m Ascent":{"wu":10,"cd":5,"d":"WU 10m, 5m@92% + 5m@96% + 5m@100% + 5m@104% + 5m@108%, CD 5m","s":[["Part",300,92],["Part",300,96],["Part",300,100],["Part",300,104],["Part",300,108]]},"2x8m Road Threshold Express":{"wu":10,"cd":5,"d":"WU 10m, 2 x 8m, rest 3m, CD 5m","s":[["Effort",480,null],["Rest",180,"rest"],["Effort",480,null]]},"2x10m Road Threshold":{"wu":10,"cd":5,"d":"WU 10m, 2 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"4x12m Road Threshold Volume":{"wu":10,"cd":5,"d":"WU 10m, 4 x 12m, rest 4m, CD 5m","s":[["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null],["Rest",240,"rest"],["Effort",720,null]]},"1x15m Steady Gradient TT":{"wu":10,"cd":5,"d":"WU 10m, 1 x 15m, rest 4m, CD 5m","s":[["Effort",900,null]]},"2x10m Negative Split Climb":{"wu":10,"cd":5,"d":"WU 10m, 2 x 10m (5m@100+5m@106), rest 4m, CD 5m","s":[["Climb A",300,100],["Climb B",300,106],["Rest",240,"rest"],["Climb A",300,100],["Climb B",300,106]]},"3x8m Seated/Standing Climb":{"wu":10,"cd":5,"d":"WU 10m, 3 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"4x5m Steep Pitch Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 5m, rest 4m, CD 5m","s":[["Effort",300,null],["Rest",240,"rest"],["Effort",300,null],["Rest",240,"rest"],["Effort",300,null],["Rest",240,"rest"],["Effort",300,null]]},"12m Progressive Climb":{"wu":10,"cd":5,"d":"WU 10m, 4m@95% + 4m@101% + 4m@108%, CD 5m","s":[["Part",240,95],["Part",240,101],["Part",240,108]]},"Low-Cadence Torque 2x10m":{"wu":10,"cd":5,"d":"WU 10m, 2 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"3x6m Summit Finish":{"wu":10,"cd":5,"d":"WU 10m, 3 x 6m, rest 4m, CD 5m","s":[["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null]]},"15m Tempo-to-Threshold Climb":{"wu":10,"cd":5,"d":"WU 10m, 5m@85% + 5m@95% + 5m@103%, CD 5m","s":[["Part",300,85],["Part",300,95],["Part",300,103]]},"2x8m Hill TT Benchmark":{"wu":10,"cd":5,"d":"WU 10m, 2 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"4x8m Climb Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"4x10m Long Climb Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"15m Sustained Climb TT":{"wu":10,"cd":5,"d":"WU 10m, 1 x 15m, CD 5m","s":[["Effort",900,null]]},"2x10m Negative Split Ascent":{"wu":10,"cd":5,"d":"WU 10m, 2 x 10m (5m@100+5m@106), rest 4m, CD 5m","s":[["Climb A",300,100],["Climb B",300,106],["Rest",240,"rest"],["Climb A",300,100],["Climb B",300,106]]},"3x8m Rhythm-Change Climb":{"wu":10,"cd":5,"d":"WU 10m, 3 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"4x5m Steep Hill Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 5m, rest 4m, CD 5m","s":[["Effort",300,null],["Rest",240,"rest"],["Effort",300,null],["Rest",240,"rest"],["Effort",300,null],["Rest",240,"rest"],["Effort",300,null]]},"12m Progressive Mountain Effort":{"wu":10,"cd":5,"d":"WU 10m, 4m@95% + 4m@101% + 4m@108%, CD 5m","s":[["Part",240,95],["Part",240,101],["Part",240,108]]},"3x6m Summit Attack":{"wu":10,"cd":5,"d":"WU 10m, 3 x 6m, rest 4m, CD 5m","s":[["Effort",360,null],["Rest",240,"rest"],["Effort",360,null],["Rest",240,"rest"],["Effort",360,null]]},"15m Draft-Free Climb Pace":{"wu":10,"cd":5,"d":"WU 10m, 1 x 15m, CD 5m","s":[["Effort",900,null]]},"2x8m Local Climb Benchmark":{"wu":10,"cd":5,"d":"WU 10m, 2 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"4x8m Hill Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 8m, rest 4m, CD 5m","s":[["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null],["Rest",240,"rest"],["Effort",480,null]]},"4x10m Long Hill Repeats":{"wu":10,"cd":5,"d":"WU 10m, 4 x 10m, rest 4m, CD 5m","s":[["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null],["Rest",240,"rest"],["Effort",600,null]]},"Classic 5x4m VO2 Max":{"wu":10,"cd":5,"d":"WU 10m, 5 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"4x5m Aerobic Ceiling":{"wu":10,"cd":5,"d":"WU 10m, 4 x 5m, rest 3m, CD 5m","s":[["Effort",300,null],["Rest",180,"rest"],["Effort",300,null],["Rest",180,"rest"],["Effort",300,null],["Rest",180,"rest"],["Effort",300,null]]},"30/30 Billat Micro-Intervals":{"wu":10,"cd":5,"d":"WU 10m, 2 sets x 10 x (30s @120% / 30s @50%), set rest 5m, CD 5m","s":[["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["Set rest",300,"rest"],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50]]},"40/20 Hard-Start VO2":{"wu":10,"cd":5,"d":"WU 10m, 3 sets x 8 x (40s @120% / 20s @50%), set rest 4m, CD 5m","s":[["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["Set rest",240,"rest"],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["Set rest",240,"rest"],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50]]},"6x3m High-Cadence VO2":{"wu":10,"cd":5,"d":"WU 10m, 6 x 3m, rest 3m, CD 5m","s":[["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null]]},"Ronnestad 30/15s (3x13)":{"wu":10,"cd":5,"d":"WU 10m, 3 sets x 13 x (30s @120% / 15s @55%), set rest 3m, CD 5m","s":[["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["Set rest",180,"rest"],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["Set rest",180,"rest"],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55]]},"VO2 Pyramid 1-2-3-4-3-2-1m":{"wu":10,"cd":5,"d":"WU 10m, 1m - 2m - 3m - 4m - 3m - 2m - 1m efforts, rest 2m, CD 5m","s":[["Effort",60,null],["Rest",120,"rest"],["Effort",120,null],["Rest",120,"rest"],["Effort",180,null],["Rest",120,"rest"],["Effort",240,null],["Rest",120,"rest"],["Effort",180,null],["Rest",120,"rest"],["Effort",120,null],["Rest",120,"rest"],["Effort",60,null]]},"Hard-Start 4x4m Surge":{"wu":10,"cd":5,"d":"WU 10m, 4 x 4m (30s@130+3m30@cat), rest 3m, CD 5m","s":[["Surge",30,130],["Effort",210,null],["Rest",180,"rest"],["Surge",30,130],["Effort",210,null],["Rest",180,"rest"],["Surge",30,130],["Effort",210,null],["Rest",180,"rest"],["Surge",30,130],["Effort",210,null]]},"8x2m Short VO2 Repeats":{"wu":10,"cd":5,"d":"WU 10m, 8 x 2m, rest 3m, CD 5m","s":[["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null]]},"4x4m Norwegian Intervals":{"wu":10,"cd":5,"d":"WU 10m, 4 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"3x4m VO2 Express":{"wu":10,"cd":5,"d":"WU 10m, 3 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"4x3m VO2 Short":{"wu":10,"cd":5,"d":"WU 10m, 4 x 3m, rest 3m, CD 5m","s":[["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null]]},"6x4m VO2 Volume":{"wu":10,"cd":5,"d":"WU 10m, 6 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"Ronnestad 30/15s (4x13)":{"wu":10,"cd":5,"d":"WU 10m, 4 sets x 13 x (30s @120% / 15s @55%), set rest 3m, CD 5m","s":[["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["Set rest",180,"rest"],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["Set rest",180,"rest"],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["Set rest",180,"rest"],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55],["On",30,120],["Off",15,55]]},"5x4m Steep Hill Repeats":{"wu":10,"cd":5,"d":"WU 10m, 5 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"4x5m Sustained Climb VO2":{"wu":10,"cd":5,"d":"WU 10m, 4 x 5m, rest 3m, CD 5m","s":[["Effort",300,null],["Rest",180,"rest"],["Effort",300,null],["Rest",180,"rest"],["Effort",300,null],["Rest",180,"rest"],["Effort",300,null]]},"Outdoor 30/30 Rolling Attacks":{"wu":10,"cd":5,"d":"WU 10m, 2 sets x 10 x (30s @120% / 30s @50%), set rest 5m, CD 5m","s":[["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["Set rest",300,"rest"],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50],["On",30,120],["Off",30,50]]},"6x3m Punchy Climb Repeats":{"wu":10,"cd":5,"d":"WU 10m, 6 x 3m, rest 3m, CD 5m","s":[["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null]]},"Hard-Start Breakaway 4x4m":{"wu":10,"cd":5,"d":"WU 10m, 4 x 4m (30s@130+3m30@cat), rest 3m, CD 5m","s":[["Surge",30,130],["Effort",210,null],["Rest",180,"rest"],["Surge",30,130],["Effort",210,null],["Rest",180,"rest"],["Surge",30,130],["Effort",210,null],["Rest",180,"rest"],["Surge",30,130],["Effort",210,null]]},"40/20 Crit Simulation":{"wu":10,"cd":5,"d":"WU 10m, 3 sets x 8 x (40s @120% / 20s @50%), set rest 4m, CD 5m","s":[["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["Set rest",240,"rest"],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["Set rest",240,"rest"],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50],["On",40,120],["Off",20,50]]},"8x2m False-Flat VO2":{"wu":10,"cd":5,"d":"WU 10m, 8 x 2m, rest 3m, CD 5m","s":[["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null],["Rest",180,"rest"],["Effort",120,null]]},"4x4m Draft-Free Climb":{"wu":10,"cd":5,"d":"WU 10m, 4 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"3x8m Variable Gradient VO2":{"wu":10,"cd":5,"d":"WU 10m, 3 x 8m, rest 3m, CD 5m","s":[["Effort",480,null],["Rest",180,"rest"],["Effort",480,null],["Rest",180,"rest"],["Effort",480,null]]},"3x4m Hill VO2 Express":{"wu":10,"cd":5,"d":"WU 10m, 3 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"4x3m Hill VO2 Short":{"wu":10,"cd":5,"d":"WU 10m, 4 x 3m, rest 3m, CD 5m","s":[["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null],["Rest",180,"rest"],["Effort",180,null]]},"6x4m Hill VO2 Volume":{"wu":10,"cd":5,"d":"WU 10m, 6 x 4m, rest 3m, CD 5m","s":[["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null],["Rest",180,"rest"],["Effort",240,null]]},"Wingate 30s Repeats (6x30s)":{"wu":10,"cd":5,"d":"WU 10m, 6 x 30s max effort, rest 4m, CD 5m","s":[["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"]]},"1-Min Anaerobic Capacity (6x1m)":{"wu":10,"cd":5,"d":"WU 10m, 6 x 1m, rest 3m, CD 5m","s":[["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null]]},"Tabata 20/10 Micro-Bursts":{"wu":10,"cd":5,"d":"WU 10m, 1 sets x 8 x (20s max effort / 10s @50%), set rest 4m, CD 5m","s":[["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50]]},"Standing Starts (8x15s)":{"wu":10,"cd":5,"d":"WU 10m, 8 x 15s max effort, rest 3m, CD 5m","s":[["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"],["Rest",180,"rest"],["Effort",15,"max"]]},"Anaerobic Pyramid 30-60-30s":{"wu":10,"cd":5,"d":"WU 10m, 30s - 1m - 30s - 30s - 1m - 30s efforts, rest 3m, CD 5m","s":[["Effort",30,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",30,null],["Rest",180,"rest"],["Effort",30,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",30,null]]},"Sprint-to-Threshold 4x15s+3m":{"wu":10,"cd":5,"d":"WU 10m, 4 x 3.2m (15s sprint+3m@100), rest 3m, CD 5m","s":[["Sprint",15,"max"],["Threshold",180,100],["Rest",180,"rest"],["Sprint",15,"max"],["Threshold",180,100],["Rest",180,"rest"],["Sprint",15,"max"],["Threshold",180,100],["Rest",180,"rest"],["Sprint",15,"max"],["Threshold",180,100]]},"High-Cadence 10x10s Spins":{"wu":10,"cd":5,"d":"WU 10m, 10 x 10s, rest 3m, CD 5m","s":[["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null]]},"90s Glycolytic Torture (5x90s)":{"wu":10,"cd":5,"d":"WU 10m, 5 x 90s, rest 3m, CD 5m","s":[["Effort",90,null],["Rest",180,"rest"],["Effort",90,null],["Rest",180,"rest"],["Effort",90,null],["Rest",180,"rest"],["Effort",90,null],["Rest",180,"rest"],["Effort",90,null]]},"45/45 Anaerobic Repeatability":{"wu":10,"cd":5,"d":"WU 10m, 2 sets x 8 x (45s @145% / 45s @50%), set rest 5m, CD 5m","s":[["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["Set rest",300,"rest"],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50]]},"Lead-Out & Final Kick 5x60s":{"wu":10,"cd":5,"d":"WU 10m, 5 x 1m, rest 3m, CD 5m","s":[["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null]]},"4x30s Wingate Starter":{"wu":10,"cd":5,"d":"WU 10m, 4 x 30s max effort, rest 4m, CD 5m","s":[["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"]]},"Neuromuscular Sprint Sets 4x(6x10s)":{"wu":10,"cd":5,"d":"WU 10m, 4 sets x 6 x (10s max effort / 50s @50%), set rest 5m, CD 5m","s":[["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["Set rest",300,"rest"],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["Set rest",300,"rest"],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["Set rest",300,"rest"],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50]]},"30s All-Out Road Sprints":{"wu":10,"cd":5,"d":"WU 10m, 6 x 30s max effort, rest 4m, CD 5m","s":[["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"]]},"1-Min Steep Hill Attacks":{"wu":10,"cd":5,"d":"WU 10m, 6 x 1m, rest 3m, CD 5m","s":[["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null],["Rest",180,"rest"],["Effort",60,null]]},"20/10 Crit Corner Jumps":{"wu":10,"cd":5,"d":"WU 10m, 1 sets x 8 x (20s max effort / 10s @50%), set rest 4m, CD 5m","s":[["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50],["On",20,"max"],["Off",10,50]]},"Breakaway 15s Sprint + 3m TT":{"wu":10,"cd":5,"d":"WU 10m, 4 x 3.2m (15s sprint+3m@100), rest 3m, CD 5m","s":[["Sprint",15,"max"],["Threshold",180,100],["Rest",180,"rest"],["Sprint",15,"max"],["Threshold",180,100],["Rest",180,"rest"],["Sprint",15,"max"],["Threshold",180,100],["Rest",180,"rest"],["Sprint",15,"max"],["Threshold",180,100]]},"Downhill Overspeed 10x10s":{"wu":10,"cd":5,"d":"WU 10m, 10 x 10s, rest 3m, CD 5m","s":[["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null],["Rest",180,"rest"],["Effort",10,null]]},"90s Power Climb Repeats":{"wu":10,"cd":5,"d":"WU 10m, 5 x 90s, rest 3m, CD 5m","s":[["Effort",90,null],["Rest",180,"rest"],["Effort",90,null],["Rest",180,"rest"],["Effort",90,null],["Rest",180,"rest"],["Effort",90,null],["Rest",180,"rest"],["Effort",90,null]]},"45/45 Team Paceline Surges":{"wu":10,"cd":5,"d":"WU 10m, 2 sets x 8 x (45s @145% / 45s @50%), set rest 5m, CD 5m","s":[["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["Set rest",300,"rest"],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50],["On",45,145],["Off",45,50]]},"4x30s All-Out Road Sprints":{"wu":10,"cd":5,"d":"WU 10m, 4 x 30s max effort, rest 4m, CD 5m","s":[["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"],["Rest",240,"rest"],["Effort",30,"max"]]},"Road Sprint Sets 4x(6x10s)":{"wu":10,"cd":5,"d":"WU 10m, 4 sets x 6 x (10s max effort / 50s @50%), set rest 5m, CD 5m","s":[["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["Set rest",300,"rest"],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["Set rest",300,"rest"],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["Set rest",300,"rest"],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50],["On",10,"max"],["Off",50,50]]},"Classic 20-Min FTP Test":{"wu":15,"cd":5,"d":"WU 15m, 1 x 20m @100%, CD 5m","s":[["Effort",1200,100]]},"2x8-Min CTS Field Test":{"wu":15,"cd":5,"d":"WU 15m, 2 x 8m @100%, rest 10m, CD 5m","s":[["Effort",480,100],["Rest",600,"rest"],["Effort",480,100]]},"1-Min Anaerobic Power Test":{"wu":15,"cd":5,"d":"WU 15m, 1 x 1m @160%, CD 5m","s":[["Effort",60,160]]},"5-Min VO2 Max Power Test":{"wu":15,"cd":5,"d":"WU 15m, 1 x 5m @115%, CD 5m","s":[["Effort",300,115]]},"30-Min LTHR Steady-State Test":{"wu":15,"cd":5,"d":"WU 15m, 1 x 30m @100%, CD 5m","s":[["Effort",1800,100]]},"4-Point Power Profile Test":{"wu":15,"cd":5,"d":"WU 15m, 5s@250% / 1m@160% / 5m@115% / 20m@100%, rest 10m between, CD 5m","s":[["5s",5,"max"],["Rest",600,"rest"],["1m",60,160],["Rest",600,"rest"],["5m",300,115],["Rest",600,"rest"],["20m",1200,100]]},"60-Min Hour-of-Power TT":{"wu":15,"cd":5,"d":"WU 15m, 1 x 60m @100%, CD 5m","s":[["Effort",3600,100]]},"60m Aerobic Decoupling Test":{"wu":5,"cd":5,"d":"WU 5m, 50m steady @68%, CD 5m","s":[["Block",3000,68]]},"Peak 5s & 15s Sprint Test":{"wu":15,"cd":5,"d":"WU 15m, 5s@250%, rest 5m, 15s@200%, CD 5m","s":[["5s",5,"max"],["Rest",300,"rest"],["15s",15,"max"]]},"20-Min Uninterrupted Road FTP":{"wu":15,"cd":5,"d":"WU 15m, 1 x 20m @100%, CD 5m","s":[["Effort",1200,100]]},"2x8-Min Hill Repeats FTP Test":{"wu":15,"cd":5,"d":"WU 15m, 2 x 8m @100%, rest 10m, CD 5m","s":[["Effort",480,100],["Rest",600,"rest"],["Effort",480,100]]},"1-Min Uphill Power Benchmark":{"wu":15,"cd":5,"d":"WU 15m, 1 x 1m @160%, CD 5m","s":[["Effort",60,160]]},"5-Min Steep Hill VO2 Test":{"wu":15,"cd":5,"d":"WU 15m, 1 x 5m @115%, CD 5m","s":[["Effort",300,115]]},"30-Min Flat TT LTHR Test":{"wu":15,"cd":5,"d":"WU 15m, 1 x 30m @100%, CD 5m","s":[["Effort",1800,100]]},"Outdoor 4-Point Power Profile":{"wu":15,"cd":5,"d":"WU 15m, 5s@250% / 1m@160% / 5m@115% / 20m@100%, rest 10m between, CD 5m","s":[["5s",5,"max"],["Rest",600,"rest"],["1m",60,160],["Rest",600,"rest"],["5m",300,115],["Rest",600,"rest"],["20m",1200,100]]},"40km / 60-Min Road TT":{"wu":15,"cd":5,"d":"WU 15m, 1 x 60m @100%, CD 5m","s":[["Effort",3600,100]]},"60m Flat Endurance Drift Test":{"wu":5,"cd":5,"d":"WU 5m, 50m steady @68%, CD 5m","s":[["Block",3000,68]]},"Road Sprint Benchmark 5s/15s":{"wu":15,"cd":5,"d":"WU 15m, 5s@250%, rest 5m, 15s@200%, CD 5m","s":[["5s",5,"max"],["Rest",300,"rest"],["15s",15,"max"]]}};
+  var STARS = {"4x4m Norwegian Intervals":"Helgerud 2007 and follow-ups: 4x4 at 90-95% max HR","Classic 5x4m VO2 Max":"Long VO2 intervals reviewed by Laursen & Buchheit","5x4m Steep Hill Repeats":"Same 4-min format on a climb","4x5m Aerobic Ceiling":"Long VO2 intervals","4x5m Sustained Climb VO2":"Same format on a climb","30/30 Billat Micro-Intervals":"Billat 30/30 studies","Outdoor 30/30 Rolling Attacks":"Same format; hard to hold exactly outdoors","Ronnestad 30/15s (3x13)":"Ronnestad 30/15 studies in trained cyclists","Wingate 30s Repeats (6x30s)":"Sprint-interval studies (usually 4-6 reps, 4 min rest)","30s All-Out Road Sprints":"Same format on the road","Tabata 20/10 Micro-Bursts":"Tabata 1996: one set of 7-8 x 20s/10s","4x30s Wingate Starter":"Sprint-interval studies (4-6 x 30s, 4 min rest)","4x30s All-Out Road Sprints":"Sprint-interval studies (4-6 x 30s, 4 min rest)"};
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -280,7 +526,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   }
   function spokenDur(sec) { if (sec <= 60) return sec + " seconds"; var m = Math.round(sec / 6) / 10; return m === 1 ? "1 minute" : m + " minutes"; }
   function sayStep(st) {
-    var t = st.name + ". " + spokenDur(st.durationSec) + " at " + Math.round(st.ftpPct / 100 * state.ftp) + " watts.";
+    var t = st.name + ". " + spokenDur(st.durationSec) + (st.max ? ". All out." : " at " + Math.round(st.ftpPct / 100 * state.ftp) + " watts.");
     t += st.cad ? " Cadence " + st.cad.at(0) + " to " + st.cad.at(1) + "." : " Cadence free.";
     if (st.hrBand) t += " Heart rate " + st.hrBand.at(0) + " to " + st.hrBand.at(1) + ".";
     return t;
@@ -300,6 +546,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     var t = title.toLowerCase(), ei = 0;
     var n = steps.filter(function(s) { return !/^(Warm-Up|Cool-Down|Recovery)$/.test(s.name); }).length;
     steps.forEach(function(s) {
+      if (s.name === "Spin-up") { s.cad = new Array(105, 115); return; }
       if (s.name === "Warm-Up") { s.cad = new Array(85, 95); return; }
       if (s.name === "Cool-Down" || s.name === "Recovery") { s.cad = new Array(80, 90); return; }
       var c = CAT_CAD[cat.id] || new Array(85, 95), i = ei++;
@@ -333,11 +580,21 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     });
   }
   function hrTarget(s) { return s.hrBand ? Math.round((s.hrBand.at(0) + s.hrBand.at(1)) / 2) : Math.round((s.lthrPct / 100) * state.lthr); }
-  function getWorkout() {
-    var cat = CATEGORIES.find(function(c) { return c.id === state.catId; }) || CATEGORIES.at(0);
-    var title = PROTOCOLS[cat.id][state.env][state.workoutIdx];
-    var steps = [{ name: "Warm-Up", durationSec: 300, ftpPct: 55, lthrPct: 65, rpe: 2 }];
-    if (cat.id === "test" && state.workoutIdx === 0) {
+  function rpeFor(f) { return f <= 55 ? 2 : f <= 75 ? 3 : f <= 90 ? 5 : f <= 95 ? 7 : f <= 105 ? 8 : f <= 120 ? 9 : 10; }
+  function specStep(cat, nm, sec, f) {
+    if (f === "rest" || (typeof f === "number" && f <= 60)) return { name: "Recovery", durationSec: sec, ftpPct: f === "rest" ? 50 : f, lthrPct: 62, rpe: 2 };
+    if (f === "max") return { name: nm, durationSec: sec, ftpPct: 150, lthrPct: 106, rpe: 10, max: true };
+    if (f === null) return { name: nm, durationSec: sec, ftpPct: cat.ftp, lthrPct: cat.lthr, rpe: cat.rpe };
+    return { name: nm, durationSec: sec, ftpPct: f, lthrPct: Math.max(60, Math.min(108, Math.round(cat.lthr * f / cat.ftp))), rpe: rpeFor(f) };
+  }
+  function buildWorkout(cid, env, idx) {
+    var cat = CATEGORIES.find(function(c) { return c.id === cid; }) || CATEGORIES.at(0);
+    var title = PROTOCOLS[cat.id][env][idx], sp = SPECS[title];
+    var steps = [{ name: "Warm-Up", durationSec: sp ? sp.wu * 60 : 300, ftpPct: 55, lthrPct: 65, rpe: 2 }];
+    if (sp) {
+      var en = 0;
+      sp.s.forEach(function(x) { var nm = x[0] === "Effort" ? "Effort " + (++en) : x[0]; steps.push(specStep(cat, nm, x[1], x[2])); });
+    } else if (cat.id === "test" && idx === 0) {
       for (var s = 1; s <= 8; s++) {
         steps.push({ name: "Step " + s, durationSec: 60, ftpPct: 60 + s * 10, lthrPct: Math.min(108, 68 + s * 5), rpe: Math.min(10, 2 + s) });
       }
@@ -355,15 +612,17 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
         if (r < reps) steps.push({ name: "Recovery", durationSec: rSec, ftpPct: 50, lthrPct: 62, rpe: 2 });
       }
     }
-    steps.push({ name: "Cool-Down", durationSec: 300, ftpPct: 50, lthrPct: 60, rpe: 2 });
+    steps.push({ name: "Cool-Down", durationSec: sp ? sp.cd * 60 : 300, ftpPct: 50, lthrPct: 60, rpe: 2 });
     assignCad(cat, title, steps);
     assignHr(title, steps);
-    var totalSec = steps.reduce(function(a, b) { return a + b.durationSec; }, 0);
+    var totalSec = steps.reduce(function(a, b) { return a + b.durationSec; }, 0), hasMax = steps.some(function(s) { return s.max; });
     return {
-      title: title, cat: cat, env: state.env, steps: steps, totalSec: totalSec,
-      desc: state.env + " " + cat.name + " (~" + Math.round(totalSec / 60) + " min). Target " + cat.ftp + "% FTP / " + cat.lthr + "% LTHR (RPE " + cat.rpe + ") using power pedals & gearing." + cadNote(title)
+      title: title, cat: cat, env: env, steps: steps, totalSec: totalSec,
+      desc: env + " " + cat.name + " (~" + Math.round(totalSec / 60) + " min" + (sp ? ": " + sp.d : "") + "). " + (hasMax ? "Max-effort steps: go all out by feel (RPE 10), no power target. " : "Target " + cat.ftp + "% FTP / " + cat.lthr + "% LTHR (RPE " + cat.rpe + "). ") + (STARS[title] ? "* Research-backed format: " + STARS[title] + "." : "") + cadNote(title)
     };
   }
+  function getWorkout() { return buildWorkout(state.catId, state.env, state.workoutIdx); }
+  function protoMin(cid, env, i) { return Math.round(buildWorkout(cid, env, i).totalSec / 60); }
 
   function stepAt(w, sec) {
     var acc = 0;
@@ -450,7 +709,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var buildSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
   var bTop = el("div", "flex flex-wrap items-center justify-between gap-2");
   var bTitleBox = el("div");
-  bTitleBox.append(el("h2", "text-base font-bold text-slate-900 no-hl", "Protocol Builder & Training Catalog"), el("p", "text-xs text-slate-500", "180 evidence-based protocols (9 categories x 10 Indoor & 10 Outdoor)"));
+  bTitleBox.append(el("h2", "text-base font-bold text-slate-900 no-hl", "Protocol Builder & Training Catalog"), el("p", "text-xs text-slate-500", "226 protocols. A star (*) marks formats tested in published training studies."));
   var envToggle = el("div", "inline-flex rounded-lg bg-slate-100 p-1 text-xs font-bold");
   var btnIn = el("button", "px-3 py-1.5 rounded-md bg-fuchsia-600 text-white shadow-sm", "Indoor");
   var btnOut = el("button", "px-3 py-1.5 rounded-md text-slate-600", "Outdoor");
@@ -461,7 +720,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var catSelect = el("select", "w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800");
   var workSelect = el("select", "w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800");
   var cWrap = el("div"); cWrap.append(el("label", "block text-xs font-semibold text-slate-700 mb-1", "Training Category"), catSelect);
-  var wWrap = el("div"); wWrap.append(el("label", "block text-xs font-semibold text-slate-700 mb-1", "Active Protocol (10 Sessions)"), workSelect);
+  var wWrap = el("div"); wWrap.append(el("label", "block text-xs font-semibold text-slate-700 mb-1", "Active Protocol"), workSelect);
   bGrid.append(cWrap, wWrap);
 
   var bDescBox = el("div", "bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2");
@@ -888,25 +1147,25 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     iv.s += p; iv.n++;
   }
   function renderLive(w, info, p) {
-    var st = info.step, tw = Math.round(st.ftpPct / 100 * state.ftp), judge = state.isRunning;
-    var pct = Math.round(p / state.ftp * 100), pd = zdir(p, tw, 0.05), jp = live.hasP && judge;
+    var st = info.step, tw = Math.round(st.ftpPct / 100 * state.ftp), judge = state.isRunning, mx = !!st.max;
+    var pct = Math.round(p / state.ftp * 100), pd = mx ? 0 : zdir(p, tw, 0.05), jp = live.hasP && judge;
     tP.val.textContent = live.hasP ? p + " W" : "--";
     tP.val.style.color = jp ? zcol(pd, "var(--pw)") : WHITE;
     setArrow(tP.arr, jp ? pd : 0);
-    tP.sub.textContent = (live.hasP ? pct + "% FTP · Z" + pz(pct) + " · " : "") + "target " + tw + " W";
+    tP.sub.textContent = (live.hasP ? pct + "% FTP · Z" + pz(pct) + " · " : "") + (mx ? "max effort" : "target " + tw + " W");
     setGauge(gP, p, tw, 0.05, 0.3, zcol(pd, "var(--pw)"), live.hasP);
-    var iv = live.ivl[info.index], ia = (iv && iv.n) ? Math.round(iv.s / iv.n) : 0, idr = zdir(ia, tw, 0.05), ji = ia > 0 && judge;
+    var iv = live.ivl[info.index], ia = (iv && iv.n) ? Math.round(iv.s / iv.n) : 0, idr = mx ? 0 : zdir(ia, tw, 0.05), ji = ia > 0 && judge;
     tI.val.textContent = ia ? ia + " W" : "--";
     tI.val.style.color = ji ? zcol(idr, "var(--pw)") : WHITE;
     setArrow(tI.arr, ji ? idr : 0);
-    tI.sub.textContent = "tgt " + tw + " W";
+    tI.sub.textContent = mx ? "max effort" : "tgt " + tw + " W";
     var band = st.cad, c = live.cad, cdr = !band ? 0 : (c > band.at(1) ? 1 : (c < band.at(0) ? -1 : 0));
     tC.val.textContent = live.hasP ? c + " rpm" : "--";
     tC.val.style.color = (jp && band) ? zcol(cdr, "var(--cd)") : WHITE;
     setArrow(tC.arr, (jp && band) ? cdr : 0);
     tC.sub.textContent = band ? band.at(0) + "-" + band.at(1) + " rpm" : "free";
     var th = hrTarget(st), htol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04, hLbl = st.hrBand ? st.hrBand.at(0) + "-" + st.hrBand.at(1) : th;
-    var hp = Math.round(live.hr / state.lthr * 100), hd = zdir(live.hr, th, htol), jh = live.hasH && judge;
+    var hp = Math.round(live.hr / state.lthr * 100), hd = mx ? 0 : zdir(live.hr, th, htol), jh = live.hasH && judge && !mx;
     tH.val.textContent = live.hasH ? live.hr + " bpm" : "--";
     tH.val.style.color = jh ? zcol(hd, "var(--hrc)") : WHITE;
     setArrow(tH.arr, jh ? hd : 0);
@@ -967,7 +1226,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Card opacity", rg); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step3 · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step4 prescription · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -997,7 +1256,65 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var themeReady = false;
   setTheme(curTheme());
   themeReady = true;
-  app.append(trackerSec, sumSec, buildSec, recSec, logSec, histSec, themeSec, baseSec);
+
+  var pres = { env: "Indoor", time: 60, cat: "all", ready: "Normal", all: false };
+  var presSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
+  presSec.append(el("h2", "text-base font-bold text-slate-900 no-hl", "Find a Session"), el("p", "text-xs text-slate-500", "Choose where, how long (including warm-up and cool-down) and what kind. * = research-backed format."));
+  var presRes = el("div", "space-y-2");
+  function presChips(label, opts, key) {
+    var box = el("div"), row = el("div", "flex flex-wrap gap-1.5"), btns = new Array();
+    box.append(el("div", "text-xs font-semibold text-slate-700 mb-1", label), row);
+    opts.forEach(function(o) {
+      var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o[1]);
+      b.addEventListener("click", function() { pres[key] = o[0]; pres.all = false; btns.forEach(function(x) { x[1].classList.toggle("pal-on", x[0] === pres[key]); }); presRender(); });
+      b.classList.toggle("pal-on", o[0] === pres[key]); btns.push(new Array(o[0], b)); row.append(b);
+    });
+    return box;
+  }
+  var CSHORT = { z1: "Recovery", z2: "Endurance", z3: "Tempo", ss: "Sweet Spot", z4: "Threshold", hill: "Hill", z5: "VO2 Max", z6: "Anaerobic", test: "Testing" };
+  presSec.append(
+    presChips("Where", new Array(new Array("Indoor", "Indoor"), new Array("Outdoor", "Outdoor")), "env"),
+    presChips("Time available (min)", new Array(new Array(30, "30"), new Array(45, "45"), new Array(60, "60"), new Array(90, "90"), new Array(120, "120"), new Array(150, "150+")), "time"),
+    presChips("Session type", new Array(new Array("all", "All")).concat(CATEGORIES.map(function(c) { return new Array(c.id, CSHORT[c.id]); })), "cat"),
+    presChips("How do you feel?", new Array(new Array("Fresh", "Fresh"), new Array("Normal", "Normal"), new Array("Tired", "Tired")), "ready"),
+    presRes);
+  function presPick(cid, idx) {
+    if (state.isRunning) { presRes.prepend(el("p", "text-xs font-bold text-slate-700", "Pause the timer before changing session.")); return; }
+    (pres.env === "Outdoor" ? btnOut : btnIn).click();
+    state.catId = cid; catSelect.value = cid; state.workoutIdx = idx; state.elapsedSec = 0; renderWorkouts();
+    trackerSec.scrollIntoView({ behavior: "smooth" });
+  }
+  function presRender() {
+    presRes.innerHTML = "";
+    var T = pres.time, lo = T >= 150 ? 135 : T - 15, hi = T >= 150 ? 9999 : T, ok = pres.ready === "Tired" ? new Array("z1", "z2", "z3") : null;
+    var fit = new Array(), shorter = new Array();
+    CATEGORIES.forEach(function(c) {
+      if (ok && ok.indexOf(c.id) < 0) return;
+      if (pres.cat !== "all" && pres.cat !== c.id) return;
+      PROTOCOLS[c.id][pres.env].forEach(function(nm, i) {
+        var m = protoMin(c.id, pres.env, i), r = { c: c, i: i, nm: nm, m: m, star: !!STARS[nm] };
+        if (m >= lo && m <= hi) fit.push(r); else if (m < lo) shorter.push(r);
+      });
+    });
+    function srt(a, b) { return (b.star - a.star) || (T >= 150 ? b.m - a.m : Math.abs(T - a.m) - Math.abs(T - b.m)) || a.nm.localeCompare(b.nm); }
+    fit.sort(srt); shorter.sort(function(a, b) { return (b.m - a.m) || (b.star - a.star); });
+    if (pres.ready === "Tired" && pres.cat !== "all" && ok.indexOf(pres.cat) < 0) presRes.append(el("p", "text-xs text-slate-600", "Tired mode shows Recovery, Endurance and Tempo only. Switch to Normal for this type."));
+    function card(r) {
+      var spare = T >= 150 ? "" : (T - r.m) + " min spare", b = el("button", "pal-btn w-full text-left rounded-xl px-3 py-2 text-xs");
+      b.append(el("div", "font-bold", (r.star ? "* " : "") + r.nm), el("div", "text-slate-500", r.m + " min · " + CSHORT[r.c.id] + (spare && r.m <= T ? " · fits, " + spare : "")));
+      b.addEventListener("click", function() { presPick(r.c.id, r.i); });
+      return b;
+    }
+    presRes.append(el("div", "text-xs font-semibold text-slate-700", fit.length + " session" + (fit.length === 1 ? "" : "s") + " fit " + (T >= 150 ? "150+ min" : "up to " + T + " min")));
+    fit.slice(0, pres.all ? 200 : 8).forEach(function(r) { presRes.append(card(r)); });
+    if (fit.length > 8 && !pres.all) { var mb = el("button", "px-3 py-1.5 rounded-md text-xs font-bold", "Show all " + fit.length); mb.addEventListener("click", function() { pres.all = true; presRender(); }); presRes.append(mb); }
+    if (shorter.length) {
+      var dt = el("details", "text-xs"); dt.append(el("summary", "font-semibold text-slate-700 cursor-pointer", "Shorter options (" + shorter.length + ")"));
+      shorter.slice(0, 12).forEach(function(r) { dt.append(card(r)); }); presRes.append(dt);
+    }
+  }
+  presRender();
+  app.append(trackerSec, sumSec, presSec, buildSec, recSec, logSec, histSec, themeSec, baseSec);
   CATEGORIES.forEach(function(c) {
     catSelect.append(new Option(c.name, c.id));
     inCat.append(new Option(c.name, c.name));
@@ -1007,7 +1324,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   function renderWorkouts() {
     var list = PROTOCOLS[state.catId][state.env];
     workSelect.innerHTML = "";
-    list.forEach(function(name, i) { workSelect.append(new Option((i + 1) + ". " + name, String(i))); });
+    list.forEach(function(name, i) { workSelect.append(new Option((i + 1) + ". " + (STARS[name] ? "* " : "") + name + " (" + protoMin(state.catId, state.env, i) + "m)", String(i))); });
     workSelect.value = String(state.workoutIdx);
     descP.textContent = getWorkout().desc;
     renderTracker();
@@ -1034,7 +1351,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     sessRemSpan.textContent = fmtTime(w.totalSec - state.elapsedSec);
     blockRemSpan.style.color = info.rem <= (st.durationSec <= 60 ? 5 : 10) ? "var(--hi)" : "inherit";
     sessRemSpan.style.color = (w.totalSec - state.elapsedSec) <= (w.totalSec <= 60 ? 5 : 10) ? "var(--hi)" : "inherit";
-    wTargetDiv.textContent = watts + " W (" + st.ftpPct + "%)";
+    wTargetDiv.textContent = st.max ? "MAX effort" : watts + " W (" + st.ftpPct + "%)";
     hrSpan.textContent = hr + " bpm";
     rpeSpan.textContent = "RPE " + st.rpe;
     stepNameSpan.textContent = st.name;
@@ -1054,7 +1371,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
       wrap.style.width = g.ws.at(si) + "px"; wrap.style.height = "124px";
       var topLbl = el("div", "text-center leading-tight mb-1 pointer-events-none");
       topLbl.append(
-        el("div", "text-[11px] font-extrabold text-white", sw + "W"),
+        el("div", "text-[11px] font-extrabold text-white", s.max ? "MAX" : sw + "W"),
         el("div", "text-[10px] font-semibold text-rose-300", sh + " bpm"),
         el("div", "text-[10px] font-bold text-purple-300", "RPE " + s.rpe),
         el("div", "text-[10px] font-semibold bar-cad", s.cad ? s.cad.at(0) + "-" + s.cad.at(1) + (g.ws.at(si) < 64 ? "" : " rpm") : "free")
