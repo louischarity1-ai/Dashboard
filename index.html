@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cycling Science & Prescription Dashboard</title>
+  <title>Étape Scientifique</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #f1f5f9; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom: 48px; }
@@ -477,14 +477,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
   try {
     var sb = JSON.parse(localStorage.getItem("cyc_base_v3"));
-    state.maxhr = 195;
-    if (sb) { state.ftp = sb.ftp || 240; state.lthr = sb.lthr || 175; if (sb.maxhr) state.maxhr = sb.maxhr; }
+    state.maxhr = 195; state.resthr = 0; state.sex = "";
+    if (sb) { state.ftp = sb.ftp || 240; state.lthr = sb.lthr || 175; if (sb.maxhr) state.maxhr = sb.maxhr; if (sb.resthr) state.resthr = sb.resthr; if (sb.sex) state.sex = sb.sex; }
     var sl = JSON.parse(localStorage.getItem("cyc_logs_v3"));
     if (Array.isArray(sl)) state.logs = sl;
   } catch (e) {}
 
   function saveState() {
-    localStorage.setItem("cyc_base_v3", JSON.stringify({ ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }));
+    localStorage.setItem("cyc_base_v3", JSON.stringify({ ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr, resthr: state.resthr, sex: state.sex }));
     localStorage.setItem("cyc_logs_v3", JSON.stringify(state.logs));
   }
 
@@ -627,12 +627,41 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     assignCad(cat, title, steps);
     assignHr(title, steps);
     var totalSec = steps.reduce(function(a, b) { return a + b.durationSec; }, 0), hasMax = steps.some(function(s) { return s.max; });
-    return {
+    var dm = null;
+    if (sp) { var acc = {}, bk = null; steps.forEach(function(s) { if (/^(Warm-Up|Cool-Down|Recovery|Z2 Base)$/.test(s.name) || s.max) return; var k = s.ftpPct + "|" + s.lthrPct + "|" + s.rpe; acc[k] = (acc[k] || 0) + s.durationSec; if (!bk || acc[k] > acc[bk.k]) bk = { k: k, ftpPct: s.ftpPct, lthrPct: s.lthrPct, rpe: s.rpe }; }); dm = bk; }
+    return { dm: dm,
       title: title, cat: cat, env: env, steps: steps, totalSec: totalSec,
-      desc: env + " " + cat.name + " (~" + Math.round(totalSec / 60) + " min" + (sp ? ": " + sp.d : "") + "). " + (hasMax ? "Max-effort steps: go all out by feel (RPE 10), no power target. " : "Target " + cat.ftp + "% FTP / " + cat.lthr + "% LTHR (RPE " + cat.rpe + "). ") + (STARS[title] ? "* Research-backed format: " + STARS[title] + "." : "") + cadNote(title)
+      desc: env + " " + cat.name + " (~" + Math.round(totalSec / 60) + " min" + (sp ? ": " + sp.d : "") + "). " + (hasMax ? "Max-effort steps: go all out by feel (RPE 10), no power target. " : "Target " + (dm ? dm.ftpPct : cat.ftp) + "% FTP / " + (dm ? dm.lthrPct : cat.lthr) + "% LTHR (RPE " + (dm ? dm.rpe : cat.rpe) + "). ") + (STARS[title] ? "* Research-backed format: " + STARS[title] + "." : "") + cadNote(title)
     };
   }
-  function getWorkout() { return buildWorkout(state.catId, state.env, state.workoutIdx); }
+  var ZT = { z1: { l: "Z1 Easy", c: "z1", f: null }, z2: { l: "Z2 Endurance", c: "z2", f: null }, z3: { l: "Tempo", c: "z3", f: null }, ss: { l: "Sweet Spot", c: "ss", f: null }, z4: { l: "Threshold", c: "z4", f: null }, z5: { l: "VO2 Max", c: "z5", f: null }, z6: { l: "Anaerobic", c: "z6", f: null }, max: { l: "Max Effort", c: "z6", f: "max" }, rest: { l: "Recovery", c: "z1", f: "rest" } };
+  function cnum(v, lo, hi, d) { var n = parseFloat(v); if (isNaN(n)) return d; return Math.max(lo, Math.min(hi, n)); }
+  function buildCustom(c) {
+    var steps = [], hard = null, hardF = -1, byId = {};
+    CATEGORIES.forEach(function(k) { byId[k.id] = k; });
+    var wu = cnum(c.wu, 0, 30, 10), cd = cnum(c.cd, 0, 30, 5);
+    if (wu > 0) { var ws = new Array({ name: "Warm-Up", durationSec: Math.round(wu * 60), ftpPct: 55, lthrPct: 65, rpe: 2 }); assignCad(byId.z1, "custom", ws); steps.push(ws.at(0)); }
+    var dur = {}, dmK = null;
+    c.blocks.forEach(function(b) {
+      var t = ZT[b.z] || ZT.z2, reps = Math.round(cnum(b.reps, 1, 30, 1)), mn = cnum(b.min, 0.25, 300, 10), rs = cnum(b.rest, 0, 30, 3), bs = new Array();
+      for (var r = 1; r <= reps; r++) {
+        bs.push(specStep(byId[t.c], t.l + (reps > 1 && b.z !== "rest" ? " " + r : ""), Math.round(mn * 60), t.f));
+        if (r < reps && rs > 0) bs.push(specStep(byId.z1, "Recovery", Math.round(rs * 60), "rest"));
+      }
+      assignCad(byId[t.c], "custom", bs);
+      bs.forEach(function(s) {
+        steps.push(s);
+        if (s.name !== "Recovery" && !s.max) { var k = s.ftpPct + "|" + s.lthrPct + "|" + s.rpe; dur[k] = (dur[k] || 0) + s.durationSec; if (!dmK || dur[k] > dur[dmK.k]) dmK = { k: k, ftpPct: s.ftpPct, lthrPct: s.lthrPct, rpe: s.rpe }; }
+        var f = s.max ? 999 : s.ftpPct; if (s.name !== "Recovery" && f > hardF) { hardF = f; hard = byId[t.c]; }
+      });
+    });
+    if (cd > 0) { var cs = new Array({ name: "Cool-Down", durationSec: Math.round(cd * 60), ftpPct: 50, lthrPct: 60, rpe: 2 }); assignCad(byId.z1, "custom", cs); steps.push(cs.at(0)); }
+    var total = steps.reduce(function(a, s) { return a + s.durationSec; }, 0), hasMax = steps.some(function(s) { return s.max; });
+    var txt = c.blocks.map(function(b) { var t = ZT[b.z] || ZT.z2, r = Math.round(cnum(b.reps, 1, 30, 1)); return (r > 1 ? r + " x " : "") + cnum(b.min, 0.25, 300, 10) + "m " + t.l.toLowerCase(); }).join(", ");
+    return { dm: dmK, title: (c.name && c.name.trim()) ? c.name.trim() : "Custom " + Math.round(total / 60) + " min", cat: hard || byId.z2, env: state.env, steps: steps, totalSec: total,
+      desc: state.env + " custom session (~" + Math.round(total / 60) + " min: WU " + wu + "m, " + txt + ", CD " + cd + "m). " + (hasMax ? "Max-effort steps: go all out by feel (RPE 10), no power target. " : "") + "Targets come from your zone settings." };
+  }
+  function getWorkout() { return state.custom ? buildCustom(state.custom) : buildWorkout(state.catId, state.env, state.workoutIdx); }
   function protoMin(cid, env, i) { return Math.round(buildWorkout(cid, env, i).totalSec / 60); }
 
   function stepAt(w, sec) {
@@ -832,6 +861,18 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   mhTop.append(el("span", "font-bold text-sm", "Maximum Heart Rate (Max HR)"), mhBox);
   mhRow.appendChild(mhTop);
   baseSec.append(ftpRow, lthrRow, mhRow);
+  var rhRow = el("div", "flex justify-between items-center gap-2");
+  var rhInput = el("input", ""); rhInput.type = "number"; rhInput.min = "25"; rhInput.max = "120"; rhInput.value = state.resthr || ""; rhInput.placeholder = "--";
+  rhInput.setAttribute("inputmode", "numeric"); rhInput.style.cssText = "width:84px;text-align:center;padding:6px;";
+  var rhBox = el("div", "flex items-center gap-2"); rhBox.append(rhInput, el("span", "text-sm font-bold", "bpm"));
+  rhRow.append(el("span", "font-bold text-sm", "Resting Heart Rate"), rhBox);
+  rhInput.addEventListener("change", function() { var v = parseInt(rhInput.value, 10); state.resthr = (v >= 25 && v <= 120) ? v : 0; rhInput.value = state.resthr || ""; saveState(); });
+  var sxRow = el("div", "flex justify-between items-center gap-2"), sxSel = el("select", "");
+  [["", "Not set"], ["female", "Female"], ["male", "Male"]].forEach(function(o) { sxSel.append(new Option(o[1], o[0])); });
+  sxSel.value = state.sex || ""; sxSel.style.cssText = "width:120px;padding:6px;";
+  sxRow.append(el("span", "font-bold text-sm", "Biological Sex"), sxSel);
+  sxSel.addEventListener("change", function() { state.sex = sxSel.value; saveState(); });
+  baseSec.append(rhRow, sxRow);
 
   /* ===== LIVE RIDE (Web Bluetooth) ===== */
   var IN = "var(--in)", HI = "var(--hi)", LO = "var(--lo)", WHITE = "inherit";
@@ -1012,7 +1053,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     if (live.rec.length < 30) return;
     var now = Date.now(); if (!force && now - lastSave < 10000) return; lastSave = now;
     var w = getWorkout();
-    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, rec: live.rec })); } catch (e) {}
+    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, custom: state.custom || null, rec: live.rec })); } catch (e) {}
   }
   function iso(ms) { return new Date(ms).toISOString(); }
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -1103,7 +1144,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   btnResume.addEventListener("click", function() {
     var sv = readSaved(); if (!sv) { recFound.style.display = "none"; return; }
     (sv.env === "Outdoor" ? btnOut : btnIn).click();
-    state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; renderWorkouts();
+    state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
     state.elapsedSec = sv.elapsed; state.isRunning = false; btnPlay.innerHTML = ICON.play;
     live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start;
     sv.rec.forEach(function(r) {
@@ -1237,7 +1278,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Card opacity", rg); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step5 session picker · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step7 tabs · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1290,7 +1331,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     });
     return d;
   }
-  function presOpen(v) { chgBox.style.display = v ? "" : "none"; curBox.style.display = v ? "none" : ""; if (v) presRender(); }
+  var bldBox = el("div", "space-y-3");
+  presSec.append(bldBox);
+  function presOpen(v) { var m = v === true ? "chg" : (v === false ? "cur" : v); chgBox.style.display = m === "chg" ? "" : "none"; curBox.style.display = m === "cur" ? "" : "none"; bldBox.style.display = m === "bld" ? "" : "none"; if (m === "chg") presRender(); if (m === "bld") bldRender(); }
   function presCur() {
     if (!curBox) return;
     var w = getWorkout(); curBox.innerHTML = "";
@@ -1300,6 +1343,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     var row = el("div", "flex gap-2"), bc = el("button", "px-4 py-2 rounded-xl text-xs font-bold", "Change"), bs = el("button", "px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs", "Send to Logger");
     bc.addEventListener("click", function() { presOpen(true); }); bs.addEventListener("click", function() { btnSend.click(); });
     row.append(bc, bs); curBox.append(row);
+    var bb = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Build your own session"); bb.addEventListener("click", function() { presOpen("bld"); }); curBox.append(bb);
   }
   function presChips(label, opts, key) {
     var box = el("div"), row = el("div", "flex flex-wrap gap-1.5"), btns = new Array();
@@ -1327,9 +1371,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   function presPick(cid, idx) {
     if (state.isRunning) { presRes.prepend(el("p", "text-xs font-bold text-slate-700", "Pause the timer before changing session.")); return; }
     (pres.env === "Outdoor" ? btnOut : btnIn).click();
-    state.catId = cid; catSelect.value = cid; state.workoutIdx = idx; state.elapsedSec = 0; renderWorkouts();
+    state.custom = null; state.catId = cid; catSelect.value = cid; state.workoutIdx = idx; state.elapsedSec = 0; renderWorkouts();
     presOpen(false);
-    trackerSec.scrollIntoView({ behavior: "smooth" });
+    showTab("ride");
   }
   var pmc = {};
   function pmin(cid, env, i) { var k = cid + env + i; if (pmc[k] === undefined) pmc[k] = protoMin(cid, env, i); return pmc[k]; }
@@ -1370,8 +1414,136 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
       shorter.slice(0, 12).forEach(function(r) { dt.append(card(r)); }); presRes.append(dt);
     }
   }
+
+  var bld = { name: "", wu: 10, cd: 5, blocks: new Array({ z: "z2", min: 30, reps: 1, rest: 3 }) };
+  function bldSaved() { try { var a = JSON.parse(localStorage.getItem("cyc_custom_v1")); return Array.isArray(a) ? a : new Array(); } catch (e) { return new Array(); } }
+  function bldStore(a) { try { localStorage.setItem("cyc_custom_v1", JSON.stringify(a)); } catch (e) {} }
+  var bldList = el("div", "space-y-2"), bldSum = el("div", "space-y-2"), bldSaves = el("div", "space-y-1");
+  function numIn(val, lo, hi, step, on) {
+    var i = el("input", FLD); i.type = "number"; i.inputMode = "decimal"; i.min = lo; i.max = hi; i.step = step; i.value = val;
+    i.addEventListener("input", function() { on(i.value); bldSummary(); }); return i;
+  }
+  function field(label, node) { var d = el("div", "flex-1 min-w-0"); d.append(el("div", "text-[11px] font-semibold text-slate-600 mb-0.5", label), node); return d; }
+  function bldBlocks() {
+    bldList.innerHTML = "";
+    bld.blocks.forEach(function(b, bi) {
+      var card = el("div", "rounded-xl border border-slate-200 p-2 space-y-2"), r1 = el("div", "flex gap-2 items-end"), r2 = el("div", "flex gap-2");
+      var zs = el("select", FLD);
+      Object.keys(ZT).forEach(function(k) { zs.append(new Option(ZT[k].l, k)); }); zs.value = b.z;
+      zs.addEventListener("change", function() { b.z = zs.value; bldSummary(); });
+      var rm = el("button", "px-3 py-2 rounded-xl text-xs font-bold", "Remove"); rm.addEventListener("click", function() { bld.blocks.splice(bi, 1); bldBlocks(); bldSummary(); });
+      r1.append(field("Zone " + (bi + 1), zs), field("Minutes", numIn(b.min, 0.25, 300, "any", function(v) { b.min = v; })), rm);
+      r2.append(field("Repeats", numIn(b.reps, 1, 30, 1, function(v) { b.reps = v; })), field("Rest between (min)", numIn(b.rest, 0, 30, "any", function(v) { b.rest = v; })));
+      card.append(r1, r2); bldList.append(card);
+    });
+  }
+  function bldCheck() {
+    var msg = "", tot = 0, hardMin = 0, wu = parseFloat(bld.wu), cd = parseFloat(bld.cd);
+    if (isNaN(wu) || wu < 0 || wu > 30 || isNaN(cd) || cd < 0 || cd > 30) msg = "Warm-up and cool-down must be 0 to 30 minutes.";
+    if (!bld.blocks.length) msg = "Add at least one block.";
+    tot = (isNaN(wu) ? 0 : wu) + (isNaN(cd) ? 0 : cd);
+    bld.blocks.forEach(function(b, i) {
+      var mn = parseFloat(b.min), rp = parseFloat(b.reps), rs = parseFloat(b.rest);
+      if (isNaN(mn) || mn < 0.25 || mn > 300) msg = msg || "Block " + (i + 1) + ": minutes must be 0.25 to 300.";
+      if (isNaN(rp) || rp < 1 || rp > 30 || rp !== Math.round(rp)) msg = msg || "Block " + (i + 1) + ": repeats must be a whole number, 1 to 30.";
+      if (isNaN(rs) || rs < 0 || rs > 30) msg = msg || "Block " + (i + 1) + ": rest must be 0 to 30 minutes.";
+      if (!msg) { tot += mn * rp + (b.z !== "rest" ? rs * (rp - 1) : 0); if (b.z === "z4" || b.z === "z5" || b.z === "z6" || b.z === "max") hardMin += mn * rp; }
+    });
+    if (!msg && tot > 420) msg = "Total is over 7 hours. Shorten the session.";
+    return { msg: msg, tot: tot, hard: hardMin, wu: wu };
+  }
+  var useB = el("button", "px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs", "Use this session");
+  function bldSummary() {
+    var ck = bldCheck(); bldSum.innerHTML = "";
+    if (ck.msg) { bldSum.append(el("p", "text-xs font-bold text-red-600", ck.msg)); useB.disabled = true; useB.style.opacity = "0.4"; return; }
+    useB.disabled = false; useB.style.opacity = "1";
+    var w = buildCustom(bld);
+    bldSum.append(el("div", "text-xs font-bold text-slate-900", "Total " + Math.round(w.totalSec / 60) + " min · hard minutes (threshold and above): " + Math.round(ck.hard * 10) / 10), profile(w, 40));
+    if (ck.hard > 40) bldSum.append(el("p", "text-xs text-slate-600", "Most hard sessions total about 15 to 40 minutes at or above threshold. More than that needs extra recovery afterwards."));
+    if (ck.hard > 0 && ck.wu < 8) bldSum.append(el("p", "text-xs text-slate-600", "A warm-up under 8 minutes is short before hard efforts."));
+  }
+  function bldSavedList() {
+    bldSaves.innerHTML = ""; var a = bldSaved();
+    if (a.length) bldSaves.append(el("div", "text-xs font-semibold text-slate-700", "My sessions"));
+    a.forEach(function(s, i) {
+      var r = el("div", "flex gap-2 items-center"), lb = el("button", "pal-btn flex-1 text-left px-3 py-2 rounded-xl text-xs font-bold", s.name), db = el("button", "px-3 py-2 rounded-xl text-xs font-bold", "Delete");
+      lb.addEventListener("click", function() { bld = JSON.parse(JSON.stringify(s)); bldRender(); });
+      db.addEventListener("click", function() { var b2 = bldSaved(); b2.splice(i, 1); bldStore(b2); bldSavedList(); });
+      r.append(lb, db); bldSaves.append(r);
+    });
+  }
+  function bldRender() {
+    bldBox.innerHTML = "";
+    var top = el("div", "flex items-center justify-between"), cb = el("button", "px-3 py-1.5 rounded-md text-xs font-bold", "Cancel");
+    cb.addEventListener("click", function() { presOpen("cur"); }); top.append(el("div", "text-sm font-bold text-slate-900", "Build your own session"), cb);
+    var wr = el("div", "flex gap-2");
+    wr.append(field("Warm-up (min)", numIn(bld.wu, 0, 30, "any", function(v) { bld.wu = v; })), field("Cool-down (min)", numIn(bld.cd, 0, 30, "any", function(v) { bld.cd = v; })));
+    var add = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Add block");
+    add.addEventListener("click", function() { bld.blocks.push({ z: "z2", min: 10, reps: 1, rest: 3 }); bldBlocks(); bldSummary(); });
+    var nm = el("input", FLD); nm.type = "text"; nm.placeholder = "Name (optional, needed to save)"; nm.value = bld.name || ""; nm.addEventListener("input", function() { bld.name = nm.value; });
+    var sv = el("button", "pal-btn px-4 py-2 rounded-xl text-xs font-bold", "Save to My sessions");
+    sv.addEventListener("click", function() {
+      if (bldCheck().msg || !bld.name.trim()) { bldSum.append(el("p", "text-xs font-bold text-red-600", "Give it a name and fix any errors to save.")); return; }
+      var a = bldSaved().filter(function(x) { return x.name !== bld.name.trim(); }); a.unshift(JSON.parse(JSON.stringify({ name: bld.name.trim(), wu: bld.wu, cd: bld.cd, blocks: bld.blocks }))); bldStore(a.slice(0, 20)); bldSavedList();
+    });
+    useB.onclick = function() {
+      if (bldCheck().msg) return;
+      if (state.isRunning) { bldSum.append(el("p", "text-xs font-bold text-slate-700", "Pause the timer before changing session.")); return; }
+      state.custom = JSON.parse(JSON.stringify(bld)); state.elapsedSec = 0; renderWorkouts(); presOpen("cur"); showTab("ride");
+    };
+    var act = el("div", "flex gap-2"); act.append(useB, sv);
+    bldBox.append(top, wr, bldList, add, bldSum, nm, act, bldSaves);
+    bldBlocks(); bldSummary(); bldSavedList();
+  }
   presCur(); presOpen(false);
-  app.append(trackerSec, sumSec, presSec, buildSec, recSec, logSec, histSec, themeSec, baseSec);
+  /* ===== TABS + DRAWERS ===== */
+  var cssN = document.createElement("style");
+  cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
+    + "#topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px;background:var(--page,var(--paper,#f1f5f9));border-bottom:1px solid var(--line,#cbd5e1)}"
+    + "#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--page,var(--paper,#f1f5f9));border-top:1px solid var(--line,#cbd5e1)}";
+  document.head.append(cssN);
+  var SV = function(p) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + "</svg>"; };
+  var NI = { plan: SV('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/>'), ride: SV('<path d="M3 12h4l3-8 4 16 3-8h4"/>'), data: SV('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
+    display: SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'), rider: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>') };
+  var tabs = new Object(), navBtns = new Object();
+  function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
+  tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
+  tabs.plan.append(presSec, buildSec); tabs.ride.append(trackerSec, recSec); tabs.data.append(sumSec, logSec, histSec);
+  function showTab(k) {
+    Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].style.opacity = t === k ? "1" : "0.55"; navBtns[t].style.fontWeight = t === k ? "800" : "600"; });
+    window.scrollTo(0, 0);
+    if (k === "ride") renderTracker();
+    if (k === "data") renderHistory();
+  }
+  var bottomnav = el("div", ""); bottomnav.id = "bottomnav";
+  [["plan", "Plan"], ["ride", "Ride"], ["data", "Data"]].forEach(function(t) {
+    var b = el("button", ""); b.innerHTML = NI[t[0]] + '<span style="font-size:11px;letter-spacing:.04em">' + t[1] + "</span>";
+    b.style.cssText = "flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;background:transparent;border:0;border-radius:0;box-shadow:none;color:inherit;";
+    b.addEventListener("click", function() { showTab(t[0]); }); navBtns[t[0]] = b; bottomnav.append(b);
+  });
+  var drawers = new Array();
+  function mkDrawer(title, nodes) {
+    var ov = el("div", ""), pn = el("div", ""), hd = el("div", "flex items-center justify-between"), cl = el("button", "px-3 py-1.5 rounded-md text-xs font-bold", "Close");
+    ov.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.45);display:none;";
+    pn.style.cssText = "position:absolute;top:0;right:0;bottom:0;width:min(92vw,420px);overflow-y:auto;background:var(--page,var(--paper,#f1f5f9));color:var(--ink,#0f172a);padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);box-shadow:-4px 0 16px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px;";
+    hd.append(el("div", "text-lg font-bold", title), cl); pn.append(hd); nodes.forEach(function(n) { pn.append(n); }); ov.append(pn);
+    function close() { ov.style.display = "none"; }
+    cl.addEventListener("click", close); ov.addEventListener("click", function(e) { if (e.target === ov) close(); });
+    ov.openIt = function() { drawers.forEach(function(d) { d.style.display = "none"; }); ov.style.display = "block"; };
+    drawers.push(ov); document.body.append(ov); return ov;
+  }
+  var dispDrawer = mkDrawer("Display", new Array(themeSec)), ridDrawer = mkDrawer("Rider profile", new Array(baseSec));
+  var topbar = el("div", ""); topbar.id = "topbar";
+  var brand = el("div", ""); brand.innerHTML = '<div style="font-size:17px;font-weight:800;line-height:1.1">Étape Scientifique</div><div style="font-size:10px;opacity:.6;letter-spacing:.06em">Cycling Cockpit</div>';
+  var tools = el("div", ""); tools.style.cssText = "display:flex;gap:6px;";
+  [["display", "Display", dispDrawer], ["rider", "Rider", ridDrawer]].forEach(function(t) {
+    var b = el("button", ""); b.innerHTML = NI[t[0]]; b.title = t[1]; b.setAttribute("aria-label", t[1]);
+    b.style.cssText = "padding:6px;background:transparent;border:0;border-radius:8px;box-shadow:none;color:inherit;";
+    b.addEventListener("click", function() { t[2].openIt(); }); tools.append(b);
+  });
+  topbar.append(brand, tools); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
+  app.append(tabs.plan, tabs.ride, tabs.data);
+  showTab(readSaved() ? "ride" : "plan");
   CATEGORIES.forEach(function(c) {
     catSelect.append(new Option(c.name, c.id));
     inCat.append(new Option(c.name, c.name));
@@ -1517,19 +1689,19 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   }, 1000);
 
   btnIn.addEventListener("click", function() {
-    state.env = "Indoor"; state.workoutIdx = 0; state.elapsedSec = 0;
+    state.custom = null; state.env = "Indoor"; state.workoutIdx = 0; state.elapsedSec = 0;
     btnIn.className = "px-3 py-1.5 rounded-md bg-fuchsia-600 text-white shadow-sm";
     btnOut.className = "px-3 py-1.5 rounded-md text-slate-600";
     renderWorkouts();
   });
   btnOut.addEventListener("click", function() {
-    state.env = "Outdoor"; state.workoutIdx = 0; state.elapsedSec = 0;
+    state.custom = null; state.env = "Outdoor"; state.workoutIdx = 0; state.elapsedSec = 0;
     btnOut.className = "px-3 py-1.5 rounded-md bg-teal-600 text-white shadow-sm";
     btnIn.className = "px-3 py-1.5 rounded-md text-slate-600";
     renderWorkouts();
   });
-  catSelect.addEventListener("change", function(e) { state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
-  workSelect.addEventListener("change", function(e) { state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
+  catSelect.addEventListener("change", function(e) { state.custom = null; state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
+  workSelect.addEventListener("change", function(e) { state.custom = null; state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
   btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); } else { stopSilent(); } });
   btnReset.addEventListener("click", function() { stopSilent(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
   btnSound.addEventListener("click", function() {
@@ -1541,10 +1713,11 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     var w = getWorkout();
     inDate.value = new Date().toISOString().slice(0, 10);
     inEnv.value = w.env; inCat.value = w.cat.name; inName.value = w.title;
-    inWatts.value = Math.round((w.cat.ftp / 100) * state.ftp);
-    inHr.value = Math.round((w.cat.lthr / 100) * state.lthr);
+    inWatts.value = Math.round(((w.dm ? w.dm.ftpPct : w.cat.ftp) / 100) * state.ftp);
+    inHr.value = Math.round(((w.dm ? w.dm.lthrPct : w.cat.lthr) / 100) * state.lthr);
     inDur.value = Math.round(w.totalSec / 60);
-    inRpe.value = w.cat.rpe;
+    inRpe.value = w.dm ? w.dm.rpe : w.cat.rpe;
+    showTab("data");
     form.scrollIntoView({ behavior: "smooth" });
   });
   form.addEventListener("submit", function(e) {
