@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Étape Scientifique</title>
+  <meta name="theme-color" content="#F97401" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background: #f1f5f9; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom: 48px; }
@@ -151,7 +152,25 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .bar-cad { color: var(--cd); }
 .bar-item div { font-size: 11px; line-height: 1.15; white-space: nowrap; }
 </style>
-<script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=t.co||0.62;h.dataset.pal=t.pal||"s90";h.dataset.bg=t.bg==="grid"?"grid":"plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"?"equal":"scale";h.dataset.voice=t.voice==="off"?"off":"on";h.dataset.silent=t.silent==="off"?"off":"on";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="s90";document.documentElement.dataset.mode="day"}</script>
+<script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=1;h.dataset.pal="etape";h.dataset.bg="plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"?"equal":"scale";h.dataset.voice=t.voice==="off"?"off":"on";h.dataset.silent=t.silent==="off"?"off":"on";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="etape";document.documentElement.dataset.mode="day"}</script>
+<style id="skin">
+html[data-pal="etape"][data-mode="day"]{--ink:#2B2B2B;--muted:#6B665C;--page:#F4F1EB;--paper-g:#F4F1EB;--card:#FFFFFF;--cardsolid:#FFFFFF;--line:#E4DFD4;--field:#FBF9F5;--dark:#FFFFFF;--dk-line:#E4DFD4;--on-dark:#2B2B2B;--dk-muted:#6B665C;--btn:#2B2B2B;--btn-ink:#FFFFFF;--tile:rgba(43,43,43,.05);--cgrid:#E4DFD4;--cmuted:#6B665C;--c-w:#C35D04;--c-hr:#B3402A;--c-rpe:#6B665C;--c-out:#2E7D32;--c-ind:#1F6FA8;--edge:0 1px 2px rgba(60,40,10,.08),0 6px 16px rgba(60,40,10,.07);--a1:#C35D04;--a2:#C35D04;--a3:#C35D04;--hl:#FCBA80;--in:#2E7D32;--hi:#B45309;--lo:#1F6FA8;--glc:195,93,4;--pw:#8A4A12;--hrc:#B3402A;--cd:#2E7D32;--dr:#B45309;--ln:#F97401;--b-rest:#D6D1C7;--b-book:#FCBA80;--b-z2:#8DC188;--b-tempo:#80BEE0;--b-thr:#F97401;--b-vo2:#C35D04}
+html[data-pal="etape"][data-mode="night"]{--ink:#F4F1EB;--muted:#A8A296;--page:#1B1A18;--paper-g:#1B1A18;--card:#26241F;--cardsolid:#26241F;--line:#3E3A33;--field:#201E1A;--dark:#26241F;--dk-line:#3E3A33;--on-dark:#F4F1EB;--dk-muted:#A8A296;--btn:#3A362E;--btn-ink:#F4F1EB;--tile:rgba(255,255,255,.06);--cgrid:#3A362E;--cmuted:#A8A296;--c-w:#FCBA80;--c-hr:#DBA087;--c-rpe:#A8A296;--c-out:#8DC188;--c-ind:#80BEE0;--edge:0 1px 2px rgba(0,0,0,.4),0 6px 16px rgba(0,0,0,.3);--a1:#C35D04;--a2:#C35D04;--a3:#C35D04;--hl:#FCBA80;--in:#8DC188;--hi:#FCBA80;--lo:#80BEE0;--glc:252,186,128;--pw:#FCBA80;--hrc:#DBA087;--cd:#8DC188;--dr:#FCBA80;--ln:#F97401;--b-rest:#5C5850;--b-book:#FCBA80;--b-z2:#8DC188;--b-tempo:#80BEE0;--b-thr:#F97401;--b-vo2:#C35D04}
+body{background-color:var(--page) !important;background-image:none !important}
+section{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-radius:18px}
+section::before,.bg-\[\#0B1120\]::before,.live-card::before{background:var(--card) !important;opacity:1 !important}
+#topbar,#bottomnav{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0) 70%),rgba(249,116,1,.86) !important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);color:#fff}
+#topbar{border-bottom:1px solid rgba(255,255,255,.4);box-shadow:0 2px 10px rgba(195,93,4,.25)}
+#bottomnav{border-top:1px solid rgba(255,255,255,.4);gap:6px;padding-left:10px;padding-right:10px;padding-top:6px;box-shadow:0 -2px 10px rgba(195,93,4,.25)}
+html[data-mode="night"] #topbar,html[data-mode="night"] #bottomnav{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 70%),rgba(195,93,4,.84) !important}
+#bottomnav button{color:#fff !important;opacity:1 !important;background:transparent !important;border-radius:14px !important}
+#bottomnav button.on{background:rgba(255,255,255,.92) !important;color:#C35D04 !important}
+#topbar button{color:#fff !important}
+#topbar div div+div{opacity:.92 !important}
+.glass-panel{background:rgba(255,255,255,.80) !important;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);color:var(--ink);border-left:1px solid rgba(255,255,255,.7)}
+html[data-mode="night"] .btn-pw,html[data-mode="night"] .btn-hr,html[data-mode="night"] .bg-emerald-500{color:#1f1b14 !important}
+html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;border-left-color:rgba(255,255,255,.12)}
+</style>
 </head>
 <body>
   <div id="app"></div>
@@ -741,9 +760,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var statDur = el("div", "text-sm sm:text-base font-bold text-slate-900", "0 min");
   var statBal = el("div", "text-sm sm:text-base font-bold text-slate-900", "0L / 0H");
   var statCnt = el("div", "text-sm sm:text-base font-bold text-slate-900", "0 Sessions");
-  var s1 = el("div"); s1.append(el("div", "text-[11px] text-slate-500 font-medium", "Total Duration"), statDur);
-  var s2 = el("div", "border-x border-slate-200"); s2.append(el("div", "text-[11px] text-slate-500 font-medium", "80/20 Balance"), statBal);
-  var s3 = el("div"); s3.append(el("div", "text-[11px] text-slate-500 font-medium", "Total Logged"), statCnt);
+  var s1 = el("div"); s1.append(el("div", "text-[11px] text-slate-500 font-medium", "Total time"), statDur);
+  var s2 = el("div", "border-x border-slate-200"); s2.append(el("div", "text-[11px] text-slate-500 font-medium", "80/20 balance"), statBal);
+  var s3 = el("div"); s3.append(el("div", "text-[11px] text-slate-500 font-medium", "Rides logged"), statCnt);
   sumSec.append(s1, s2, s3);
 
   var buildSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
@@ -765,14 +784,14 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
   var bDescBox = el("div", "bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2");
   var descP = el("p", "text-xs text-slate-600 leading-relaxed");
-  var btnSend = el("button", "shrink-0 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm", "Send to Logger");
+  var btnSend = el("button", "shrink-0 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm", "Log this session");
   bDescBox.append(descP, btnSend);
   buildSec.append(bTop, bGrid, bDescBox);
 
   var logSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
   var lTop = el("div", "flex items-center justify-between");
   var editBadge = el("span", "hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold", "Editing Entry");
-  lTop.append(el("h2", "text-base font-bold text-slate-900", "Session Logger"), editBadge);
+  lTop.append(el("h2", "text-base font-bold text-slate-900", "Log a ride"), editBadge);
 
   var form = el("form", "grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs");
   function makeField(lbl, type, val, colSpan) {
@@ -794,7 +813,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var inRpe = makeField("RPE (1-10)", "number", "5");
 
   var btnRow = el("div", "col-span-2 sm:col-span-4 flex gap-2 pt-1");
-  var btnCommit = el("button", "flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm", "Commit Ride Log Entry");
+  var btnCommit = el("button", "flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm", "Save to log");
   btnCommit.type = "submit";
   var btnCancelEdit = el("button", "hidden px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs", "Cancel");
   btnCancelEdit.type = "button";
@@ -805,7 +824,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var histSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4");
   var hTop = el("div", "flex flex-wrap items-center justify-between gap-2");
   var hTitles = el("div");
-  hTitles.append(el("h2", "text-base font-bold text-slate-900", "Interactive Session History Matrix"), el("p", "text-xs text-slate-500", "Visual trend chart & committed ride log"));
+  hTitles.append(el("h2", "text-base font-bold text-slate-900", "History and trends"), el("p", "text-xs text-slate-500", "Visual trend chart & committed ride log"));
   var csvBtns = el("div", "flex items-center gap-2");
   var btnImp = el("button", "px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300", "Import CSV");
   var fileInp = el("input", "hidden"); fileInp.type = "file"; fileInp.accept = ".csv";
@@ -839,7 +858,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   histSec.append(hTop, chartCard, tableWrap);
 
   var baseSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4");
-  baseSec.append(el("h2", "text-base font-bold text-slate-900", "Global Physiological Baselines"));
   var ftpRow = el("div");
   var ftpTop = el("div", "flex justify-between text-xs font-bold mb-1");
   var ftpValSpan = el("span", "text-blue-600", state.ftp + " Watts");
@@ -926,9 +944,9 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var stH = el("div", "text-xs text-slate-400", "HR: not connected"); stH.style.cssText = oneLine;
   var stRow = el("div", ""); stRow.style.cssText = "display:flex;gap:12px;"; var stW = el("div", "text-xs text-slate-400", "Awake: off"); stW.style.cssText = "flex:none;white-space:nowrap;";
   stRow.append(stP, stH, stW);
-  var btnConnP = el("button", "btn-pw", "Connect Power");
-  var btnConnH = el("button", "btn-hr", "Connect HR");
-  var btnUse = el("button", "bg-emerald-600", "Use in Logger");
+  var btnConnP = el("button", "btn-pw", "Connect power meter");
+  var btnConnH = el("button", "btn-hr", "Connect heart rate strap");
+  var btnUse = el("button", "bg-emerald-600", "Log this ride");
   var lvBtns = el("div", ""); lvBtns.style.cssText = "display:flex;gap:6px;";
   new Array(btnConnP, btnConnH, btnUse).forEach(function(b) { b.style.cssText = "flex:1;padding:9px 4px;white-space:nowrap;font-size:calc(13px * var(--fs));"; lvBtns.appendChild(b); });
   var lvMsg = el("div", "text-xs text-slate-400 live-msg");
@@ -1098,7 +1116,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   function needRide() { if (!live.rec.length) { recMsg.textContent = "Nothing recorded yet. Connect a sensor and press Start."; return true; } recMsg.textContent = ""; return false; }
 
   var recSec = el("section", "space-y-3");
-  recSec.append(el("h2", "text-base font-bold", "Ride Recording"));
+  recSec.append(el("h2", "text-base font-bold", "Ride recording"));
   var recInfo = el("div", "text-xs text-slate-400", "No ride recorded yet. Connect a sensor and press Start.");
   var recFound = el("div", "space-y-2"); recFound.style.display = "none";
   var recFoundTxt = el("div", "text-sm font-bold", "");
@@ -1254,7 +1272,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   }, 1000);
 
   var themeSec = el("section", "space-y-3");
-  themeSec.append(el("h2", "text-base font-bold", "Appearance"));
   function trow(label, node) { var r = el("div", "flex items-center justify-between gap-2"); r.append(el("span", "text-sm", label), node); themeSec.appendChild(r); }
   function group(items, key) {
     var box = el("div", "flex gap-2"); box.btns = {};
@@ -1275,10 +1292,10 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   sw.addEventListener("click", function() { var t = curTheme(); t.mode = t.mode === "night" ? "day" : "night"; setTheme(t); });
   var rg = el("input"); rg.type = "range"; rg.min = "35"; rg.max = "100"; rg.value = "62"; rg.style.width = "150px";
   rg.addEventListener("input", function() { var t = curTheme(); t.co = rg.value / 100; setTheme(t); });
-  trow("Palette", gPal); trow("Background", gBg); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Card opacity", rg); trow("Night mode", sw);
+  trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step7 tabs · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step8 skin · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1318,7 +1335,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   var presSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
   var nProto = 0; Object.keys(PROTOCOLS).forEach(function(k) { nProto += PROTOCOLS[k].Indoor.length + PROTOCOLS[k].Outdoor.length; });
   var curBox = el("div", "space-y-2"), chgBox = el("div", "space-y-3"), presRes = el("div", "space-y-2");
-  presSec.append(el("h2", "text-base font-bold text-slate-900 no-hl", "Session"), el("p", "text-xs text-slate-500", nProto + " protocols. A star (*) marks formats tested in published training studies."), curBox, chgBox);
+  presSec.append(el("h2", "text-base font-bold text-slate-900 no-hl", "Today's session"), el("p", "text-xs text-slate-500", nProto + " protocols. A star (*) marks formats tested in published training studies."), curBox, chgBox);
   function profile(w, h) {
     var d = el("div", ""), mx = 120;
     d.style.cssText = "display:flex;align-items:flex-end;gap:1px;width:100%;height:" + h + "px;";
@@ -1340,7 +1357,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     curBox.append(el("div", "font-bold text-slate-900", (STARS[w.title] ? "* " : "") + w.title),
       el("div", "text-xs text-slate-500", w.env + " · " + CSHORT[w.cat.id] + " · " + Math.round(w.totalSec / 60) + " min"), profile(w, 40),
       el("p", "text-xs text-slate-600 leading-relaxed", w.desc));
-    var row = el("div", "flex gap-2"), bc = el("button", "px-4 py-2 rounded-xl text-xs font-bold", "Change"), bs = el("button", "px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs", "Send to Logger");
+    var row = el("div", "flex gap-2"), bc = el("button", "px-4 py-2 rounded-xl text-xs font-bold", "Change"), bs = el("button", "px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs", "Log this session");
     bc.addEventListener("click", function() { presOpen(true); }); bs.addEventListener("click", function() { btnSend.click(); });
     row.append(bc, bs); curBox.append(row);
     var bb = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Build your own session"); bb.addEventListener("click", function() { presOpen("bld"); }); curBox.append(bb);
@@ -1361,7 +1378,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   [["best", "Sort: best match"], ["short", "Sort: shortest first"], ["long", "Sort: longest first"]].forEach(function(o) { sortSel.append(new Option(o[1], o[0])); });
   sortSel.value = pres.sort; sortSel.addEventListener("change", function() { pres.sort = sortSel.value; presSave(); presRender(); });
   var cancelB = el("button", "px-3 py-1.5 rounded-md text-xs font-bold", "Cancel"); cancelB.addEventListener("click", function() { presOpen(false); });
-  var chgTop = el("div", "flex items-center justify-between"); chgTop.append(el("div", "text-sm font-bold text-slate-900", "Change session"), cancelB);
+  var chgTop = el("div", "flex items-center justify-between"); chgTop.append(el("div", "text-sm font-bold text-slate-900", "Find a session"), cancelB);
   chgBox.append(chgTop,
     presChips("Where", new Array(new Array("Indoor", "Indoor"), new Array("Outdoor", "Outdoor")), "env"),
     presChips("Time available (min)", new Array(new Array(30, "30"), new Array(45, "45"), new Array(60, "60"), new Array(90, "90"), new Array(120, "120"), new Array(150, "150+")), "time"),
@@ -1499,8 +1516,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
-    + "#topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px;background:var(--page,var(--paper,#f1f5f9));border-bottom:1px solid var(--line,#cbd5e1)}"
-    + "#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--page,var(--paper,#f1f5f9));border-top:1px solid var(--line,#cbd5e1)}";
+    + "#topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px;}"
+    + "#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;padding-bottom:env(safe-area-inset-bottom,0px);}";
   document.head.append(cssN);
   var SV = function(p) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + "</svg>"; };
   var NI = { plan: SV('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/>'), ride: SV('<path d="M3 12h4l3-8 4 16 3-8h4"/>'), data: SV('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
@@ -1510,7 +1527,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
   tabs.plan.append(presSec, buildSec); tabs.ride.append(trackerSec, recSec); tabs.data.append(sumSec, logSec, histSec);
   function showTab(k) {
-    Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].style.opacity = t === k ? "1" : "0.55"; navBtns[t].style.fontWeight = t === k ? "800" : "600"; });
+    Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
     if (k === "ride") renderTracker();
     if (k === "data") renderHistory();
@@ -1525,8 +1542,8 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   function mkDrawer(title, nodes) {
     var ov = el("div", ""), pn = el("div", ""), hd = el("div", "flex items-center justify-between"), cl = el("button", "px-3 py-1.5 rounded-md text-xs font-bold", "Close");
     ov.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.45);display:none;";
-    pn.style.cssText = "position:absolute;top:0;right:0;bottom:0;width:min(92vw,420px);overflow-y:auto;background:var(--page,var(--paper,#f1f5f9));color:var(--ink,#0f172a);padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);box-shadow:-4px 0 16px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px;";
-    hd.append(el("div", "text-lg font-bold", title), cl); pn.append(hd); nodes.forEach(function(n) { pn.append(n); }); ov.append(pn);
+    pn.style.cssText = "position:absolute;top:0;right:0;bottom:0;width:min(92vw,420px);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);box-shadow:-4px 0 16px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px;";
+    pn.className = "glass-panel"; hd.append(el("div", "text-lg font-bold", title), cl); pn.append(hd); nodes.forEach(function(n) { pn.append(n); }); ov.append(pn);
     function close() { ov.style.display = "none"; }
     cl.addEventListener("click", close); ov.addEventListener("click", function(e) { if (e.target === ov) close(); });
     ov.openIt = function() { drawers.forEach(function(d) { d.style.display = "none"; }); ov.style.display = "block"; };
@@ -1732,7 +1749,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     if (state.editingId) {
       state.logs = state.logs.map(function(x) { return x.id === state.editingId ? entry : x; });
       state.editingId = null; editBadge.classList.add("hidden"); btnCancelEdit.classList.add("hidden");
-      btnCommit.textContent = "Commit Ride Log Entry";
+      btnCommit.textContent = "Save to log";
     } else {
       state.logs.push(entry);
     }
@@ -1741,7 +1758,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 
   btnCancelEdit.addEventListener("click", function() {
     state.editingId = null; editBadge.classList.add("hidden"); btnCancelEdit.classList.add("hidden");
-    btnCommit.textContent = "Commit Ride Log Entry";
+    btnCommit.textContent = "Save to log";
   });
 
   function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
