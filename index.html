@@ -170,6 +170,12 @@ html[data-mode="night"] #topbar,html[data-mode="night"] #bottomnav{background:li
 .glass-panel{background:rgba(255,255,255,.80) !important;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);color:var(--ink);border-left:1px solid rgba(255,255,255,.7)}
 html[data-mode="night"] .btn-pw,html[data-mode="night"] .btn-hr,html[data-mode="night"] .bg-emerald-500{color:#1f1b14 !important}
 html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;border-left-color:rgba(255,255,255,.12)}
+html[data-view="simple"] .bar-info{display:none}
+html[data-view="simple"] .bar-item{height:78px !important}
+html[data-view="simple"] .bar-canvas{height:84px !important}
+html[data-view="simple"] .bar-hint-text{display:none}
+html[data-view="simple"] .st-full{display:none !important}
+html[data-view="full"] .st-simple{display:none !important}
 </style>
 </head>
 <body>
@@ -739,10 +745,10 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
   var tChartWrap = el("div", "pt-2");
   var tChartHint = el("div", "flex justify-between text-[10px] text-slate-400 mb-1");
   var stepNameSpan = el("span", "text-emerald-400 font-semibold");
-  tChartHint.append(el("span", "", "Drag the cyclist or tap bars to scrub"), stepNameSpan);
+  tChartHint.append(el("span", "bar-hint-text", "Drag the cyclist or tap bars to scrub"), stepNameSpan);
 
   var scrollBox = el("div", "relative overflow-x-auto bg-slate-950/90 rounded-xl border border-slate-800 p-2 select-none");
-  var barCanvas = el("div", "relative flex items-end gap-1.5 min-w-full");
+  var barCanvas = el("div", "relative flex items-end gap-1.5 min-w-full bar-canvas");
   barCanvas.style.height = "128px";
   var scrubber = el("div", "absolute top-0 z-20 scrub-line"); scrubber.style.bottom = "28px";
   var padDrag = false, lastX = 0, lastUser = 0, lastKey = "";
@@ -790,7 +796,7 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
 
   var logSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
   var lTop = el("div", "flex items-center justify-between");
-  var editBadge = el("span", "hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold", "Editing Entry");
+  var editBadge = el("span", "hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold", "Editing entry");
   lTop.append(el("h2", "text-base font-bold text-slate-900", "Log a ride"), editBadge);
 
   var form = el("form", "grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs");
@@ -820,6 +826,12 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
   btnRow.append(btnCommit, btnCancelEdit);
   form.appendChild(btnRow);
   logSec.append(lTop, form);
+  var logChev = el("span", "text-xs font-bold", " \u25B8"), logOpenFlag = false;
+  lTop.firstChild.after(logChev);
+  function setLog(v) { logOpenFlag = v; form.style.display = v ? "" : "none"; logChev.textContent = v ? " \u25BE" : " \u25B8"; }
+  function openLog() { setLog(true); }
+  lTop.style.cursor = "pointer"; lTop.addEventListener("click", function() { setLog(!logOpenFlag); });
+  setLog(false);
 
   var histSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4");
   var hTop = el("div", "flex flex-wrap items-center justify-between gap-2");
@@ -856,6 +868,11 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
 
   var tableWrap = el("div", "overflow-x-auto");
   histSec.append(hTop, chartCard, tableWrap);
+  var histChev = el("span", "text-xs font-bold", " \u25B8"), histOpenFlag = false;
+  hTitles.firstChild.after(histChev);
+  function setHist(v) { histOpenFlag = v; chartCard.style.display = v ? "" : "none"; tableWrap.style.display = v ? "" : "none"; csvBtns.style.display = v ? "" : "none"; histChev.textContent = v ? " \u25BE" : " \u25B8"; if (v) renderHistory(); }
+  hTitles.style.cursor = "pointer"; hTitles.addEventListener("click", function() { setHist(!histOpenFlag); });
+  setHist(false);
 
   var baseSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4");
   var ftpRow = el("div");
@@ -947,10 +964,59 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
   var btnConnP = el("button", "btn-pw", "Connect power meter");
   var btnConnH = el("button", "btn-hr", "Connect heart rate strap");
   var btnUse = el("button", "bg-emerald-600", "Log this ride");
-  var lvBtns = el("div", ""); lvBtns.style.cssText = "display:flex;gap:6px;";
-  new Array(btnConnP, btnConnH, btnUse).forEach(function(b) { b.style.cssText = "flex:1;padding:9px 4px;white-space:nowrap;font-size:calc(13px * var(--fs));"; lvBtns.appendChild(b); });
+  var lvBtns = el("div", ""); lvBtns.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;";
+  new Array(btnConnP, btnConnH, btnUse).forEach(function(b) { b.style.cssText = "padding:9px 6px;white-space:normal;line-height:1.15;font-size:calc(13px * var(--fs));"; lvBtns.appendChild(b); });
+  btnUse.style.gridColumn = "1 / -1";
   var lvMsg = el("div", "text-xs text-slate-400 live-msg");
-  liveSec.append(lvGrid, lvSmall, stRow, lvBtns, lvMsg);
+  var stTiles = el("div", ""); stTiles.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px;";
+  function mkStat(label) {
+    var box = el("div", ""); box.style.cssText = "border-radius:14px;padding:8px 4px;text-align:center;min-width:0;background:var(--tile);color:var(--ink);";
+    var l = el("div", "", label), v = el("div", "font-extrabold", "--"), s = el("div", "", " "), t = el("div", "", " ");
+    l.style.cssText = "font-size:calc(12px * var(--fs));";
+    v.style.cssText = "font-size:calc(28px * var(--fs));line-height:1.1;";
+    s.style.cssText = t.style.cssText = "font-size:calc(12px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    box.append(l, v, s, t); stTiles.appendChild(box); return { box: box, v: v, s: s, t: t };
+  }
+  var sP = mkStat("Power"), sH = mkStat("Heart rate"), sC = mkStat("Cadence");
+  function setStat(o, val, unit, judged, d, words, target) {
+    var bg = "var(--tile)", fg = "var(--ink)", s = unit;
+    if (judged) {
+      if (d === 0) { bg = "#8DC188"; fg = "#1f3d1c"; s = unit + " · in zone"; }
+      else if (d < 0) { bg = "#80BEE0"; fg = "#0c3a57"; s = unit + " · \u25BC " + words.at(0); }
+      else { bg = "#FCBA80"; fg = "#5a3000"; s = unit + " · \u25B2 " + words.at(1); }
+    }
+    o.box.style.background = bg; o.box.style.color = fg; o.v.textContent = val; o.s.textContent = s; o.t.textContent = target;
+  }
+  var dots = el("div", "st-simple"); dots.style.cssText = "display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:calc(12px * var(--fs));";
+  function mkDot(label) {
+    var d = el("span", ""), w = el("span", "");
+    d.style.cssText = "display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);margin-right:5px;";
+    w.append(d, document.createTextNode(label)); dots.appendChild(w); return d;
+  }
+  var dotP = mkDot("Power"), dotH = mkDot("Heart rate"), dotW = mkDot("Screen awake");
+  stRow.classList.add("st-full");
+  var lvMore = el("div", "space-y-2"); lvMore.append(lvGrid, lvSmall);
+  var moreRow = el("button", "st-simple", "More data");
+  moreRow.style.cssText = "width:100%;text-align:left;background:transparent;color:var(--muted);border-radius:0;border-top:1px solid var(--line);padding:8px 0 4px;font-size:calc(13px * var(--fs));";
+  var bigBtn = el("button", "st-simple", "Start"); bigBtn.style.cssText = "width:100%;padding:12px;margin-top:8px;font-size:calc(16px * var(--fs));border-radius:12px;";
+  bigBtn.addEventListener("click", function() { btnPlay.click(); });
+  var viewRow = el("div", ""); viewRow.style.cssText = "display:flex;gap:6px;justify-content:flex-end;align-items:center;padding:6px 0 2px;";
+  var vSimple = el("button", "pal-btn", "Simple"), vFull = el("button", "pal-btn", "Full"), viewMode = "simple", moreOpen = false;
+  try { if (localStorage.getItem("cyc_view_v1") === "full") viewMode = "full"; } catch (e) {}
+  viewRow.append(el("span", "text-xs", "View"), vSimple, vFull);
+  new Array(vSimple, vFull).forEach(function(b) { b.style.cssText = "padding:4px 12px;font-size:calc(12px * var(--fs));"; });
+  function applyView() {
+    document.documentElement.dataset.view = viewMode;
+    vSimple.classList.toggle("pal-on", viewMode === "simple"); vFull.classList.toggle("pal-on", viewMode === "full");
+    lvMore.style.display = (viewMode === "full" || moreOpen) ? "" : "none";
+    moreRow.textContent = moreOpen ? "More data \u25B4" : "More data \u25BE";
+  }
+  function setView(v) { viewMode = v; try { localStorage.setItem("cyc_view_v1", v); } catch (e) {} applyView(); }
+  vSimple.addEventListener("click", function() { setView("simple"); }); vFull.addEventListener("click", function() { setView("full"); });
+  moreRow.addEventListener("click", function() { moreOpen = !moreOpen; applyView(); });
+  applyView();
+  liveSec.append(moreRow, lvMore, dots, stRow, lvBtns, lvMsg);
+  trackerSec.insertBefore(viewRow, tMid); trackerSec.insertBefore(stTiles, tChartWrap); tChartWrap.after(bigBtn);
   trackerSec.appendChild(liveSec);
 
   function setSt(kind, msg) { (kind === "power" ? stP : stH).textContent = (kind === "power" ? "Power: " : "HR: ") + msg; }
@@ -1246,6 +1312,11 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
     tD.val.style.color = d === null ? WHITE : zcol(dd, "var(--dr)");
     setArrow(tD.arr, dd);
     tD.sub.textContent = d === null ? "10+ min needed" : "under 5% good";
+    setStat(sP, live.hasP ? String(p) : "--", live.hasP ? "W" : "no sensor", jp, pd, new Array("push", "ease off"), mx ? "max effort" : "target " + tw + " W");
+    setStat(sH, live.hasH ? String(live.hr) : "--", live.hasH ? "bpm" : "no sensor", jh, hd, new Array("low", "high"), "target " + hLbl + " bpm");
+    setStat(sC, live.hasP ? String(c) : "--", live.hasP ? "rpm" : "no sensor", jp && band, cdr, new Array("speed up", "slow down"), band ? band.at(0) + "-" + band.at(1) + " rpm" : "free");
+    dotP.style.background = live.hasP ? "var(--in)" : "var(--line)"; dotH.style.background = live.hasH ? "var(--in)" : "var(--line)"; dotW.style.background = /: on/.test(stW.textContent) ? "var(--in)" : "var(--line)";
+    bigBtn.textContent = state.isRunning ? "Pause" : (state.elapsedSec > 0 ? "Resume" : "Start");
     recSpan.textContent = fmtTime(live.sec);
   }
   btnUse.addEventListener("click", function() {
@@ -1256,9 +1327,10 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
     if (live.rideP.length) inWatts.value = Math.round(sum(live.rideP) / live.rideP.length);
     if (live.rideH.length) inHr.value = Math.round(sum(live.rideH) / live.rideH.length);
     inDur.value = Math.max(1, Math.round(live.sec / 60));
-    inRpe.value = w.cat.rpe;
-    lvMsg.textContent = "Logger filled. Check RPE, then Commit.";
-    form.scrollIntoView({ behavior: "smooth" });
+    inRpe.value = w.dm ? w.dm.rpe : w.cat.rpe;
+    lvMsg.textContent = "Ride log filled in. Check RPE, then tap Save to log.";
+    showTab("data");
+    openLog(); form.scrollIntoView({ behavior: "smooth" });
   });
   setInterval(function() {
     var w = getWorkout(), info = stepAt(w, state.elapsedSec), p = pow3();
@@ -1295,7 +1367,7 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
   trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step8 skin · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step9 ride · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1616,7 +1688,7 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
 
       var wrap = el("div", "bar-item flex flex-col items-center justify-end shrink-0");
       wrap.style.width = g.ws.at(si) + "px"; wrap.style.height = "124px";
-      var topLbl = el("div", "text-center leading-tight mb-1 pointer-events-none");
+      var topLbl = el("div", "text-center leading-tight mb-1 pointer-events-none bar-info");
       topLbl.append(
         el("div", "text-[11px] font-extrabold text-white", s.max ? "MAX" : sw + "W"),
         el("div", "text-[10px] font-semibold text-rose-300", sh + " bpm"),
@@ -1735,7 +1807,7 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
     inDur.value = Math.round(w.totalSec / 60);
     inRpe.value = w.dm ? w.dm.rpe : w.cat.rpe;
     showTab("data");
-    form.scrollIntoView({ behavior: "smooth" });
+    openLog(); form.scrollIntoView({ behavior: "smooth" });
   });
   form.addEventListener("submit", function(e) {
     e.preventDefault();
@@ -1814,7 +1886,7 @@ html[data-mode="night"] .glass-panel{background:rgba(38,36,31,.78) !important;bo
             state.editingId = l.id; inDate.value = l.date; inEnv.value = l.env; inCat.value = l.category;
             inName.value = l.name; inWatts.value = l.watts; inHr.value = l.hr; inDur.value = l.dur; inRpe.value = l.rpe;
             editBadge.classList.remove("hidden"); btnCancelEdit.classList.remove("hidden");
-            btnCommit.textContent = "Update Ride Log Entry"; form.scrollIntoView({ behavior: "smooth" });
+            btnCommit.textContent = "Update log entry"; openLog(); form.scrollIntoView({ behavior: "smooth" });
           };
           bRm.onclick = function() { state.deleteConfirmId = l.id; renderHistory(); };
           tdA.append(bEd, bRm); tr.appendChild(tdA);
