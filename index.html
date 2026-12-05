@@ -726,12 +726,18 @@ html[data-view="full"] .st-simple{display:none !important}
   btnPlay.style.color = btnSound.style.color = btnReset.style.color = "#fff";
   btnPlay.setAttribute("aria-label", "Start or pause"); btnSound.setAttribute("aria-label", "Sound on or off"); btnReset.setAttribute("aria-label", "Reset");
   tBtns.append(btnSound, btnPlay, btnReset);
-  tHead.append(tTitles, tBtns);
+  var SHORTC = { z1: "Recovery", z2: "Endurance", z3: "Tempo", ss: "Sweet Spot", z4: "Threshold", hill: "Hill", z5: "VO2 Max", z6: "Anaerobic", test: "Testing" };
+  var stepChip = el("span", "", "Warm-Up");
+  stepChip.style.cssText = "background:#FCBA80;color:#5a3000;border-radius:20px;padding:2px 10px;font-size:calc(12px * var(--fs));font-weight:700;white-space:nowrap;";
+  var hRow1 = el("div", ""); hRow1.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;";
+  hRow1.append(el("h2", "text-base font-bold", "Live ride"), stepChip);
+  tHead.className = "pb-2 border-b border-slate-800"; tHead.append(hRow1, tTitles);
+  tCat.className = "text-xs truncate"; tCat.style.color = "var(--muted)";
 
   var wTargetDiv = el("div"), hrSpan = el("span");
   var rpeSpan = el("span", "shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold rpe-chip");
   var catRow = el("div", ""); catRow.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;";
-  catRow.append(tCat, rpeSpan); tTitles.insertBefore(catRow, tTitle);
+  catRow.append(tCat, rpeSpan); tTitles.appendChild(catRow);
   var blockRemSpan = el("span", "font-mono font-bold"); blockRemSpan.style.cssText = "display:block;font-size:24px;line-height:1.1;";
   var sessRemSpan = el("span", "font-mono font-bold"); sessRemSpan.style.cssText = "display:block;font-size:18px;line-height:1.1;";
   var recSpan = el("span", "font-mono font-bold"); recSpan.style.cssText = "display:block;font-size:18px;line-height:1.1;";
@@ -744,7 +750,7 @@ html[data-view="full"] .st-simple{display:none !important}
 
   var tChartWrap = el("div", "pt-2");
   var tChartHint = el("div", "flex justify-between text-[10px] text-slate-400 mb-1");
-  var stepNameSpan = el("span", "text-emerald-400 font-semibold");
+  var stepNameSpan = el("span", "text-emerald-400 font-semibold bar-hint-text");
   tChartHint.append(el("span", "bar-hint-text", "Drag the cyclist or tap bars to scrub"), stepNameSpan);
 
   var scrollBox = el("div", "relative overflow-x-auto bg-slate-950/90 rounded-xl border border-slate-800 p-2 select-none");
@@ -998,7 +1004,7 @@ html[data-view="full"] .st-simple{display:none !important}
   var lvMore = el("div", "space-y-2"); lvMore.append(lvGrid, lvSmall);
   var moreRow = el("button", "st-simple", "More data");
   moreRow.style.cssText = "width:100%;text-align:left;background:transparent;color:var(--muted);border-radius:0;border-top:1px solid var(--line);padding:8px 0 4px;font-size:calc(13px * var(--fs));";
-  var bigBtn = el("button", "st-simple", "Start"); bigBtn.style.cssText = "width:100%;padding:12px;margin-top:8px;font-size:calc(16px * var(--fs));border-radius:12px;";
+  var bigBtn = el("button", "", "Start"); bigBtn.style.cssText = "flex:1;padding:12px;font-size:calc(16px * var(--fs));border-radius:12px;";
   bigBtn.addEventListener("click", function() { btnPlay.click(); });
   var viewRow = el("div", ""); viewRow.style.cssText = "display:flex;gap:6px;justify-content:flex-end;align-items:center;padding:6px 0 2px;";
   var vSimple = el("button", "pal-btn", "Simple"), vFull = el("button", "pal-btn", "Full"), viewMode = "simple", moreOpen = false;
@@ -1009,6 +1015,7 @@ html[data-view="full"] .st-simple{display:none !important}
     document.documentElement.dataset.view = viewMode;
     vSimple.classList.toggle("pal-on", viewMode === "simple"); vFull.classList.toggle("pal-on", viewMode === "full");
     lvMore.style.display = (viewMode === "full" || moreOpen) ? "" : "none";
+    stTiles.style.display = (viewMode === "full" || moreOpen) ? "none" : "grid";
     moreRow.textContent = moreOpen ? "More data \u25B4" : "More data \u25BE";
   }
   function setView(v) { viewMode = v; try { localStorage.setItem("cyc_view_v1", v); } catch (e) {} applyView(); }
@@ -1016,7 +1023,53 @@ html[data-view="full"] .st-simple{display:none !important}
   moreRow.addEventListener("click", function() { moreOpen = !moreOpen; applyView(); });
   applyView();
   liveSec.append(moreRow, lvMore, dots, stRow, lvBtns, lvMsg);
-  trackerSec.insertBefore(viewRow, tMid); trackerSec.insertBefore(stTiles, tChartWrap); tChartWrap.after(bigBtn);
+  trackerSec.insertBefore(viewRow, tMid); trackerSec.insertBefore(stTiles, tChartWrap);
+  var ctrlRow = el("div", ""); ctrlRow.style.cssText = "display:flex;gap:8px;margin-top:8px;align-items:stretch;";
+  var LKI = SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>');
+  function mkSmallBtn(icon, label) {
+    var b = el("button", ""); b.innerHTML = icon + '<span style="display:block;font-size:calc(10px * var(--fs));margin-top:2px;white-space:nowrap">' + label + "</span>";
+    b.style.cssText = "flex:0 0 auto;width:78px;padding:8px 4px;border-radius:12px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;";
+    return b;
+  }
+  var bReset = mkSmallBtn(ICON.reset, "Hold to reset"), bLock = mkSmallBtn(LKI, "Lock");
+  var rsFill = el("div", ""); rsFill.style.cssText = "position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(249,116,1,.55);pointer-events:none;";
+  bReset.appendChild(rsFill);
+  var rsT = null;
+  function rsStop() { if (rsT) { clearTimeout(rsT); rsT = null; } rsFill.style.transition = "none"; rsFill.style.width = "0"; }
+  bReset.addEventListener("pointerdown", function() { rsStop(); rsFill.style.transition = "width 0.8s linear"; rsFill.style.width = "100%"; rsT = setTimeout(function() { rsT = null; rsStop(); btnReset.click(); }, 800); });
+  new Array("pointerup", "pointerleave", "pointercancel").forEach(function(ev) { bReset.addEventListener(ev, rsStop); });
+  bReset.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+  ctrlRow.append(bReset, bLock, bigBtn); tChartWrap.after(ctrlRow);
+  /* ===== screen lock ===== */
+  var lockOv = el("div", ""), lkTimer = null;
+  lockOv.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 48px) 24px calc(env(safe-area-inset-bottom,0px) + 40px);background:rgba(27,26,24,.74);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;";
+  var lkTop = el("div", ""), lkMid = el("div", ""), lkBot = el("div", "");
+  lkTop.innerHTML = '<div style="font-size:30px;line-height:1">' + SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>').replace('width="18" height="18"', 'width="34" height="34"') + '</div><div style="font-size:15px;opacity:.85;margin-top:6px">Screen locked</div>';
+  var lkStep = el("div", ""), lkTime = el("div", ""), lkVals = el("div", "");
+  lkStep.style.cssText = "display:inline-block;background:#FCBA80;color:#5a3000;border-radius:20px;padding:3px 14px;font-weight:700;font-size:15px;";
+  lkTime.style.cssText = "font-size:64px;font-weight:800;line-height:1.1;margin-top:12px;font-variant-numeric:tabular-nums;";
+  lkVals.style.cssText = "font-size:22px;opacity:.95;margin-top:6px;";
+  lkMid.append(lkStep, lkTime, lkVals);
+  var lkHandle = el("div", ""), lkHint = el("div", "", "Swipe up to unlock");
+  lkHandle.innerHTML = SVG('<path d="M12 5l7 8h-4.5v6h-5v-6H5z"/>').replace('width="18" height="18"', 'width="30" height="30"');
+  lkHandle.style.cssText = "width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.92);color:#C35D04;display:flex;align-items:center;justify-content:center;margin:0 auto;touch-action:none;";
+  lkHint.style.cssText = "font-size:14px;opacity:.85;margin-top:10px;";
+  lkBot.append(lkHandle, lkHint); lockOv.append(lkTop, lkMid, lkBot); document.body.append(lockOv);
+  function lkTick() {
+    var w = getWorkout();
+    if (!state.isRunning && state.elapsedSec > 0 && state.elapsedSec >= w.totalSec - 1) { lkUnlock(); return; }
+    lkStep.textContent = stepChip.textContent; lkTime.textContent = blockRemSpan.textContent;
+    lkVals.textContent = (live.hasP ? sP.v.textContent + " W" : "-- W") + "   ·   " + (live.hasH ? sH.v.textContent + " bpm" : "-- bpm");
+  }
+  function lkLock() { lockOv.style.display = "flex"; lkTick(); if (!lkTimer) lkTimer = setInterval(lkTick, 500); }
+  function lkUnlock() { lockOv.style.display = "none"; if (lkTimer) { clearInterval(lkTimer); lkTimer = null; } lkHandle.style.transition = "none"; lkHandle.style.transform = ""; }
+  bLock.addEventListener("click", lkLock);
+  lockOv.addEventListener("touchmove", function(e) { e.preventDefault(); }, { passive: false });
+  var lkY = null;
+  lkHandle.addEventListener("pointerdown", function(e) { lkY = e.clientY; lkHandle.style.transition = "none"; try { lkHandle.setPointerCapture(e.pointerId); } catch (x) {} });
+  lkHandle.addEventListener("pointermove", function(e) { if (lkY === null) return; lkHandle.style.transform = "translateY(" + Math.min(0, e.clientY - lkY) + "px)"; });
+  function lkEnd(e) { if (lkY === null) return; var dy = e.clientY - lkY; lkY = null; if (dy < -90) lkUnlock(); else { lkHandle.style.transition = "transform .2s"; lkHandle.style.transform = ""; } }
+  lkHandle.addEventListener("pointerup", lkEnd); lkHandle.addEventListener("pointercancel", lkEnd);
   trackerSec.appendChild(liveSec);
 
   function setSt(kind, msg) { (kind === "power" ? stP : stH).textContent = (kind === "power" ? "Power: " : "HR: ") + msg; }
@@ -1364,10 +1417,18 @@ html[data-view="full"] .st-simple{display:none !important}
   sw.addEventListener("click", function() { var t = curTheme(); t.mode = t.mode === "night" ? "day" : "night"; setTheme(t); });
   var rg = el("input"); rg.type = "range"; rg.min = "35"; rg.max = "100"; rg.value = "62"; rg.style.width = "150px";
   rg.addEventListener("input", function() { var t = curTheme(); t.co = rg.value / 100; setTheme(t); });
-  trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
+  var gSnd = el("div", "flex gap-1"), sndB = new Array();
+  function syncSnd() { sndB.at(0).classList.toggle("pal-on", !!state.soundOn); sndB.at(1).classList.toggle("pal-on", !state.soundOn); }
+  new Array(new Array("on", "On"), new Array("off", "Off")).forEach(function(o) {
+    var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o.at(1));
+    b.addEventListener("click", function() { if ((o.at(0) === "on") !== !!state.soundOn) btnSound.click(); syncSnd(); });
+    sndB.push(b); gSnd.append(b);
+  });
+  syncSnd();
+  trow("Sound cues", gSnd); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step9 ride · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step10 live ride · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1664,7 +1725,7 @@ html[data-view="full"] .st-simple{display:none !important}
     var watts = Math.round((st.ftpPct / 100) * state.ftp);
     var hr = hrTarget(st);
 
-    tCat.textContent = w.env + " • " + w.cat.name;
+    tCat.textContent = w.env + " · " + (SHORTC[w.cat.id] || w.cat.name);
     tTitle.textContent = w.title;
     blockRemSpan.textContent = fmtTime(info.rem);
     sessRemSpan.textContent = fmtTime(w.totalSec - state.elapsedSec);
@@ -1674,6 +1735,8 @@ html[data-view="full"] .st-simple{display:none !important}
     hrSpan.textContent = hr + " bpm";
     rpeSpan.textContent = "RPE " + st.rpe;
     stepNameSpan.textContent = st.name;
+    var em = /^(.*?) (\d+)$/.exec(st.name), nTot = em ? w.steps.filter(function(x) { var m = /^(.*?) (\d+)$/.exec(x.name); return m && m[1] === em[1]; }).length : 0;
+    stepChip.textContent = (em && nTot > 1) ? em[1] + " " + em[2] + " of " + nTot : st.name;
 
     Array.from(barCanvas.querySelectorAll(".bar-item")).forEach(function(n) { n.remove(); });
     var maxPct = 120;
