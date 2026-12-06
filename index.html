@@ -193,6 +193,8 @@ html[data-mode="night"] section{border-color:rgba(255,255,255,.08) !important;bo
 html[data-mode] .btn-pw,html[data-mode] .btn-hr{background:transparent !important;color:var(--ink) !important;border:1.5px solid var(--line)}
 html[data-mode] .btn-pw{border-color:var(--pw)} html[data-mode] .btn-hr{border-color:var(--hrc)}
 .pal-btn{border-radius:12px}
+.first-flush{border-top-left-radius:0 !important;border-top-right-radius:0 !important;border-top:none !important}
+body{min-height:100vh;min-height:100dvh}
 html{background-color:#F97401}
 html[data-banner="white"]{background-color:#FFFFFF}
 html[data-banner="white"] #topbar,html[data-banner="white"] #bottomnav{background:rgba(255,255,255,.93) !important;color:#2B2B2B;border-color:rgba(0,0,0,.08);box-shadow:0 1px 8px rgba(0,0,0,.08)}
@@ -963,7 +965,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   /* ===== LIVE RIDE (Web Bluetooth) ===== */
   var IN = "var(--in)", HI = "var(--hi)", LO = "var(--lo)", WHITE = "inherit";
   var CAD_BAND = { z1: [90, 105], z2: [85, 95], z3: [75, 90], ss: [85, 95], z4: [85, 95], hill: [65, 85], z5: [90, 110], z6: [100, 130], test: [85, 100] };
-  var live = { rec: [], start: 0, cad: 0, hr: 0, pwr: [], lastRevs: null, lastCt: 0, lastCrankSeen: 0, hasP: false, hasH: false, sec: 0, rideP: [], rideH: [], pairs: [], ivl: {} };
+  var live = { rec: [], start: 0, cad: 0, hr: 0, pwr: [], lastRevs: null, lastCt: 0, lastCrankSeen: 0, hasP: false, hasH: false, sec: 0, rideP: [], rideH: [], pairs: [], ivl: {}, laps: [0], kj: 0, kjIdx: 0, fuelAcc: 0 };
 
   var stMsg = { power: "", hr: "" }, sensViews = new Array(), pillsBox = null, pillEls = new Object();
   function updateSens() {
@@ -1243,7 +1245,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     if (live.rec.length < 30) return;
     var now = Date.now(); if (!force && now - lastSave < 10000) return; lastSave = now;
     var w = getWorkout();
-    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, custom: state.custom || null, rec: live.rec })); } catch (e) {}
+    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, custom: state.custom || null, rec: live.rec, laps: live.laps })); } catch (e) {}
   }
   function iso(ms) { return new Date(ms).toISOString(); }
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -1336,7 +1338,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     (sv.env === "Outdoor" ? btnOut : btnIn).click();
     state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
     state.elapsedSec = sv.elapsed; state.isRunning = false; btnPlay.innerHTML = ICON.play;
-    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start;
+    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start; live.laps = (sv.laps && sv.laps.length) ? sv.laps : [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = sv.rec.length;
     sv.rec.forEach(function(r) {
       live.sec++;
       var p = r.at(0), h = r.at(1);
@@ -1361,7 +1363,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function pz(p) { return p <= 55 ? 1 : p <= 75 ? 2 : p <= 90 ? 3 : p <= 105 ? 4 : p <= 120 ? 5 : 6; }
   function hz(p) { return p < 69 ? 1 : p < 84 ? 2 : p < 95 ? 3 : p < 106 ? 4 : 5; }
   function wipeRide() {
-    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0;
+    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0; live.laps = [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = 0;
     try { localStorage.removeItem("cyc_ride_auto_v1"); } catch (e) {}
   }
   function resetRide() {
@@ -1493,10 +1495,19 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     banB.push({ b: b, v: o.at(0) }); gBan.append(b);
   });
   applyBanner(banNow);
-  trow("Sound cues", gSnd); trow("Banner colour", gBan); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
+  trow("Sound cues", gSnd); trow("Banner colour", gBan);
+  var fuelMin = 0; try { var fv0 = parseInt(localStorage.getItem("cyc_fuel_v1"), 10); if (fv0 === 30 || fv0 === 60) fuelMin = fv0; } catch (e) {}
+  var gFuel = el("div", "flex gap-1"), fuelB = new Array();
+  function syncFuel() { fuelB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === fuelMin); }); }
+  new Array(new Array(0, "Off"), new Array(30, "30 min"), new Array(60, "60 min")).forEach(function(o) {
+    var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o.at(1));
+    b.addEventListener("click", function() { fuelMin = o.at(0); try { localStorage.setItem("cyc_fuel_v1", String(fuelMin)); } catch (e) {} syncFuel(); });
+    fuelB.push({ b: b, v: o.at(0) }); gFuel.append(b);
+  });
+  syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step18 banner · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step19 extras · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1726,12 +1737,13 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var tabs = new Object(), navBtns = new Object(), tbCtl = null, tbPlay = null;
   function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
-  tabs.plan.append(presSec, mkSensorCard(), buildSec); tabs.ride.append(trackerSec, recSec); tabs.data.append(sumSec, logSec, histSec);
+  tabs.plan.append(presSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); tabs.ride.append(trackerSec, recSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
   function showTab(k) {
     Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
     if (tbCtl) tbCtl.style.visibility = k === "ride" ? "visible" : "hidden";
-    if (k === "ride") renderTracker();
+    if (dotsBox) dotsBox.style.display = k === "ride" ? "flex" : "none";
+    if (k === "ride") { renderTracker(); showScreen(rideScr); }
     if (k === "data") renderHistory();
   }
   var bottomnav = el("div", ""); bottomnav.id = "bottomnav";
@@ -1763,6 +1775,56 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     function gone() { if (tipEl) { tipEl.remove(); tipEl = null; } }
     tipEl.addEventListener("click", gone); document.body.append(tipEl); setTimeout(gone, 9000);
   }
+  var rideScr = 0, dotsBox = null, dotEls = new Array();
+  var extrasSec, exLap, exLapTime, exLapSub, exLapList, exKcal, exKj, exFuel, exName, exTimes;
+  function lapStats(i) {
+    var a = live.laps.at(i), b = (i + 1 < live.laps.length) ? live.laps.at(i + 1) : live.rec.length, sp = 0, n = 0, sh = 0, nh = 0;
+    for (var k = a; k < b; k++) { var r = live.rec.at(k); if (r.at(0) !== null) { sp += r.at(0); n++; } if (r.at(1)) { sh += r.at(1); nh++; } }
+    return { sec: b - a, w: n ? Math.round(sp / n) : null, h: nh ? Math.round(sh / nh) : null };
+  }
+  function updExtras() {
+    if (!extrasSec) return;
+    exName.textContent = tTitle.textContent; exTimes.textContent = "Effort " + blockRemSpan.textContent + "  ·  Session " + sessRemSpan.textContent;
+    for (; live.kjIdx < live.rec.length; live.kjIdx++) { var q = live.rec.at(live.kjIdx).at(0); if (q) live.kj += q / 1000; }
+    exKcal.textContent = String(Math.round(live.kj)); exKj.textContent = Math.round(live.kj) + " kJ of work";
+    var n = live.laps.length, cur = lapStats(n - 1);
+    exLap.textContent = "Lap " + n; exLapTime.textContent = fmtTime(cur.sec); exLapSub.textContent = (cur.w !== null ? cur.w + " W avg" : "-- W avg") + (cur.h !== null ? "  ·  " + cur.h + " bpm" : "") + "  ·  tap for a new lap";
+    exLapList.innerHTML = "";
+    for (var i = n - 2; i >= 0 && i >= n - 7; i--) { var s = lapStats(i); exLapList.append(el("div", "text-sm", "Lap " + (i + 1) + "   " + fmtTime(s.sec) + "   " + (s.w !== null ? s.w + " W" : "-- W") + (s.h !== null ? "   " + s.h + " bpm" : ""))); }
+    if (!fuelMin) exFuel.textContent = "Fuel alert is off. Set it in Settings."; else { var st = fuelMin * 60; exFuel.textContent = "Fuel alert every " + fuelMin + " min  ·  next in " + fmtTime(st - (live.fuelAcc % st)); }
+  }
+  function fuelToast() {
+    var t = el("div", "", ""); t.innerHTML = '<div style="font-size:18px;font-weight:700">Time to eat or drink</div><div style="font-size:13px;opacity:.95">Tap to dismiss</div>';
+    t.style.cssText = "position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:80;background:#F97401;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 6px 20px rgba(0,0,0,.3);";
+    function gone() { t.remove(); } t.addEventListener("click", gone); document.body.append(t); setTimeout(gone, 12000);
+  }
+  function fuelAlert() { playBeep(880, 0.15); setTimeout(function() { playBeep(988, 0.15); }, 260); speak("Time to eat or drink"); fuelToast(); }
+  setInterval(function() {
+    if (!state.isRunning && state.elapsedSec === 0) live.fuelAcc = 0;
+    if (state.isRunning) { live.fuelAcc++; if (fuelMin && live.fuelAcc > 0 && live.fuelAcc % (fuelMin * 60) === 0) fuelAlert(); }
+    if (rideScr === 1) updExtras();
+  }, 1000);
+  function mkExtras() {
+    var sec = el("section", "space-y-3 p-4 first-flush");
+    exName = el("div", "text-lg font-bold", ""); exTimes = el("div", "text-xs", "");
+    sec.append(exName, exTimes);
+    exLap = el("div", "text-xs", "Lap 1"); exLapTime = el("div", "font-extrabold", "00:00"); exLapTime.style.fontSize = "calc(40px * var(--fs))"; exLapSub = el("div", "text-xs", "");
+    var lapB = el("button", "ctl-sec", ""); lapB.append(exLap, exLapTime, exLapSub); lapB.style.cssText = "width:100%;padding:12px;text-align:center;border-radius:16px;";
+    lapB.addEventListener("click", function() {
+      if (live.rec.length > live.laps.at(-1)) { live.laps.push(live.rec.length); playBeep(720, 0.08); saveRide(true); updExtras(); }
+    });
+    exLapList = el("div", "space-y-1");
+    var kc = el("div", ""); exKcal = el("div", "font-extrabold", "0"); exKcal.style.fontSize = "calc(40px * var(--fs))"; exKj = el("div", "text-xs", ""); exFuel = el("div", "text-xs", "");
+    kc.style.cssText = "background:var(--tile);border-radius:16px;padding:12px;text-align:center;";
+    kc.append(el("div", "text-xs", "Energy (kcal, estimated from your power)"), exKcal, exKj, exFuel);
+    sec.append(lapB, exLapList, kc); extrasSec = sec; return sec;
+  }
+  function showScreen(i) {
+    rideScr = i; trackerSec.style.display = i === 0 ? "" : "none"; recSec.style.display = i === 0 ? "" : "none"; extrasSec.style.display = i === 1 ? "" : "none";
+    dotEls.forEach(function(d, k) { d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
+    window.scrollTo(0, 0); if (i === 0) renderTracker(); else updExtras();
+  }
+  var swX = 0, swY = 0, swOk = false;
   var drawers = new Array();
   function mkDrawer(title, nodes) {
     var ov = el("div", ""), pn = el("div", ""), hd = el("div", "flex items-center justify-between"), cl = el("button", "px-3 py-1.5 rounded-md text-xs font-bold", "Close");
@@ -1802,6 +1864,11 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   });
   topbar.append(pillsBox); updatePills(); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
   app.append(tabs.plan, tabs.ride, tabs.data);
+  dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
+  new Array(0, 1).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
+  document.body.append(dotsBox);
+  tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target); }, { passive: true });
+  tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(dx < 0 ? 1 : 0); }, { passive: true });
   showTab(readSaved() ? "ride" : "plan");
   CATEGORIES.forEach(function(c) {
     catSelect.append(new Option(c.name, c.id));
