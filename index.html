@@ -193,6 +193,13 @@ html[data-mode="night"] section{border-color:rgba(255,255,255,.08) !important;bo
 html[data-mode] .btn-pw,html[data-mode] .btn-hr{background:transparent !important;color:var(--ink) !important;border:1.5px solid var(--line)}
 html[data-mode] .btn-pw{border-color:var(--pw)} html[data-mode] .btn-hr{border-color:var(--hrc)}
 .pal-btn{border-radius:12px}
+html{background-color:#F97401}
+html[data-banner="white"]{background-color:#FFFFFF}
+html[data-banner="white"] #topbar,html[data-banner="white"] #bottomnav{background:rgba(255,255,255,.93) !important;color:#2B2B2B;border-color:rgba(0,0,0,.08);box-shadow:0 1px 8px rgba(0,0,0,.08)}
+html[data-banner="white"] #topbar button,html[data-banner="white"] #bottomnav button{color:#2B2B2B !important}
+html[data-banner="white"] #topbar .ctl-sec,html[data-banner="white"] #topbar .ctl-go{color:#4a2400 !important}
+html[data-banner="white"] #bottomnav button.on{background:#FDE3CB !important;color:#C35D04 !important}
+html[data-banner="white"] .pill-off{border-color:rgba(0,0,0,.35);color:#4b463d}
 .pill{height:19px;line-height:16px;padding:0 9px;border-radius:10px;font-size:11px;font-weight:700;letter-spacing:.05em;border:1.5px solid transparent;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none}
 .pill-off{border-color:rgba(255,255,255,.8);color:rgba(255,255,255,.92)}
 .pill-scan{background:#FFD166;color:#4a2c00;animation:pillPulse 1s ease-in-out infinite}
@@ -1472,10 +1479,24 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     sndB.push(b); gSnd.append(b);
   });
   syncSnd();
-  trow("Sound cues", gSnd); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
+  var banNow = "orange";
+  try { if (localStorage.getItem("cyc_banner_v1") === "white") banNow = "white"; } catch (e) {}
+  var gBan = el("div", "flex gap-1"), banB = new Array();
+  function applyBanner(v) {
+    banNow = v; document.documentElement.dataset.banner = v;
+    var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute("content", v === "white" ? "#FFFFFF" : "#F97401");
+    try { localStorage.setItem("cyc_banner_v1", v); } catch (e) {}
+    banB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === v); });
+  }
+  new Array(new Array("orange", "Orange"), new Array("white", "White")).forEach(function(o) {
+    var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o.at(1)); b.addEventListener("click", function() { applyBanner(o.at(0)); });
+    banB.push({ b: b, v: o.at(0) }); gBan.append(b);
+  });
+  applyBanner(banNow);
+  trow("Sound cues", gSnd); trow("Banner colour", gBan); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step17 sensors · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step18 banner · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
