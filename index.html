@@ -1423,6 +1423,11 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     setStat(sP, live.hasP ? String(p) : "--", live.hasP ? "W" : "no sensor", jp, pd, new Array("push", "ease off"), mx ? "max effort" : "target " + tw + " W");
     setStat(sH, live.hasH ? String(live.hr) : "--", live.hasH ? "bpm" : "no sensor", jh, hd, new Array("low", "high"), "target " + hLbl + " bpm");
     setStat(sC, live.hasP ? String(c) : "--", live.hasP ? "rpm" : "no sensor", jp && band, cdr, new Array("speed up", "slow down"), band ? band.at(0) + "-" + band.at(1) + " rpm" : "free");
+    if (xP) {
+      setStat(xP, live.hasP ? String(p) : "--", live.hasP ? "W" : "no sensor", jp, pd, new Array("push", "ease off"), mx ? "max effort" : "target " + tw + " W");
+      setStat(xH, live.hasH ? String(live.hr) : "--", live.hasH ? "bpm" : "no sensor", jh, hd, new Array("low", "high"), "target " + hLbl + " bpm");
+      setStat(xC, live.hasP ? String(c) : "--", live.hasP ? "rpm" : "no sensor", jp && band, cdr, new Array("speed up", "slow down"), band ? band.at(0) + "-" + band.at(1) + " rpm" : "free");
+    }
     dotP.style.background = live.hasP ? "var(--in)" : "var(--line)"; dotH.style.background = live.hasH ? "var(--in)" : "var(--line)"; dotW.style.background = /: on/.test(stW.textContent) ? "var(--in)" : "var(--line)";
     bigBtn.textContent = state.isRunning ? "Pause" : (state.elapsedSec > 0 ? "Resume" : "Start");
     if (tbPlay) { tbPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; tbPlay.setAttribute("aria-label", bigBtn.textContent); }
@@ -1507,7 +1512,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step19 extras · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step20 extras live · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1782,16 +1787,24 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     for (var k = a; k < b; k++) { var r = live.rec.at(k); if (r.at(0) !== null) { sp += r.at(0); n++; } if (r.at(1)) { sh += r.at(1); nh++; } }
     return { sec: b - a, w: n ? Math.round(sp / n) : null, h: nh ? Math.round(sh / nh) : null };
   }
+  var xP, xH, xC, xNow, xNext, xInBox, xOutBox, xIA, xDR, xRec;
+  function shortDur(s) { return s >= 60 ? Math.round(s / 60) + " min" : s + " s"; }
+  function tgtTxt(s) { return s.max ? "max effort" : Math.round(s.ftpPct / 100 * state.ftp) + " W"; }
   function updExtras() {
     if (!extrasSec) return;
     exName.textContent = tTitle.textContent; exTimes.textContent = "Effort " + blockRemSpan.textContent + "  ·  Session " + sessRemSpan.textContent;
+    var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, nx = w.steps.at(inf.index + 1);
+    xNow.textContent = stepChip.textContent + "  ·  " + fmtTime(inf.rem) + " left  ·  target " + tgtTxt(st) + (st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : "");
+    xNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
+    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none";
+    xIA.v.textContent = tI.val.textContent; xIA.s.textContent = tI.sub.textContent; xDR.v.textContent = tD.val.textContent; xDR.s.textContent = tD.sub.textContent; xRec.v.textContent = recSpan.textContent;
     for (; live.kjIdx < live.rec.length; live.kjIdx++) { var q = live.rec.at(live.kjIdx).at(0); if (q) live.kj += q / 1000; }
     exKcal.textContent = String(Math.round(live.kj)); exKj.textContent = Math.round(live.kj) + " kJ of work";
     var n = live.laps.length, cur = lapStats(n - 1);
-    exLap.textContent = "Lap " + n; exLapTime.textContent = fmtTime(cur.sec); exLapSub.textContent = (cur.w !== null ? cur.w + " W avg" : "-- W avg") + (cur.h !== null ? "  ·  " + cur.h + " bpm" : "") + "  ·  tap for a new lap";
+    exLap.textContent = "Lap " + n; exLapTime.textContent = fmtTime(cur.sec); exLapSub.textContent = (cur.w !== null ? cur.w + " W avg" : "-- W avg") + (cur.h !== null ? "  ·  " + cur.h + " bpm" : "");
     exLapList.innerHTML = "";
     for (var i = n - 2; i >= 0 && i >= n - 7; i--) { var s = lapStats(i); exLapList.append(el("div", "text-sm", "Lap " + (i + 1) + "   " + fmtTime(s.sec) + "   " + (s.w !== null ? s.w + " W" : "-- W") + (s.h !== null ? "   " + s.h + " bpm" : ""))); }
-    if (!fuelMin) exFuel.textContent = "Fuel alert is off. Set it in Settings."; else { var st = fuelMin * 60; exFuel.textContent = "Fuel alert every " + fuelMin + " min  ·  next in " + fmtTime(st - (live.fuelAcc % st)); }
+    if (!fuelMin) exFuel.textContent = "Fuel alert is off. Set it in Settings."; else { var sp = fuelMin * 60; exFuel.textContent = "Fuel alert every " + fuelMin + " min  ·  next in " + fmtTime(sp - (live.fuelAcc % sp)); }
   }
   function fuelToast() {
     var t = el("div", "", ""); t.innerHTML = '<div style="font-size:18px;font-weight:700">Time to eat or drink</div><div style="font-size:13px;opacity:.95">Tap to dismiss</div>';
@@ -1804,20 +1817,39 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     if (state.isRunning) { live.fuelAcc++; if (fuelMin && live.fuelAcc > 0 && live.fuelAcc % (fuelMin * 60) === 0) fuelAlert(); }
     if (rideScr === 1) updExtras();
   }, 1000);
+  function mkXStat(label, grid) {
+    var box = el("div", ""); box.style.cssText = "border-radius:14px;padding:8px 4px;text-align:center;min-width:0;background:var(--tile);color:var(--ink);";
+    var l = el("div", "", label), v = el("div", "font-extrabold", "--"), s = el("div", "", " "), t = el("div", "", " ");
+    l.style.cssText = "font-size:calc(12px * var(--fs));"; v.style.cssText = "font-size:calc(28px * var(--fs));line-height:1.1;";
+    s.style.cssText = t.style.cssText = "font-size:calc(12px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    box.append(l, v, s, t); grid.appendChild(box); return { box: box, v: v, s: s, t: t };
+  }
+  function mkInfo(label, grid, big) {
+    var b = el("div", ""), l = el("div", "text-xs", label), v = el("div", "font-extrabold", "--"), s = el("div", "text-xs", "");
+    b.style.cssText = "border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0;" + (big ? "grid-column:1 / -1;" : "");
+    v.style.cssText = "font-size:calc(" + (big ? 34 : 20) + "px * var(--fs));line-height:1.15;white-space:nowrap;"; b.append(l, v, s); grid.appendChild(b); return { v: v, s: s };
+  }
+  function grid(cols) { var g = el("div", ""); g.style.cssText = "display:grid;grid-template-columns:repeat(" + cols + ",minmax(0,1fr));gap:8px;"; return g; }
   function mkExtras() {
     var sec = el("section", "space-y-3 p-4 first-flush");
-    exName = el("div", "text-lg font-bold", ""); exTimes = el("div", "text-xs", "");
-    sec.append(exName, exTimes);
-    exLap = el("div", "text-xs", "Lap 1"); exLapTime = el("div", "font-extrabold", "00:00"); exLapTime.style.fontSize = "calc(40px * var(--fs))"; exLapSub = el("div", "text-xs", "");
-    var lapB = el("button", "ctl-sec", ""); lapB.append(exLap, exLapTime, exLapSub); lapB.style.cssText = "width:100%;padding:12px;text-align:center;border-radius:16px;";
+    exName = el("div", "text-lg font-bold", ""); exTimes = el("div", "text-xs", ""); sec.append(exName, exTimes);
+    var g3 = grid(3); xP = mkXStat("Power", g3); xH = mkXStat("Heart rate", g3); xC = mkXStat("Cadence", g3); sec.append(g3);
+    var nb = el("div", ""); nb.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
+    xNow = el("div", "font-bold text-sm", ""); xNext = el("div", "text-sm", ""); xNext.style.marginTop = "2px"; nb.append(xNow, xNext); sec.append(nb);
+    xInBox = grid(3); xIA = mkInfo("Interval avg", xInBox); xDR = mkInfo("Pw:HR drift", xInBox); xRec = mkInfo("Ride time", xInBox);
+    xOutBox = grid(3); mkInfo("Speed (km/h)", xOutBox, true).s.textContent = "needs GPS, coming in the next update";
+    mkInfo("Gradient", xOutBox).v.textContent = "-- %"; mkInfo("Elevation gained", xOutBox).v.textContent = "-- m"; mkInfo("Distance", xOutBox).v.textContent = "-- km";
+    sec.append(xInBox, xOutBox);
+    exLap = el("div", "text-xs", "Lap 1"); exLapTime = el("div", "font-extrabold", "00:00"); exLapTime.style.fontSize = "calc(30px * var(--fs))"; exLapSub = el("div", "text-xs", ""); var lapHint = el("div", "text-xs", "tap for a new lap");
+    var lapB = el("button", "ctl-sec", ""); lapB.append(exLap, exLapTime, exLapSub, lapHint); lapB.style.cssText = "padding:10px 6px;text-align:center;border-radius:16px;min-width:0;";
     lapB.addEventListener("click", function() {
       if (live.rec.length > live.laps.at(-1)) { live.laps.push(live.rec.length); playBeep(720, 0.08); saveRide(true); updExtras(); }
     });
-    exLapList = el("div", "space-y-1");
-    var kc = el("div", ""); exKcal = el("div", "font-extrabold", "0"); exKcal.style.fontSize = "calc(40px * var(--fs))"; exKj = el("div", "text-xs", ""); exFuel = el("div", "text-xs", "");
-    kc.style.cssText = "background:var(--tile);border-radius:16px;padding:12px;text-align:center;";
-    kc.append(el("div", "text-xs", "Energy (kcal, estimated from your power)"), exKcal, exKj, exFuel);
-    sec.append(lapB, exLapList, kc); extrasSec = sec; return sec;
+    var kc = el("div", ""); exKcal = el("div", "font-extrabold", "0"); exKcal.style.fontSize = "calc(30px * var(--fs))"; exKj = el("div", "text-xs", "");
+    kc.style.cssText = "background:var(--tile);border-radius:16px;padding:10px 6px;text-align:center;min-width:0;";
+    kc.append(el("div", "text-xs", "Energy (kcal, estimate)"), exKcal, exKj);
+    var g2 = grid(2); g2.append(lapB, kc); sec.append(g2);
+    exLapList = el("div", "space-y-1"); exFuel = el("div", "text-xs", ""); sec.append(exLapList, exFuel); extrasSec = sec; return sec;
   }
   function showScreen(i) {
     rideScr = i; trackerSec.style.display = i === 0 ? "" : "none"; recSec.style.display = i === 0 ? "" : "none"; extrasSec.style.display = i === 1 ? "" : "none";
