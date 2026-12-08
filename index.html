@@ -607,9 +607,10 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   }
   function spokenDur(sec) { if (sec <= 60) return sec + " seconds"; var m = Math.round(sec / 6) / 10; return m === 1 ? "1 minute" : m + " minutes"; }
   function sayStep(st) {
-    var t = st.name + ". " + spokenDur(st.durationSec) + (st.max ? ". All out." : " at " + Math.round(st.ftpPct / 100 * state.ftp) + " watts.");
+    var pw = Math.round(st.ftpPct / 100 * state.ftp);
+    var t = st.name + ". " + spokenDur(st.durationSec) + (st.max ? ". All out." : (primary === "hr" ? ". Heart rate " + (st.hrBand ? st.hrBand.at(0) + " to " + st.hrBand.at(1) : "about " + hrTarget(st)) + ". Power " + pw + " watts." : " at " + pw + " watts."));
     t += st.cad ? " Cadence " + st.cad.at(0) + " to " + st.cad.at(1) + "." : " Cadence free.";
-    if (st.hrBand) t += " Heart rate " + st.hrBand.at(0) + " to " + st.hrBand.at(1) + ".";
+    if (st.hrBand && primary !== "hr") t += " Heart rate " + st.hrBand.at(0) + " to " + st.hrBand.at(1) + ".";
     return t;
   }
   document.addEventListener("touchend", function() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {} }, { once: true, passive: true });
@@ -1338,7 +1339,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     (sv.env === "Outdoor" ? btnOut : btnIn).click();
     state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
     state.elapsedSec = sv.elapsed; state.isRunning = false; btnPlay.innerHTML = ICON.play;
-    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start; live.laps = (sv.laps && sv.laps.length) ? sv.laps : [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = sv.rec.length;
+    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start; live.laps = (sv.laps && sv.laps.length) ? sv.laps : [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = sv.rec.length; npReset();
     sv.rec.forEach(function(r) {
       live.sec++;
       var p = r.at(0), h = r.at(1);
@@ -1363,7 +1364,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function pz(p) { return p <= 55 ? 1 : p <= 75 ? 2 : p <= 90 ? 3 : p <= 105 ? 4 : p <= 120 ? 5 : 6; }
   function hz(p) { return p < 69 ? 1 : p < 84 ? 2 : p < 95 ? 3 : p < 106 ? 4 : 5; }
   function wipeRide() {
-    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0; live.laps = [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = 0;
+    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0; live.laps = [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = 0; npReset();
     try { localStorage.removeItem("cyc_ride_auto_v1"); } catch (e) {}
   }
   function resetRide() {
@@ -1512,7 +1513,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step20 extras live · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step21 outdoor screens · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1730,6 +1731,107 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     bldBlocks(); bldSummary(); bldSavedList();
   }
   presCur(); presOpen(false);
+  /* ===== STEP 21: outdoor Main + Workout screens, NP, primary metric ===== */
+  var primary = "power"; try { if (localStorage.getItem("cyc_primary_v1") === "hr") primary = "hr"; } catch (e) {}
+  var rideName = "live";
+  function npReset() { live.npIdx = 0; live.npBuf = []; live.npW = 0; live.npS = 0; live.npN = 0; }
+  npReset();
+  function npUpd() {
+    for (; live.npIdx < live.rec.length; live.npIdx++) {
+      var q = live.rec[live.npIdx][0] || 0; live.npBuf.push(q); live.npW += q;
+      if (live.npBuf.length > 30) live.npW -= live.npBuf.shift();
+      if (live.npBuf.length === 30) { live.npS += Math.pow(live.npW / 30, 4); live.npN++; }
+    }
+    return live.npN ? Math.round(Math.pow(live.npS / live.npN, 0.25)) : null;
+  }
+  function mkTile(label, big) {
+    var b = el("div", "live-tile"); b.style.cssText = "border-radius:14px;padding:8px 10px;min-width:0;";
+    var l = el("div", "text-xs", label), v = el("div", "font-extrabold", "--"), t = el("div", "text-xs", "");
+    l.style.color = "var(--muted)"; t.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    v.style.cssText = "font-size:calc(" + big + "px * var(--fs));line-height:1.05;white-space:nowrap;";
+    b.append(l, v, t); return { box: b, v: v, s: t };
+  }
+  function setBig(o, px) { o.v.style.fontSize = "calc(" + px + "px * var(--fs))"; }
+  var mainSec = el("section", "space-y-3 p-4 first-flush"); mainSec.style.display = "none";
+  var mP = mkTile("3-second power", 46), mN = mkTile("Normalized power", 46), mH = mkTile("Heart rate", 38), mC = mkTile("Cadence", 38), mS = mkTile("Speed (km/h)", 40), mG = mkTile("Gradient (%)", 40);
+  var hTrk = el("div", ""); hTrk.style.cssText = "position:relative;height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden;";
+  var hFill = el("div", ""); hFill.style.cssText = "position:absolute;left:0;top:0;bottom:0;width:0;";
+  var hMk = el("div", ""); hMk.style.cssText = "position:absolute;top:0;bottom:0;left:83.3%;width:2px;background:var(--ink);opacity:.6;";
+  hTrk.append(hFill, hMk); mH.box.append(hTrk);
+  mS.s.textContent = "-- km"; mG.s.textContent = "-- m gained"; mC.s.textContent = "from the power meter";
+  var mR1 = grid(2), mR2 = grid(2), mR3 = grid(2); mR1.append(mP.box, mN.box); mR2.append(mH.box, mC.box); mR3.append(mS.box, mG.box);
+  var mGps = el("div", "text-xs", "Speed, distance, gradient and elevation need GPS. Coming in the next update."); mGps.style.color = "var(--muted)";
+  var mMap = el("div", ""); mMap.style.cssText = "min-height:22vh;border:1px dashed var(--line);border-radius:14px;";
+  mainSec.append(mR1, mR2, mR3, mGps, mMap);
+  function updMain(np) {
+    mP.v.textContent = live.hasP ? pow3() + " W" : "--";
+    mN.v.textContent = np !== null ? np + " W" : "--";
+    mN.s.textContent = np !== null ? "steadier after about 20 min" : "needs 30 s of riding";
+    var hp = Math.round(live.hr / state.lthr * 100);
+    mH.v.textContent = live.hasH ? live.hr + " bpm" : "--";
+    mH.s.textContent = live.hasH ? "Z" + hz(hp) + " · " + hp + "% of LTHR" : "no sensor";
+    hFill.style.width = live.hasH ? Math.min(100, hp / 120 * 100) + "%" : "0";
+    hFill.style.background = hp < 90 ? "var(--in)" : (hp <= 100 ? "var(--dr)" : "var(--hi)");
+    mC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
+  }
+  var workSec = el("section", "space-y-3 p-4 first-flush"); workSec.style.display = "none";
+  var wName = el("div", "text-lg font-bold", ""), wChip = el("span", "", ""), wCnt = el("div", "font-extrabold", "");
+  wChip.style.cssText = "border-radius:20px;padding:2px 10px;font-size:calc(12px * var(--fs));font-weight:700;white-space:nowrap;";
+  wCnt.style.cssText = "font-size:calc(40px * var(--fs));line-height:1.05;";
+  var wHead = el("div", ""); wHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;"; wHead.append(wName, wChip);
+  var chartHolder = el("div", "");
+  function mkWin(label, bc) { var t = mkTile(label, 40), g = mkGauge(bc); t.box.append(g.track); t.g = g; return t; }
+  var wPw = mkWin("3-second power", "var(--pw)"), wHr = mkWin("Heart rate", "var(--hrc)");
+  var winBox = el("div", ""); winBox.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+  function applyPrimary() {
+    var a = primary === "hr" ? wHr : wPw, b = primary === "hr" ? wPw : wHr;
+    setBig(a, 56); setBig(b, 30); winBox.append(a.box, b.box);
+  }
+  applyPrimary();
+  var wC = mkTile("Cadence", 30);
+  function doLap() { if (live.rec.length > live.laps.at(-1)) { live.laps.push(live.rec.length); playBeep(720, 0.08); saveRide(true); updScreens(); } }
+  var wLapN = el("div", "text-xs", "Lap 1"), wLapT = el("div", "font-extrabold", "00:00"), wLapS = el("div", "text-xs", ""), wLapH = el("div", "text-xs", "tap for a new lap");
+  wLapT.style.fontSize = "calc(28px * var(--fs))";
+  var wLap = el("button", "ctl-sec", ""); wLap.append(wLapN, wLapT, wLapS, wLapH); wLap.style.cssText = "padding:8px 6px;text-align:center;border-radius:14px;min-width:0;";
+  wLap.addEventListener("click", doLap);
+  var wCL = grid(2); wCL.append(wC.box, wLap);
+  var wNext = el("div", "text-sm", ""); wNext.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
+  workSec.append(wHead, wCnt, chartHolder, winBox, wCL, wNext);
+  function updWork() {
+    var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, mx = !!st.max, judge = state.isRunning, p = pow3();
+    var tw = Math.round(st.ftpPct / 100 * state.ftp), th = hrTarget(st), htol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04;
+    var hL = st.hrBand ? st.hrBand.at(0) + "-" + st.hrBand.at(1) : String(th);
+    var pd = mx ? 0 : zdir(p, tw, 0.05), hd = mx ? 0 : zdir(live.hr, th, htol), jp = live.hasP && judge && !mx, jh = live.hasH && judge && !mx;
+    wName.textContent = w.title; wChip.textContent = stepChip.textContent; wCnt.textContent = fmtTime(inf.rem);
+    wPw.v.textContent = live.hasP ? p + " W" : "--"; wPw.v.style.color = jp ? zcol(pd, "var(--pw)") : "inherit";
+    wPw.s.textContent = mx ? "max effort, go all out" : "target " + tw + " W"; setGauge(wPw.g, p, tw, 0.05, 0.3, zcol(pd, "var(--pw)"), live.hasP && !mx);
+    wHr.v.textContent = live.hasH ? live.hr + " bpm" : "--"; wHr.v.style.color = jh ? zcol(hd, "var(--hrc)") : "inherit";
+    wHr.s.textContent = mx ? "no heart rate target" : "target " + hL + " bpm"; setGauge(wHr.g, live.hr, th, htol, 0.15, zcol(hd, "var(--hrc)"), live.hasH && !mx);
+    var d = primary === "hr" ? (jh ? hd : null) : (jp ? pd : null);
+    wChip.style.background = d === null ? "var(--tile)" : (d === 0 ? "#8DC188" : (d < 0 ? "#80BEE0" : "#FCBA80"));
+    wChip.style.color = d === null ? "var(--ink)" : (d === 0 ? "#1f3d1c" : (d < 0 ? "#0c3a57" : "#5a3000"));
+    var band = st.cad, c = live.cad, cd = !band ? 0 : (c > band.at(1) ? 1 : (c < band.at(0) ? -1 : 0));
+    wC.v.textContent = live.hasP ? c + " rpm" : "--"; wC.v.style.color = (jp && band) ? zcol(cd, "var(--cd)") : "inherit"; wC.s.textContent = band ? band.at(0) + "-" + band.at(1) + " rpm" : "free";
+    var n = live.laps.length, cur = lapStats(n - 1);
+    wLapN.textContent = "Lap " + n; wLapT.textContent = fmtTime(cur.sec); wLapS.textContent = (cur.w !== null ? cur.w + " W avg" : "-- W avg") + (cur.h !== null ? " · " + cur.h + " bpm" : "");
+    var nx = w.steps.at(inf.index + 1);
+    wNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
+  }
+  function updScreens() {
+    var np = npUpd();
+    if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "extras") updExtras();
+  }
+  function scrList() { return state.env === "Outdoor" ? ["main", "workout", "extras"] : ["live", "extras"]; }
+  var prRow = el("div", "space-y-1"), prB = new Array();
+  prRow.append(el("div", "text-xs font-semibold text-slate-700", "Main number in a session (outdoor Workout screen and voice cues)"));
+  var prBtns = el("div", "flex gap-1.5"); prRow.append(prBtns);
+  function syncPr() { prB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === primary); }); }
+  new Array(new Array("power", "3-second power"), new Array("hr", "Heart rate")).forEach(function(o) {
+    var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o.at(1));
+    b.addEventListener("click", function() { primary = o.at(0); try { localStorage.setItem("cyc_primary_v1", primary); } catch (e) {} applyPrimary(); syncPr(); });
+    prB.push({ b: b, v: o.at(0) }); prBtns.append(b);
+  });
+  syncPr(); presSec.append(prRow);
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
@@ -1742,7 +1844,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var tabs = new Object(), navBtns = new Object(), tbCtl = null, tbPlay = null;
   function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
-  tabs.plan.append(presSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); tabs.ride.append(trackerSec, recSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
+  tabs.plan.append(presSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); tabs.ride.append(trackerSec, recSec, mainSec, workSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
   function showTab(k) {
     Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
@@ -1815,7 +1917,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   setInterval(function() {
     if (!state.isRunning && state.elapsedSec === 0) live.fuelAcc = 0;
     if (state.isRunning) { live.fuelAcc++; if (fuelMin && live.fuelAcc > 0 && live.fuelAcc % (fuelMin * 60) === 0) fuelAlert(); }
-    if (rideScr === 1) updExtras();
+    updScreens();
   }, 1000);
   function mkXStat(label, grid) {
     var box = el("div", ""); box.style.cssText = "border-radius:14px;padding:8px 4px;text-align:center;min-width:0;background:var(--tile);color:var(--ink);";
@@ -1852,9 +1954,14 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     exLapList = el("div", "space-y-1"); exFuel = el("div", "text-xs", ""); sec.append(exLapList, exFuel); extrasSec = sec; return sec;
   }
   function showScreen(i) {
-    rideScr = i; trackerSec.style.display = i === 0 ? "" : "none"; recSec.style.display = i === 0 ? "" : "none"; extrasSec.style.display = i === 1 ? "" : "none";
-    dotEls.forEach(function(d, k) { d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
-    window.scrollTo(0, 0); if (i === 0) renderTracker(); else updExtras();
+    var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
+    var lv = rideName === "live" ? "" : "none";
+    trackerSec.style.display = lv; recSec.style.display = lv;
+    mainSec.style.display = rideName === "main" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; extrasSec.style.display = rideName === "extras" ? "" : "none";
+    if (rideName === "workout") chartHolder.append(tChartWrap); else trackerSec.insertBefore(tChartWrap, liveSec);
+    dotEls.forEach(function(d, k) { d.style.display = k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
+    if (tabs.ride.style.display !== "none") window.scrollTo(0, 0);
+    renderTracker(); updScreens();
   }
   var swX = 0, swY = 0, swOk = false;
   var drawers = new Array();
@@ -1897,10 +2004,10 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   topbar.append(pillsBox); updatePills(); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
   app.append(tabs.plan, tabs.ride, tabs.data);
   dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
-  new Array(0, 1).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
+  new Array(0, 1, 2).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
   document.body.append(dotsBox);
   tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target); }, { passive: true });
-  tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(dx < 0 ? 1 : 0); }, { passive: true });
+  tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(rideScr + (dx < 0 ? 1 : -1)); }, { passive: true });
   showTab(readSaved() ? "ride" : "plan");
   CATEGORIES.forEach(function(c) {
     catSelect.append(new Option(c.name, c.id));
@@ -1916,6 +2023,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     descP.textContent = getWorkout().desc;
     presCur();
     renderTracker();
+    if (dotEls.length) { var L2 = scrList(), ix = L2.indexOf(rideName); if (ix < 0) ix = rideName === "extras" ? L2.length - 1 : 0; showScreen(ix); }
   }
 
   function barGeom(w) {
