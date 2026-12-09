@@ -734,7 +734,18 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     return { dm: dmK, title: (c.name && c.name.trim()) ? c.name.trim() : "Custom " + Math.round(total / 60) + " min", cat: hard || byId.z2, env: state.env, steps: steps, totalSec: total,
       desc: state.env + " custom session (~" + Math.round(total / 60) + " min: WU " + wu + "m, " + txt + ", CD " + cd + "m). " + (hasMax ? "Max-effort steps: go all out by feel (RPE 10), no power target. " : "") + "Targets come from your zone settings." };
   }
-  function getWorkout() { return state.custom ? buildCustom(state.custom) : buildWorkout(state.catId, state.env, state.workoutIdx); }
+  function getWorkout() {
+    var w = state.custom ? buildCustom(state.custom) : buildWorkout(state.catId, state.env, state.workoutIdx), f = state.fat ? 1 - state.fat / 100 : 1;
+    if (f < 1) {
+      var cur = stepAt(w, state.elapsedSec).index;
+      w.steps.forEach(function(st, i) {
+        if (i < cur || st.max) return;
+        st.ftpPct = Math.round(st.ftpPct * f * 10) / 10; st.lthrPct = Math.round(st.lthrPct * f * 10) / 10;
+        if (st.hrBand) st.hrBand = new Array(Math.round(st.hrBand[0] * f), Math.round(st.hrBand[1] * f));
+      });
+    }
+    return w;
+  }
   function protoMin(cid, env, i) { return Math.round(buildWorkout(cid, env, i).totalSec / 60); }
 
   function stepAt(w, sec) {
@@ -1052,7 +1063,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     s.style.cssText = t.style.cssText = "font-size:calc(12px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
     box.append(l, v, s, t); stTiles.appendChild(box); return { box: box, v: v, s: s, t: t };
   }
-  var sP = mkStat("Power"), sH = mkStat("Heart rate"), sC = mkStat("Cadence");
+  var sP = mkStat("Power (3 s)"), sH = mkStat("Heart rate"), sC = mkStat("Cadence");
   function setStat(o, val, unit, judged, d, words, target) {
     var bg = "var(--tile)", fg = "var(--ink)", s = unit;
     if (judged) {
@@ -1252,19 +1263,23 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function stepNameAt(i) { var w = getWorkout(), st = w.steps.at(Math.min(i, w.steps.length - 1)); return st ? st.name : ""; }
   function buildTcx() {
-    var w = getWorkout(), n = live.rec.length, t0 = live.start || Date.now(), sumP = 0, sumH = 0, cntH = 0, maxH = 0, tp = new Array();
-    live.rec.forEach(function(r, i) {
-      var p = r.at(0), h = r.at(1), c = r.at(2); if (p) sumP += p;
-      var x = "<Trackpoint><Time>" + iso(t0 + i * 1000) + "</Time>";
-      if (h && h > 0) { x += "<HeartRateBpm><Value>" + h + "</Value></HeartRateBpm>"; sumH += h; cntH++; if (h > maxH) maxH = h; }
-      if (c !== null && c >= 0) x += "<Cadence>" + Math.min(255, c) + "</Cadence>";
-      if (p !== null) x += "<Extensions><ns3:TPX><ns3:Watts>" + p + "</ns3:Watts></ns3:TPX></Extensions>";
-      tp.push(x + "</Trackpoint>");
+    var w = getWorkout(), n = live.rec.length, t0 = live.start || Date.now(), laps = live.laps.length ? live.laps : new Array(0), out = "";
+    laps.forEach(function(a, k) {
+      var b = k + 1 < laps.length ? laps[k + 1] : n, sumP = 0, sumH = 0, cntH = 0, maxH = 0, tp = new Array();
+      if (b <= a) return;
+      for (var i = a; i < b; i++) {
+        var r = live.rec[i], p = r[0], h = r[1], c = r[2]; if (p) sumP += p;
+        var x = "<Trackpoint><Time>" + iso(t0 + i * 1000) + "</Time>";
+        if (h && h > 0) { x += "<HeartRateBpm><Value>" + h + "</Value></HeartRateBpm>"; sumH += h; cntH++; if (h > maxH) maxH = h; }
+        if (c !== null && c >= 0) x += "<Cadence>" + Math.min(255, c) + "</Cadence>";
+        if (p !== null) x += "<Extensions><ns3:TPX><ns3:Watts>" + p + "</ns3:Watts></ns3:TPX></Extensions>";
+        tp.push(x + "</Trackpoint>");
+      }
+      out += "<Lap StartTime=\"" + iso(t0 + a * 1000) + "\"><TotalTimeSeconds>" + (b - a) + "</TotalTimeSeconds><DistanceMeters>0</DistanceMeters><Calories>" + Math.round(sumP / 1000) + "</Calories>";
+      if (cntH) out += "<AverageHeartRateBpm><Value>" + Math.round(sumH / cntH) + "</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>" + maxH + "</Value></MaximumHeartRateBpm>";
+      out += "<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>" + tp.join("") + "</Track></Lap>";
     });
-    var lap = "<Lap StartTime=\"" + iso(t0) + "\"><TotalTimeSeconds>" + n + "</TotalTimeSeconds><DistanceMeters>0</DistanceMeters><Calories>" + Math.round(sumP / 1000) + "</Calories>";
-    if (cntH) lap += "<AverageHeartRateBpm><Value>" + Math.round(sumH / cntH) + "</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>" + maxH + "</Value></MaximumHeartRateBpm>";
-    lap += "<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>" + tp.join("") + "</Track></Lap>";
-    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\" xmlns:ns3=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\"><Activities><Activity Sport=\"Biking\"><Id>" + iso(t0) + "</Id>" + lap + "<Notes>" + xmlEsc(state.env + " " + w.title) + "</Notes></Activity></Activities></TrainingCenterDatabase>";
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\" xmlns:ns3=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\"><Activities><Activity Sport=\"Biking\"><Id>" + iso(t0) + "</Id>" + out + "<Notes>" + xmlEsc(state.env + " " + w.title) + "</Notes></Activity></Activities></TrainingCenterDatabase>";
   }
   function buildCsv() {
     var t0 = live.start || Date.now(), rows = new Array("time_s,iso_time,power_w,hr_bpm,cadence_rpm,step");
@@ -1306,7 +1321,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var bTcx = el("button", "", "Ride TCX"), bCsv = el("button", "", "Ride CSV"), bJson = el("button", "", "Ride JSON");
   var bShare = el("button", "", "Share TCX"), bBackup = el("button", "", "Backup all data"), bDiscard = el("button", "", "Discard ride");
   var recMsg = el("div", "text-xs text-slate-400 live-msg");
-  recSec.append(recInfo, recFound, rowOf(new Array(bTcx, bCsv, bJson)), rowOf(new Array(bShare, bBackup, bDiscard)), recMsg);
+  recSec.append(recInfo, recFound, rowOf(new Array(bDiscard)), recMsg);
   bTcx.addEventListener("click", function() { if (!needRide()) saveFile("ride-" + stamp() + ".tcx", "application/vnd.garmin.tcx+xml", buildTcx()); });
   bCsv.addEventListener("click", function() { if (!needRide()) saveFile("ride-" + stamp() + ".csv", "text/csv", buildCsv()); });
   bJson.addEventListener("click", function() { if (!needRide()) saveFile("ride-" + stamp() + ".json", "application/json", buildJson()); });
@@ -1397,7 +1412,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     tP.val.textContent = live.hasP ? p + " W" : "--";
     tP.val.style.color = jp ? zcol(pd, "var(--pw)") : WHITE;
     setArrow(tP.arr, jp ? pd : 0);
-    tP.sub.textContent = (live.hasP ? pct + "% FTP · Z" + pz(pct) + " · " : "") + (mx ? "max effort" : "target " + tw + " W");
+    tP.sub.textContent = "3 s avg · " + (live.hasP ? pct + "% FTP · Z" + pz(pct) + " · " : "") + (mx ? "max effort" : "target " + tw + " W");
     setGauge(gP, p, tw, 0.05, 0.3, zcol(pd, "var(--pw)"), live.hasP);
     var iv = live.ivl[info.index], ia = (iv && iv.n) ? Math.round(iv.s / iv.n) : 0, idr = mx ? 0 : zdir(ia, tw, 0.05), ji = ia > 0 && judge;
     tI.val.textContent = ia ? ia + " W" : "--";
@@ -1513,7 +1528,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step21 outdoor screens · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step22 fatigue and export · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
@@ -1731,6 +1746,32 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     bldBlocks(); bldSummary(); bldSavedList();
   }
   presCur(); presOpen(false);
+  /* ===== STEP 22: fatigue adjuster + single Export window ===== */
+  var fatSync = new Array();
+  function syncFat() { fatSync.forEach(function(f) { f(); }); }
+  function mkFat() {
+    var box = el("div", "space-y-1"), row = el("div", "flex gap-1.5"), msg = el("div", "text-xs"), bs = new Array();
+    msg.style.color = "var(--muted)"; box.append(el("div", "text-xs font-semibold text-slate-700", "Fatigue adjuster"), row, msg);
+    new Array(new Array(0, "Normal"), new Array(2, "Minus 2%"), new Array(5, "Minus 5%")).forEach(function(o) {
+      var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o[1]);
+      b.addEventListener("click", function() { state.fat = o[0]; syncFat(); renderTracker(); updScreens(); });
+      bs.push({ b: b, v: o[0] }); row.append(b);
+    });
+    fatSync.push(function() {
+      bs.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === (state.fat || 0)); });
+      msg.textContent = state.fat ? "Active: power and heart rate targets lowered " + state.fat + "% for all remaining steps. Your saved session is not changed." : "Targets as planned.";
+    });
+    return box;
+  }
+  var exFat = mkFat();
+  var expMsg = el("div", "text-xs live-msg"), exMsg = el("div", "text-xs live-msg"), expBox = el("div", "space-y-3");
+  expBox.append(rowOf(new Array(bTcx, bCsv, bJson)), rowOf(new Array(bShare, bBackup)), expMsg);
+  var dsc = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+  Object.defineProperty(recMsg, "textContent", { configurable: true, get: function() { return dsc.get.call(this); }, set: function(v) { dsc.set.call(this, v); expMsg.textContent = v; exMsg.textContent = v; } });
+  var expBtn = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Export"), disBtn = el("button", "w-full px-4 py-2 rounded-xl text-xs font-bold", "Discard ride");
+  expBtn.addEventListener("click", function() { expDrawer.openIt(); }); disBtn.addEventListener("click", function() { bDiscard.click(); });
+  var expBtnRow = el("div", "space-y-2"); expBtnRow.append(expBtn, disBtn, exMsg);
+  syncFat();
   /* ===== STEP 21: outdoor Main + Workout screens, NP, primary metric ===== */
   var primary = "power"; try { if (localStorage.getItem("cyc_primary_v1") === "hr") primary = "hr"; } catch (e) {}
   var rideName = "live";
@@ -1796,7 +1837,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   wLap.addEventListener("click", doLap);
   var wCL = grid(2); wCL.append(wC.box, wLap);
   var wNext = el("div", "text-sm", ""); wNext.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
-  workSec.append(wHead, wCnt, chartHolder, winBox, wCL, wNext);
+  workSec.append(wHead, wCnt, chartHolder, winBox, wCL, wNext, mkFat());
   function updWork() {
     var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, mx = !!st.max, judge = state.isRunning, p = pow3();
     var tw = Math.round(st.ftpPct / 100 * state.ftp), th = hrTarget(st), htol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04;
@@ -1844,7 +1885,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var tabs = new Object(), navBtns = new Object(), tbCtl = null, tbPlay = null;
   function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
-  tabs.plan.append(presSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); tabs.ride.append(trackerSec, recSec, mainSec, workSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
+  tabs.plan.append(presSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); extrasSec2.append(exFat, expBtnRow); tabs.ride.append(trackerSec, recSec, mainSec, workSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
   function showTab(k) {
     Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
@@ -1898,7 +1939,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, nx = w.steps.at(inf.index + 1);
     xNow.textContent = stepChip.textContent + "  ·  " + fmtTime(inf.rem) + " left  ·  target " + tgtTxt(st) + (st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : "");
     xNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
-    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none";
+    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none"; exFat.style.display = out ? "none" : "";
     xIA.v.textContent = tI.val.textContent; xIA.s.textContent = tI.sub.textContent; xDR.v.textContent = tD.val.textContent; xDR.s.textContent = tD.sub.textContent; xRec.v.textContent = recSpan.textContent;
     for (; live.kjIdx < live.rec.length; live.kjIdx++) { var q = live.rec.at(live.kjIdx).at(0); if (q) live.kj += q / 1000; }
     exKcal.textContent = String(Math.round(live.kj)); exKj.textContent = Math.round(live.kj) + " kJ of work";
@@ -1935,7 +1976,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function mkExtras() {
     var sec = el("section", "space-y-3 p-4 first-flush");
     exName = el("div", "text-lg font-bold", ""); exTimes = el("div", "text-xs", ""); sec.append(exName, exTimes);
-    var g3 = grid(3); xP = mkXStat("Power", g3); xH = mkXStat("Heart rate", g3); xC = mkXStat("Cadence", g3); sec.append(g3);
+    var g3 = grid(3); xP = mkXStat("Power (3 s)", g3); xH = mkXStat("Heart rate", g3); xC = mkXStat("Cadence", g3); sec.append(g3);
     var nb = el("div", ""); nb.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
     xNow = el("div", "font-bold text-sm", ""); xNext = el("div", "text-sm", ""); xNext.style.marginTop = "2px"; nb.append(xNow, xNext); sec.append(nb);
     xInBox = grid(3); xIA = mkInfo("Interval avg", xInBox); xDR = mkInfo("Pw:HR drift", xInBox); xRec = mkInfo("Ride time", xInBox);
@@ -1975,7 +2016,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     ov.openIt = function() { drawers.forEach(function(d) { d.style.display = "none"; }); ov.style.display = "block"; };
     drawers.push(ov); document.body.append(ov); return ov;
   }
-  var dispDrawer = mkDrawer("Settings", new Array(mkSensorCard(), themeSec)), ridDrawer = mkDrawer("Rider profile", new Array(baseSec));
+  var dispDrawer = mkDrawer("Settings", new Array(mkSensorCard(), themeSec)), ridDrawer = mkDrawer("Rider profile", new Array(baseSec)), expDrawer = mkDrawer("Export", new Array(expBox));
   var topbar = el("div", ""); topbar.id = "topbar";
   var brand = el("div", ""); brand.innerHTML = '<div style="font-size:17px;font-weight:800;line-height:1.1">Étape Scientifique</div><div style="font-size:10px;opacity:.6;letter-spacing:.06em">Cycling Cockpit</div>';
   var tools = el("div", ""); tools.style.cssText = "display:flex;gap:6px;";
@@ -2171,7 +2212,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   catSelect.addEventListener("change", function(e) { state.custom = null; state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
   workSelect.addEventListener("change", function(e) { state.custom = null; state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
   btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); } else { stopSilent(); } });
-  btnReset.addEventListener("click", function() { stopSilent(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
+  btnReset.addEventListener("click", function() { stopSilent(); state.fat = 0; syncFat(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
   btnSound.addEventListener("click", function() {
     state.soundOn = !state.soundOn; btnSound.innerHTML = state.soundOn ? ICON.on : ICON.off;
     if (state.soundOn) { if (state.isRunning) unlockAudio(); } else { stopSilent(); try { window.speechSynthesis.cancel(); } catch (e) {} }
