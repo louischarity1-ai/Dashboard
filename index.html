@@ -1248,7 +1248,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     setWake();
   }
   document.addEventListener("visibilitychange", function() {
-    if (document.visibilityState === "visible") { if (state.isRunning) acquireWake(); } else { saveRide(true); }
+    if (document.visibilityState === "visible") { if (state.isRunning) { acquireWake(); if (state.env === "Outdoor") { gpsOff(); gpsOn(); } } } else { saveRide(true); }
   });
   window.addEventListener("pagehide", function() { saveRide(true); });
   setWake();
@@ -1263,34 +1263,35 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function stepNameAt(i) { var w = getWorkout(), st = w.steps.at(Math.min(i, w.steps.length - 1)); return st ? st.name : ""; }
   function buildTcx() {
-    var w = getWorkout(), n = live.rec.length, t0 = live.start || Date.now(), laps = live.laps.length ? live.laps : new Array(0), out = "";
+    var w = getWorkout(), n = live.rec.length, t0 = live.start || Date.now(), laps = live.laps.length ? live.laps : new Array(0), out = "", prevD = 0;
     laps.forEach(function(a, k) {
-      var b = k + 1 < laps.length ? laps[k + 1] : n, sumP = 0, sumH = 0, cntH = 0, maxH = 0, tp = new Array();
+      var b = k + 1 < laps.length ? laps[k + 1] : n, lastD = prevD, sumP = 0, sumH = 0, cntH = 0, maxH = 0, tp = new Array();
       if (b <= a) return;
       for (var i = a; i < b; i++) {
         var r = live.rec[i], p = r[0], h = r[1], c = r[2]; if (p) sumP += p;
-        var x = "<Trackpoint><Time>" + iso(t0 + i * 1000) + "</Time>";
+        var g = r[4], x = "<Trackpoint><Time>" + iso(t0 + i * 1000) + "</Time>";
+        if (g) { lastD = g[3]; x += "<Position><LatitudeDegrees>" + g[0] + "</LatitudeDegrees><LongitudeDegrees>" + g[1] + "</LongitudeDegrees></Position>" + (g[2] !== null ? "<AltitudeMeters>" + g[2] + "</AltitudeMeters>" : "") + "<DistanceMeters>" + g[3] + "</DistanceMeters>"; }
         if (h && h > 0) { x += "<HeartRateBpm><Value>" + h + "</Value></HeartRateBpm>"; sumH += h; cntH++; if (h > maxH) maxH = h; }
         if (c !== null && c >= 0) x += "<Cadence>" + Math.min(255, c) + "</Cadence>";
         if (p !== null) x += "<Extensions><ns3:TPX><ns3:Watts>" + p + "</ns3:Watts></ns3:TPX></Extensions>";
         tp.push(x + "</Trackpoint>");
       }
-      out += "<Lap StartTime=\"" + iso(t0 + a * 1000) + "\"><TotalTimeSeconds>" + (b - a) + "</TotalTimeSeconds><DistanceMeters>0</DistanceMeters><Calories>" + Math.round(sumP / 1000) + "</Calories>";
+      out += "<Lap StartTime=\"" + iso(t0 + a * 1000) + "\"><TotalTimeSeconds>" + (b - a) + "</TotalTimeSeconds><DistanceMeters>" + Math.round(lastD - prevD) + "</DistanceMeters><Calories>" + Math.round(sumP / 1000) + "</Calories>";
       if (cntH) out += "<AverageHeartRateBpm><Value>" + Math.round(sumH / cntH) + "</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>" + maxH + "</Value></MaximumHeartRateBpm>";
-      out += "<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>" + tp.join("") + "</Track></Lap>";
+      prevD = lastD; out += "<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>" + tp.join("") + "</Track></Lap>";
     });
     return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\" xmlns:ns3=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\"><Activities><Activity Sport=\"Biking\"><Id>" + iso(t0) + "</Id>" + out + "<Notes>" + xmlEsc(state.env + " " + w.title) + "</Notes></Activity></Activities></TrainingCenterDatabase>";
   }
   function buildCsv() {
-    var t0 = live.start || Date.now(), rows = new Array("time_s,iso_time,power_w,hr_bpm,cadence_rpm,step");
+    var t0 = live.start || Date.now(), rows = new Array("time_s,iso_time,power_w,hr_bpm,cadence_rpm,step,lat,lon,alt_m,dist_m");
     live.rec.forEach(function(r, i) {
-      rows.push([i + 1, iso(t0 + i * 1000), r.at(0) === null ? "" : r.at(0), r.at(1) === null ? "" : r.at(1), r.at(2) === null ? "" : r.at(2), '"' + stepNameAt(r.at(3)).replace(/"/g, '""') + '"'].join(","));
+      rows.push([i + 1, iso(t0 + i * 1000), r.at(0) === null ? "" : r.at(0), r.at(1) === null ? "" : r.at(1), r.at(2) === null ? "" : r.at(2), '"' + stepNameAt(r.at(3)).replace(/"/g, '""') + '"'].concat(r.at(4) ? [r.at(4).at(0), r.at(4).at(1), r.at(4).at(2) === null ? "" : r.at(4).at(2), r.at(4).at(3)] : ["", "", "", ""]).join(","));
     });
     return rows.join("\n");
   }
   function buildJson() {
     var w = getWorkout(), t0 = live.start || Date.now();
-    return JSON.stringify({ app: "cycling-dashboard", type: "ride", version: 1, start: iso(t0), protocol: { env: state.env, category: state.catId, index: state.workoutIdx, title: w.title }, settings: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, samples: live.rec.map(function(r, i) { return { t: i + 1, p: r.at(0), h: r.at(1), c: r.at(2), step: stepNameAt(r.at(3)) }; }) }, null, 1);
+    return JSON.stringify({ app: "cycling-dashboard", type: "ride", version: 1, start: iso(t0), protocol: { env: state.env, category: state.catId, index: state.workoutIdx, title: w.title }, settings: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, samples: live.rec.map(function(r, i) { return { t: i + 1, p: r.at(0), h: r.at(1), c: r.at(2), step: stepNameAt(r.at(3)), gps: r.at(4) || null }; }) }, null, 1);
   }
   function stamp() { var d = new Date(); return d.toISOString().slice(0, 10) + "-" + String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0"); }
   function saveFile(name, mime, text) {
@@ -1354,7 +1355,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     (sv.env === "Outdoor" ? btnOut : btnIn).click();
     state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
     state.elapsedSec = sv.elapsed; state.isRunning = false; btnPlay.innerHTML = ICON.play;
-    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start; live.laps = (sv.laps && sv.laps.length) ? sv.laps : [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = sv.rec.length; npReset();
+    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start; live.laps = (sv.laps && sv.laps.length) ? sv.laps : [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = sv.rec.length; npReset(); gpsResume(sv.rec);
     sv.rec.forEach(function(r) {
       live.sec++;
       var p = r.at(0), h = r.at(1);
@@ -1379,7 +1380,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function pz(p) { return p <= 55 ? 1 : p <= 75 ? 2 : p <= 90 ? 3 : p <= 105 ? 4 : p <= 120 ? 5 : 6; }
   function hz(p) { return p < 69 ? 1 : p < 84 ? 2 : p < 95 ? 3 : p < 106 ? 4 : 5; }
   function wipeRide() {
-    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0; live.laps = [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = 0; npReset();
+    live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0; live.laps = [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = 0; npReset(); gpsReset();
     try { localStorage.removeItem("cyc_ride_auto_v1"); } catch (e) {}
   }
   function resetRide() {
@@ -1399,7 +1400,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function recordSec(p, idx) {
     live.sec++;
     if (!live.start) live.start = Date.now() - 1000;
-    live.rec.push(new Array(live.hasP ? p : null, live.hasH ? live.hr : null, live.hasP ? live.cad : null, idx));
+    live.rec.push(new Array(live.hasP ? p : null, live.hasH ? live.hr : null, live.hasP ? live.cad : null, idx, gpsRec()));
     if (live.hasP) live.rideP.push(p);
     if (live.hasH && live.hr > 0) live.rideH.push(live.hr);
     if (live.hasP && live.hasH && p > 0 && live.hr > 0) live.pairs.push({ s: live.sec, p: p, h: live.hr });
@@ -1528,10 +1529,10 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step22 fatigue and export · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step23 GPS · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
-      " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent);
+      " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
   };
   themeSec.appendChild(el("div", "text-xs text-slate-400", capTxt()));
   var btnForget = el("button", "pal-btn", "Forget saved sensors");
@@ -1746,6 +1747,72 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     bldBlocks(); bldSummary(); bldSavedList();
   }
   presCur(); presOpen(false);
+  /* ===== STEP 23: GPS (outdoor only, while the ride runs) ===== */
+  var xSp, xGr, xEl, xDi;
+  var gps = { id: null, last: null, acc: null, dist: 0, spd: null, alt: null, ref: null, gain: 0, hist: new Array(), grade: null, msg: "", blocked: false };
+  function gpsReset() { gps.dist = 0; gps.spd = null; gps.alt = null; gps.ref = null; gps.gain = 0; gps.hist = new Array(); gps.grade = null; gps.last = null; gps.msg = ""; }
+  function gpsResume(rec) {
+    gpsReset();
+    for (var i = rec.length - 1; i >= 0; i--) { var g = rec[i][4]; if (g) { gps.dist = g[3]; gps.gain = g[4]; break; } }
+  }
+  function gpsRec() {
+    if (state.env !== "Outdoor" || !gps.last || Date.now() - gps.last.rx > 10000) return null;
+    return new Array(Math.round(gps.last.lat * 1e6) / 1e6, Math.round(gps.last.lon * 1e6) / 1e6, gps.alt === null ? null : Math.round(gps.alt * 10) / 10, Math.round(gps.dist), Math.round(gps.gain * 10) / 10);
+  }
+  function hav(a, b, c, d) {
+    var R = 6371000, r = Math.PI / 180, dp = (c - a) * r, dl = (d - b) * r, x = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+  function onGps(pos) {
+    var c = pos.coords, t = pos.timestamp || Date.now(); gps.acc = Math.round(c.accuracy);
+    if (c.accuracy > 30) { gps.msg = "GPS signal weak (about " + gps.acc + " m off)"; return; }
+    gps.msg = "";
+    var prev = gps.last, v = 0;
+    if (prev) {
+      var d = hav(prev.lat, prev.lon, c.latitude, c.longitude), dt = (t - prev.t) / 1000;
+      if (dt <= 0) return;
+      v = (c.speed !== null && c.speed !== undefined && c.speed >= 0) ? c.speed : d / dt;
+      if (d / dt > 30) return;
+      if (v < 0.5) v = 0; else gps.dist += d;
+      gps.spd = gps.spd === null ? v : gps.spd * 0.6 + v * 0.4;
+    }
+    gps.last = { lat: c.latitude, lon: c.longitude, t: t, rx: Date.now() };
+    if (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude)) {
+      gps.alt = gps.alt === null ? c.altitude : gps.alt * 0.8 + c.altitude * 0.2;
+      if (gps.ref === null) gps.ref = gps.alt;
+      if (gps.alt > gps.ref + 3) { gps.gain += gps.alt - gps.ref; gps.ref = gps.alt; } else if (gps.alt < gps.ref - 3) gps.ref = gps.alt;
+      if (v > 0) {
+        gps.hist.push({ d: gps.dist, a: gps.alt });
+        var h = null;
+        for (var i = gps.hist.length - 1; i >= 0; i--) { if (gps.dist - gps.hist[i].d >= 50) { h = gps.hist[i]; gps.hist = gps.hist.slice(i); break; } }
+        if (h) { var gr = Math.max(-25, Math.min(25, (gps.alt - h.a) / (gps.dist - h.d) * 100)); gps.grade = gps.grade === null ? gr : gps.grade * 0.7 + gr * 0.3; }
+      }
+    }
+  }
+  function onGpsErr(e) {
+    if (e && e.code === 1) { gps.blocked = true; gpsOff(); gps.msg = "Location is blocked. Allow location for Bluefy in iPhone Settings, allow it for this page when asked, then press Start again."; }
+    else if (e && e.code === 3) gps.msg = "GPS is taking a while to find you, still trying";
+    else gps.msg = "GPS position unavailable right now";
+  }
+  function gpsOn() {
+    if (gps.id !== null) return;
+    if (!navigator.geolocation) { gps.msg = "GPS is not available in this browser."; return; }
+    gps.blocked = false; gps.msg = "";
+    try { gps.id = navigator.geolocation.watchPosition(onGps, onGpsErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }); } catch (e) { gps.msg = "GPS could not start."; }
+  }
+  function gpsOff() {
+    if (gps.id !== null) { try { navigator.geolocation.clearWatch(gps.id); } catch (e) {} gps.id = null; }
+    gps.last = null; gps.spd = null;
+  }
+  function gpsVals() {
+    var f = gps.last && Date.now() - gps.last.rx < 8000;
+    return { sp: f && gps.spd !== null ? (gps.spd * 3.6).toFixed(1) : "--", dist: (f || gps.dist > 0) ? (gps.dist / 1000).toFixed(2) : "--", gr: f && gps.grade !== null ? gps.grade.toFixed(1) : "--", gain: (f || gps.gain > 0) ? String(Math.round(gps.gain)) : "--" };
+  }
+  function gpsStatus() {
+    if (gps.msg) return gps.msg;
+    if (gps.id === null) return "GPS starts when you press Start. Needs location permission.";
+    return gps.last && Date.now() - gps.last.rx < 8000 ? "GPS ok (about " + gps.acc + " m accuracy)" : "Waiting for GPS...";
+  }
   /* ===== STEP 22: fatigue adjuster + single Export window ===== */
   var fatSync = new Array();
   function syncFat() { fatSync.forEach(function(f) { f(); }); }
@@ -1814,6 +1881,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     hFill.style.width = live.hasH ? Math.min(100, hp / 120 * 100) + "%" : "0";
     hFill.style.background = hp < 90 ? "var(--in)" : (hp <= 100 ? "var(--dr)" : "var(--hi)");
     mC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
+    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus();
   }
   var workSec = el("section", "space-y-3 p-4 first-flush"); workSec.style.display = "none";
   var wName = el("div", "text-lg font-bold", ""), wChip = el("span", "", ""), wCnt = el("div", "font-extrabold", "");
@@ -1939,7 +2007,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, nx = w.steps.at(inf.index + 1);
     xNow.textContent = stepChip.textContent + "  ·  " + fmtTime(inf.rem) + " left  ·  target " + tgtTxt(st) + (st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : "");
     xNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
-    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none"; exFat.style.display = out ? "none" : "";
+    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none"; exFat.style.display = out ? "none" : ""; if (out) { var gv = gpsVals(); xSp.v.textContent = gv.sp; xSp.s.textContent = gpsStatus(); xGr.v.textContent = gv.gr + " %"; xEl.v.textContent = gv.gain + " m"; xDi.v.textContent = gv.dist + " km"; }
     xIA.v.textContent = tI.val.textContent; xIA.s.textContent = tI.sub.textContent; xDR.v.textContent = tD.val.textContent; xDR.s.textContent = tD.sub.textContent; xRec.v.textContent = recSpan.textContent;
     for (; live.kjIdx < live.rec.length; live.kjIdx++) { var q = live.rec.at(live.kjIdx).at(0); if (q) live.kj += q / 1000; }
     exKcal.textContent = String(Math.round(live.kj)); exKj.textContent = Math.round(live.kj) + " kJ of work";
@@ -1980,8 +2048,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var nb = el("div", ""); nb.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
     xNow = el("div", "font-bold text-sm", ""); xNext = el("div", "text-sm", ""); xNext.style.marginTop = "2px"; nb.append(xNow, xNext); sec.append(nb);
     xInBox = grid(3); xIA = mkInfo("Interval avg", xInBox); xDR = mkInfo("Pw:HR drift", xInBox); xRec = mkInfo("Ride time", xInBox);
-    xOutBox = grid(3); mkInfo("Speed (km/h)", xOutBox, true).s.textContent = "needs GPS, coming in the next update";
-    mkInfo("Gradient", xOutBox).v.textContent = "-- %"; mkInfo("Elevation gained", xOutBox).v.textContent = "-- m"; mkInfo("Distance", xOutBox).v.textContent = "-- km";
+    xOutBox = grid(3); xSp = mkInfo("Speed (km/h)", xOutBox, true);
+    xGr = mkInfo("Gradient", xOutBox); xEl = mkInfo("Elevation gained", xOutBox); xDi = mkInfo("Distance", xOutBox);
     sec.append(xInBox, xOutBox);
     exLap = el("div", "text-xs", "Lap 1"); exLapTime = el("div", "font-extrabold", "00:00"); exLapTime.style.fontSize = "calc(30px * var(--fs))"; exLapSub = el("div", "text-xs", ""); var lapHint = el("div", "text-xs", "tap for a new lap");
     var lapB = el("button", "ctl-sec", ""); lapB.append(exLap, exLapTime, exLapSub, lapHint); lapB.style.cssText = "padding:10px 6px;text-align:center;border-radius:16px;min-width:0;";
@@ -2191,7 +2259,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     if (state.elapsedSec === 1) speak("Starting. " + sayStep(w.steps.at(0)));
     if (n.rem === 10 && n.index < w.steps.length - 1 && w.steps.at(n.index).durationSec > 10) speak("Next: " + sayStep(w.steps.at(n.index + 1)));
     if (state.elapsedSec >= w.totalSec) {
-      state.elapsedSec = w.totalSec; state.isRunning = false;
+      state.elapsedSec = w.totalSec; state.isRunning = false; gpsOff();
       btnPlay.innerHTML = ICON.play; playBeep(1174, 0.35); speak("Session complete."); setTimeout(stopSilent, 4000);
     }
     renderTracker();
@@ -2211,8 +2279,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   });
   catSelect.addEventListener("change", function(e) { state.custom = null; state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
   workSelect.addEventListener("change", function(e) { state.custom = null; state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
-  btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); } else { stopSilent(); } });
-  btnReset.addEventListener("click", function() { stopSilent(); state.fat = 0; syncFat(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
+  btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); if (state.env === "Outdoor") gpsOn(); } else { stopSilent(); gpsOff(); } });
+  btnReset.addEventListener("click", function() { stopSilent(); gpsOff(); state.fat = 0; syncFat(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
   btnSound.addEventListener("click", function() {
     state.soundOn = !state.soundOn; btnSound.innerHTML = state.soundOn ? ICON.on : ICON.off;
     if (state.soundOn) { if (state.isRunning) unlockAudio(); } else { stopSilent(); try { window.speechSynthesis.cancel(); } catch (e) {} }
