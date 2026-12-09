@@ -1529,7 +1529,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step23 GPS · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step24 map and route · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1750,9 +1750,10 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   /* ===== STEP 23: GPS (outdoor only, while the ride runs) ===== */
   var xSp, xGr, xEl, xDi;
   var gps = { id: null, last: null, acc: null, dist: 0, spd: null, alt: null, ref: null, gain: 0, hist: new Array(), grade: null, msg: "", blocked: false };
-  function gpsReset() { gps.dist = 0; gps.spd = null; gps.alt = null; gps.ref = null; gps.gain = 0; gps.hist = new Array(); gps.grade = null; gps.last = null; gps.msg = ""; }
+  function gpsReset() { gps.dist = 0; gps.spd = null; gps.alt = null; gps.ref = null; gps.gain = 0; gps.hist = new Array(); gps.grade = null; gps.last = null; gps.msg = ""; trk = new Array(); }
   function gpsResume(rec) {
     gpsReset();
+    rec.forEach(function(r) { var q = r[4]; if (q) trkAdd(q[0], q[1]); });
     for (var i = rec.length - 1; i >= 0; i--) { var g = rec[i][4]; if (g) { gps.dist = g[3]; gps.gain = g[4]; break; } }
   }
   function gpsRec() {
@@ -1776,7 +1777,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       if (v < 0.5) v = 0; else gps.dist += d;
       gps.spd = gps.spd === null ? v : gps.spd * 0.6 + v * 0.4;
     }
-    gps.last = { lat: c.latitude, lon: c.longitude, t: t, rx: Date.now() };
+    gps.last = { lat: c.latitude, lon: c.longitude, t: t, rx: Date.now() }; trkAdd(c.latitude, c.longitude);
     if (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude)) {
       gps.alt = gps.alt === null ? c.altitude : gps.alt * 0.8 + c.altitude * 0.2;
       if (gps.ref === null) gps.ref = gps.alt;
@@ -1881,7 +1882,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     hFill.style.width = live.hasH ? Math.min(100, hp / 120 * 100) + "%" : "0";
     hFill.style.background = hp < 90 ? "var(--in)" : (hp <= 100 ? "var(--dr)" : "var(--hi)");
     mC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
-    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus();
+    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus(); mapUpd();
   }
   var workSec = el("section", "space-y-3 p-4 first-flush"); workSec.style.display = "none";
   var wName = el("div", "text-lg font-bold", ""), wChip = el("span", "", ""), wCnt = el("div", "font-extrabold", "");
@@ -1941,6 +1942,105 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     prB.push({ b: b, v: o.at(0) }); prBtns.append(b);
   });
   syncPr(); presSec.append(prRow);
+  /* ===== STEP 24: ride trace map + GPX route + next turn ===== */
+  var trk = new Array(), route = null, mapZ = 0, MAPZ = new Array(150, 400, 1000, 0);
+  function trkAdd(la, lo) { var l = trk[trk.length - 1]; if (!l || hav(l[0], l[1], la, lo) >= 5) { trk.push(new Array(la, lo)); if (trk.length > 20000) trk.splice(0, 2000); } }
+  function brg(a, b) { var r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+  function setRoute(name, raw, keep) {
+    var tot = 0, i; for (i = 1; i < raw.length; i++) tot += hav(raw[i - 1][0], raw[i - 1][1], raw[i][0], raw[i][1]);
+    var sp = Math.max(5, tot / 3000), pts = new Array(raw[0]), cum = new Array(0), acc = 0, last = raw[0];
+    for (i = 1; i < raw.length; i++) { var d = hav(last[0], last[1], raw[i][0], raw[i][1]); if (d >= sp || i === raw.length - 1) { pts.push(raw[i]); last = raw[i]; } }
+    cum.push(0); for (i = 1; i < pts.length; i++) { acc += hav(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); cum.push(acc); }
+    var win = Math.max(30, sp * 2), cand = new Array(), turns = new Array();
+    for (i = 1; i < pts.length - 1; i++) {
+      var j = i, k = i; while (j > 0 && cum[i] - cum[j] < win) j--; while (k < pts.length - 1 && cum[k] - cum[i] < win) k++;
+      if (cum[i] - cum[j] < win * 0.6 || cum[k] - cum[i] < win * 0.6) continue;
+      var df = ((brg(pts[i], pts[k]) - brg(pts[j], pts[i]) + 540) % 360) - 180;
+      if (Math.abs(df) >= 40) cand.push({ d: cum[i], a: Math.round(df), la: pts[i][0], lo: pts[i][1] });
+    }
+    cand.forEach(function(c) { var t = turns[turns.length - 1]; if (t && c.d - t.d < 40) { if (Math.abs(c.a) > Math.abs(t.a)) turns[turns.length - 1] = c; } else turns.push(c); });
+    route = { name: name, pts: pts, cum: cum, turns: turns, len: acc, i: 0 };
+    if (!keep) { try { localStorage.setItem("cyc_route_v1", JSON.stringify({ name: name, pts: pts.map(function(p) { return new Array(Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6); }) })); } catch (e) {} }
+    return route;
+  }
+  try { var rs = JSON.parse(localStorage.getItem("cyc_route_v1")); if (rs && rs.pts && rs.pts.length > 1) setRoute(rs.name, rs.pts, true); } catch (e) {}
+  var routeSec = el("section", "space-y-2 p-4"), rtTxt = el("div", "text-xs", ""), rtMsg = el("div", "text-xs", ""), rtFile = el("input", "hidden");
+  rtFile.type = "file"; var rtImp = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Import GPX route"), rtDel = el("button", "w-full px-4 py-2 rounded-xl text-xs font-bold", "Remove route");
+  routeSec.append(el("h2", "text-base font-bold", "Route (GPX)"), rtTxt, rtImp, rtFile, rtDel, rtMsg);
+  function rtShow() { rtTxt.textContent = route ? route.name + " · " + (route.len / 1000).toFixed(1) + " km · " + route.turns.length + " turns found" : "No route loaded. The Main screen map shows your ride trace. Import a GPX to see the route and the next turn."; rtDel.style.display = route ? "" : "none"; }
+  rtShow();
+  rtImp.addEventListener("click", function() { rtFile.click(); });
+  rtDel.addEventListener("click", function() { route = null; try { localStorage.removeItem("cyc_route_v1"); } catch (e) {} rtMsg.textContent = ""; rtShow(); });
+  rtFile.addEventListener("change", function(e) {
+    var f = e.target.files.item(0); if (!f) return; var r = new FileReader();
+    r.onload = function(ev) {
+      try {
+        var doc = new DOMParser().parseFromString(ev.target.result, "application/xml"), list = doc.getElementsByTagName("trkpt");
+        if (!list.length) list = doc.getElementsByTagName("rtept");
+        var raw = new Array(); for (var i = 0; i < list.length; i++) { var la = parseFloat(list[i].getAttribute("lat")), lo = parseFloat(list[i].getAttribute("lon")); if (!isNaN(la) && !isNaN(lo)) raw.push(new Array(la, lo)); }
+        if (raw.length < 2) { rtMsg.textContent = "No route points found in that file."; return; }
+        var nm = doc.getElementsByTagName("name"); setRoute((nm.length && nm[0].textContent.trim()) ? nm[0].textContent.trim() : f.name.replace(/\.[^.]*$/, ""), raw, false);
+        rtMsg.textContent = ""; rtShow(); gpsFixedNote();
+      } catch (x) { rtMsg.textContent = "Could not read that file."; }
+    };
+    r.readAsText(f); e.target.value = "";
+  });
+  function gpsFixedNote() { rtMsg.textContent = "Route saved on this phone. It shows on the Main screen when you ride outdoors."; }
+  function fmtD(m) { return m < 1000 ? (Math.round(m / 10) * 10) + " m" : (m / 1000).toFixed(1) + " km"; }
+  function turnWord(a) { var m = Math.abs(a), sd = a > 0 ? "right" : "left"; return m >= 160 ? "U-turn" : m >= 110 ? "Sharp " + sd : m >= 60 ? "Turn " + sd : "Bear " + sd; }
+  function routeNear(la, lo) {
+    var R = route, ky = 110540, kx = 111320 * Math.cos(la * Math.PI / 180), best = 0, bd = 1e12;
+    function scan(a, b) { for (var i = a; i <= b; i++) { var dx = (R.pts[i][1] - lo) * kx, dy = (R.pts[i][0] - la) * ky, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } } }
+    scan(Math.max(0, R.i - 40), Math.min(R.pts.length - 1, R.i + 400));
+    if (Math.sqrt(bd) > 60) { bd = 1e12; scan(0, R.pts.length - 1); }
+    R.i = best; return { i: best, off: Math.sqrt(bd) };
+  }
+  mMap.style.cssText = "position:relative;border-radius:14px;overflow:hidden;background:var(--tile);";
+  var nxBar = el("div", ""), nxArr = el("div", ""), nxT1 = el("div", "font-bold", ""), nxT2 = el("div", "text-xs", ""), nxBox = el("div", "");
+  nxBar.style.cssText = "display:none;align-items:center;gap:12px;padding:8px 12px;";
+  nxArr.style.cssText = "width:44px;height:44px;flex:none;transition:transform .3s;"; nxArr.innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 2l8 10h-5.5v10h-5V12H4z"/></svg>';
+  nxT1.style.fontSize = "calc(20px * var(--fs))"; nxT2.style.color = "var(--muted)"; nxBox.append(nxT1, nxT2); nxBar.append(nxArr, nxBox);
+  var mCan = document.createElement("canvas"); mCan.style.cssText = "display:block;width:100%;height:210px;";
+  mMap.append(nxBar, mCan);
+  mCan.addEventListener("click", function() { mapZ = (mapZ + 1) % 4; mapDraw(); });
+  function mapDraw() {
+    var W = mCan.clientWidth || 340, H = 210, dpr = 2; if (mCan.width !== W * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; }
+    var x = mCan.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null, tp = trk[trk.length - 1];
+    var c0 = cur ? new Array(cur.lat, cur.lon) : (tp || (route ? route.pts[0] : null));
+    x.font = "13px -apple-system, sans-serif"; x.fillStyle = cv("--muted");
+    if (!c0) { x.textAlign = "center"; x.fillText("Map starts when GPS has a fix", W / 2, H / 2); return; }
+    var kx = 111320 * Math.cos(c0[0] * Math.PI / 180), ky = 110540, clat = c0[0], clon = c0[1], sc = W / 2 / MAPZ[mapZ];
+    if (mapZ === 3) {
+      var set = route ? route.pts.concat(trk) : trk.slice(); if (cur) set.push(c0);
+      var a = 1e9, b = -1e9, c = 1e9, d = -1e9; set.forEach(function(p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
+      clat = (a + b) / 2; clon = (c + d) / 2; sc = Math.min((W - 30) / Math.max(50, (d - c) * kx), (H - 30) / Math.max(50, (b - a) * ky));
+    }
+    function P(p) { return new Array(W / 2 + (p[1] - clon) * kx * sc, H / 2 - (p[0] - clat) * ky * sc); }
+    function line(a2, col, w) { if (a2.length < 2) return; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath(); a2.forEach(function(p, i) { var q = P(p); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); }
+    if (route) line(route.pts, "#F97401", 5);
+    line(trk, cv("--ink"), 3);
+    if (route && nextT) { var q = P(new Array(nextT.la, nextT.lo)); x.strokeStyle = "#B3402A"; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 9, 0, 6.3); x.stroke(); }
+    if (cur) { var m = P(c0); x.fillStyle = "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.arc(m[0], m[1], 8, 0, 6.3); x.fill(); x.stroke(); }
+    x.fillStyle = cv("--muted"); x.textAlign = "left"; x.fillText("N up · " + (mapZ === 3 ? "whole ride" : fmtD(MAPZ[mapZ] * 2) + " across") + " · tap to zoom", 8, H - 8);
+  }
+  var nextT = null;
+  function mapUpd() {
+    nextT = null; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
+    if (route && cur) {
+      var nr = routeNear(cur.lat, cur.lon), prog = route.cum[nr.i]; nxBar.style.display = "flex";
+      if (nr.off > 50) { nxArr.style.display = "none"; nxT1.textContent = "Off route (" + fmtD(nr.off) + ")"; nxT2.textContent = "Head back to the orange line"; }
+      else {
+        nxArr.style.display = "";
+        for (var i = 0; i < route.turns.length; i++) if (route.turns[i].d > prog + 3) { nextT = route.turns[i]; break; }
+        if (nextT) { nxArr.style.transform = "rotate(" + nextT.a + "deg)"; nxT1.textContent = turnWord(nextT.a) + " in " + fmtD(nextT.d - prog); }
+        else { nxArr.style.transform = "rotate(0deg)"; nxT1.textContent = "No more turns"; }
+        nxT2.textContent = fmtD(route.len - prog) + " to go";
+      }
+    } else if (route) { nxBar.style.display = "flex"; nxArr.style.display = "none"; nxT1.textContent = "Route loaded"; nxT2.textContent = "Waiting for GPS"; }
+    else nxBar.style.display = "none";
+    mapDraw();
+  }
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
@@ -1953,7 +2053,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var tabs = new Object(), navBtns = new Object(), tbCtl = null, tbPlay = null;
   function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
-  tabs.plan.append(presSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); extrasSec2.append(exFat, expBtnRow); tabs.ride.append(trackerSec, recSec, mainSec, workSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
+  tabs.plan.append(presSec, routeSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); extrasSec2.append(exFat, expBtnRow); tabs.ride.append(trackerSec, recSec, mainSec, workSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
   function showTab(k) {
     Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
