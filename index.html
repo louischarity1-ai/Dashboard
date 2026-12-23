@@ -607,6 +607,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   }
   function spokenDur(sec) { if (sec <= 60) return sec + " seconds"; var m = Math.round(sec / 6) / 10; return m === 1 ? "1 minute" : m + " minutes"; }
   function sayStep(st) {
+    if (st.free) return "Free ride. Your zone shows on screen.";
+    if (st.zk) return "Zone ride, " + (st.zk === "hr" ? "heart rate" : "power") + " zone " + state.zn + ".";
     var pw = Math.round(st.ftpPct / 100 * state.ftp);
     var t = st.name + ". " + spokenDur(st.durationSec) + (st.max ? ". All out." : (primary === "hr" ? ". Heart rate " + (st.hrBand ? st.hrBand.at(0) + " to " + st.hrBand.at(1) : "about " + hrTarget(st)) + ". Power " + pw + " watts." : " at " + pw + " watts."));
     t += st.cad ? " Cadence " + st.cad.at(0) + " to " + st.cad.at(1) + "." : " Cadence free.";
@@ -735,6 +737,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       desc: state.env + " custom session (~" + Math.round(total / 60) + " min: WU " + wu + "m, " + txt + ", CD " + cd + "m). " + (hasMax ? "Max-effort steps: go all out by feel (RPE 10), no power target. " : "") + "Targets come from your zone settings." };
   }
   function getWorkout() {
+    if (state.mode === "free" || state.mode === "zone") return modeWorkout();
     var w = state.custom ? buildCustom(state.custom) : buildWorkout(state.catId, state.env, state.workoutIdx), f = state.fat ? 1 - state.fat / 100 : 1;
     if (f < 1) {
       var cur = stepAt(w, state.elapsedSec).index;
@@ -1037,7 +1040,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     a.style.cssText = "display:block;flex:none;align-self:center;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;" + (d > 0 ? "border-bottom:10px solid " : "border-top:10px solid ") + (d > 0 ? HI : LO) + ";";
   }
   var tP = mkRow(), tH = mkRow(), tC = mkSmall("Cadence"), tI = mkSmall("Interval avg"), tD = mkSmall("Pw:HR drift");
-  var gP = mkGauge("var(--pw)"), gH = mkGauge("var(--hrc)"); tP.box.appendChild(gP.track); tH.box.appendChild(gH.track);
+  var zwP = mkZw("power", tP.box), zwH = mkZw("hr", tH.box);
   var oneLine = "flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
   var stP = el("div", "text-xs text-slate-400", "Power: not connected"); stP.style.cssText = oneLine;
   var stH = el("div", "text-xs text-slate-400", "HR: not connected"); stH.style.cssText = oneLine;
@@ -1066,6 +1069,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var sP = mkStat("Power (3 s)"), sH = mkStat("Heart rate"), sC = mkStat("Cadence");
   function setStat(o, val, unit, judged, d, words, target) {
     var bg = "var(--tile)", fg = "var(--ink)", s = unit;
+    if (zstyle !== "tile") judged = false;
     if (judged) {
       if (d === 0) { bg = "#8DC188"; fg = "#1f3d1c"; s = unit + " · in zone"; }
       else if (d < 0) { bg = "#80BEE0"; fg = "#0c3a57"; s = unit + " · \u25BC " + words.at(0); }
@@ -1257,7 +1261,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     if (live.rec.length < 30) return;
     var now = Date.now(); if (!force && now - lastSave < 10000) return; lastSave = now;
     var w = getWorkout();
-    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, custom: state.custom || null, rec: live.rec, laps: live.laps })); } catch (e) {}
+    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, mode: state.mode, zk: state.zk, zn: state.zn, custom: state.custom || null, rec: live.rec, laps: live.laps })); } catch (e) {}
   }
   function iso(ms) { return new Date(ms).toISOString(); }
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -1353,7 +1357,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   btnResume.addEventListener("click", function() {
     var sv = readSaved(); if (!sv) { recFound.style.display = "none"; return; }
     (sv.env === "Outdoor" ? btnOut : btnIn).click();
-    state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
+    state.mode = sv.mode || "session"; state.zk = sv.zk || state.zk; state.zn = sv.zn || state.zn; applyModeUI(); state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
     state.elapsedSec = sv.elapsed; state.isRunning = false; btnPlay.innerHTML = ICON.play;
     live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = sv.rec; live.start = sv.start; live.laps = (sv.laps && sv.laps.length) ? sv.laps : [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = sv.rec.length; npReset(); gpsResume(sv.rec);
     sv.rec.forEach(function(r) {
@@ -1409,29 +1413,29 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   }
   function renderLive(w, info, p) {
     var st = info.step, tw = Math.round(st.ftpPct / 100 * state.ftp), judge = state.isRunning, mx = !!st.max;
-    var pct = Math.round(p / state.ftp * 100), pd = mx ? 0 : zdir(p, tw, 0.05), jp = live.hasP && judge;
+    var pct = Math.round(p / state.ftp * 100), pd = mx ? 0 : zdir(p, tw, st.pwTol || 0.05), jp = live.hasP && judge && !!tgtP(st);
     tP.val.textContent = live.hasP ? p + " W" : "--";
     tP.val.style.color = jp ? zcol(pd, "var(--pw)") : WHITE;
     setArrow(tP.arr, jp ? pd : 0);
-    tP.sub.textContent = "3 s avg · " + (live.hasP ? pct + "% FTP · Z" + pz(pct) + " · " : "") + (mx ? "max effort" : "target " + tw + " W");
-    setGauge(gP, p, tw, 0.05, 0.3, zcol(pd, "var(--pw)"), live.hasP);
-    var iv = live.ivl[info.index], ia = (iv && iv.n) ? Math.round(iv.s / iv.n) : 0, idr = mx ? 0 : zdir(ia, tw, 0.05), ji = ia > 0 && judge;
+    tP.sub.textContent = "3 s avg · " + (live.hasP ? pct + "% FTP · Z" + pz(pct) + " · " : "") + (st.free ? "no target" : mx ? "max effort" : st.zk === "hr" ? "heart rate zone ride" : "target " + tw + " W");
+    var tpl = tgtP(st), thl = tgtH(st); zwP.update({ v: p, on: live.hasP, judged: jp, lo: tpl ? tpl.lo : null, hi: tpl ? tpl.hi : null });
+    var iv = live.ivl[info.index], ia = (iv && iv.n) ? Math.round(iv.s / iv.n) : 0, idr = mx ? 0 : zdir(ia, tw, st.pwTol || 0.05), ji = ia > 0 && judge && !!tgtP(st);
     tI.val.textContent = ia ? ia + " W" : "--";
     tI.val.style.color = ji ? zcol(idr, "var(--pw)") : WHITE;
     setArrow(tI.arr, ji ? idr : 0);
-    tI.sub.textContent = mx ? "max effort" : "tgt " + tw + " W";
+    tI.sub.textContent = (st.free || st.zk === "hr") ? "" : (mx ? "max effort" : "tgt " + tw + " W");
     var band = st.cad, c = live.cad, cdr = !band ? 0 : (c > band.at(1) ? 1 : (c < band.at(0) ? -1 : 0));
     tC.val.textContent = live.hasP ? c + " rpm" : "--";
     tC.val.style.color = (jp && band) ? zcol(cdr, "var(--cd)") : WHITE;
     setArrow(tC.arr, (jp && band) ? cdr : 0);
     tC.sub.textContent = band ? band.at(0) + "-" + band.at(1) + " rpm" : "free";
     var th = hrTarget(st), htol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04, hLbl = st.hrBand ? st.hrBand.at(0) + "-" + st.hrBand.at(1) : th;
-    var hp = Math.round(live.hr / state.lthr * 100), hd = mx ? 0 : zdir(live.hr, th, htol), jh = live.hasH && judge && !mx;
+    var hp = Math.round(live.hr / state.lthr * 100), hd = mx ? 0 : zdir(live.hr, th, htol), jh = live.hasH && judge && !!tgtH(st);
     tH.val.textContent = live.hasH ? live.hr + " bpm" : "--";
     tH.val.style.color = jh ? zcol(hd, "var(--hrc)") : WHITE;
     setArrow(tH.arr, jh ? hd : 0);
-    tH.sub.textContent = (live.hasH ? "Z" + hz(hp) + " · " + hp + "% LTHR · " : "") + "target " + hLbl + " bpm";
-    setGauge(gH, live.hr, th, htol, 0.15, zcol(hd, "var(--hrc)"), live.hasH);
+    tH.sub.textContent = (live.hasH ? "Z" + hz(hp) + " · " + hp + "% LTHR · " : "") + (st.free ? "no target" : st.zk === "power" ? "power zone ride" : "target " + hLbl + " bpm");
+    zwH.update({ v: live.hr, on: live.hasH, judged: jh, lo: thl ? thl.lo : null, hi: thl ? thl.hi : null });
     var d = decouple(), dd = (d !== null && d >= 5) ? 1 : 0;
     tD.val.textContent = d === null ? "--" : d.toFixed(1) + " %";
     tD.val.style.color = d === null ? WHITE : zcol(dd, "var(--dr)");
@@ -1445,6 +1449,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       setStat(xH, live.hasH ? String(live.hr) : "--", live.hasH ? "bpm" : "no sensor", jh, hd, new Array("low", "high"), "target " + hLbl + " bpm");
       setStat(xC, live.hasP ? String(c) : "--", live.hasP ? "rpm" : "no sensor", jp && band, cdr, new Array("speed up", "slow down"), band ? band.at(0) + "-" + band.at(1) + " rpm" : "free");
     }
+    if (xP && xP.zw) { var tpx = tgtP(st), thx = tgtH(st); xP.zw.update({ v: p, on: live.hasP, judged: jp, lo: tpx ? tpx.lo : null, hi: tpx ? tpx.hi : null }); xH.zw.update({ v: live.hr, on: live.hasH, judged: jh, lo: thx ? thx.lo : null, hi: thx ? thx.hi : null }); }
     dotP.style.background = live.hasP ? "var(--in)" : "var(--line)"; dotH.style.background = live.hasH ? "var(--in)" : "var(--line)"; dotW.style.background = /: on/.test(stW.textContent) ? "var(--in)" : "var(--line)";
     bigBtn.textContent = state.isRunning ? "Pause" : (state.elapsedSec > 0 ? "Resume" : "Start");
     if (tbPlay) { tbPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; tbPlay.setAttribute("aria-label", bigBtn.textContent); }
@@ -1529,7 +1534,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step26 climb and bell · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step28 zones and ride types · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1749,8 +1754,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   presCur(); presOpen(false);
   /* ===== STEP 23: GPS (outdoor only, while the ride runs) ===== */
   var xSp, xGr, xEl, xDi;
-  var gps = { id: null, last: null, acc: null, dist: 0, spd: null, alt: null, ref: null, gain: 0, hist: new Array(), grade: null, msg: "", blocked: false };
-  function gpsReset() { gps.dist = 0; gps.spd = null; gps.alt = null; gps.ref = null; gps.gain = 0; gps.hist = new Array(); gps.grade = null; gps.last = null; gps.msg = ""; trk = new Array(); }
+  var gps = { id: null, last: null, acc: null, dist: 0, spd: null, alt: null, ref: null, gain: 0, hist: new Array(), grade: null, msg: "", blocked: false, hd: null };
+  function gpsReset() { gps.dist = 0; gps.spd = null; gps.alt = null; gps.ref = null; gps.gain = 0; gps.hist = new Array(); gps.grade = null; gps.last = null; gps.msg = ""; gps.hd = null; trk = new Array(); }
   function gpsResume(rec) {
     gpsReset();
     rec.forEach(function(r) { var q = r[4]; if (q) trkAdd(q[0], q[1]); });
@@ -1777,7 +1782,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       if (v < 0.5) v = 0; else gps.dist += d;
       gps.spd = gps.spd === null ? v : gps.spd * 0.6 + v * 0.4;
     }
-    gps.last = { lat: c.latitude, lon: c.longitude, t: t, rx: Date.now() }; trkAdd(c.latitude, c.longitude);
+    gps.last = { lat: c.latitude, lon: c.longitude, t: t, rx: Date.now() }; trkAdd(c.latitude, c.longitude); hdUpd(prev, c.latitude, c.longitude, v, c.heading);
     if (c.altitude !== null && c.altitude !== undefined && !isNaN(c.altitude)) {
       gps.alt = gps.alt === null ? c.altitude : gps.alt * 0.8 + c.altitude * 0.2;
       if (gps.ref === null) gps.ref = gps.alt;
@@ -1868,7 +1873,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var hTrk = el("div", ""); hTrk.style.cssText = "position:relative;height:10px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden;";
   var hFill = el("div", ""); hFill.style.cssText = "position:absolute;left:0;top:0;bottom:0;width:0;";
   var hMk = el("div", ""); hMk.style.cssText = "position:absolute;top:0;bottom:0;left:83.3%;width:2px;background:var(--ink);opacity:.6;";
-  hTrk.append(hFill, hMk); mH.box.append(hTrk);
+  var zwMH = mkZw("hr", mH.box), zwMP = mkZw("power", mP.box);
   mS.s.textContent = "-- km"; mG.s.textContent = "-- m gained"; mC.s.textContent = "from the power meter";
   var mR1 = grid(2), mR2 = grid(2), mR3 = grid(2); mR1.append(mP.box, mN.box); mR2.append(mH.box, mC.box); mR3.append(mS.box, mG.box);
   var mGps = el("div", "text-xs", "Speed, distance, gradient and elevation need GPS. Coming in the next update."); mGps.style.color = "var(--muted)";
@@ -1881,8 +1886,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var hp = Math.round(live.hr / state.lthr * 100);
     mH.v.textContent = live.hasH ? live.hr + " bpm" : "--";
     mH.s.textContent = live.hasH ? "Z" + hz(hp) + " · " + hp + "% of LTHR" : "no sensor";
-    hFill.style.width = live.hasH ? Math.min(100, hp / 120 * 100) + "%" : "0";
-    hFill.style.background = hp < 90 ? "var(--in)" : (hp <= 100 ? "var(--dr)" : "var(--hi)");
+    var cs = stepAt(getWorkout(), state.elapsedSec).step, tgh = tgtH(cs), tgp = tgtP(cs);
+    zwMH.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null }); zwMP.update({ v: pow3(), on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null });
     mC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
     var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus(); mapUpd();
   }
@@ -1892,8 +1897,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   wCnt.style.cssText = "font-size:calc(40px * var(--fs));line-height:1.05;";
   var wHead = el("div", ""); wHead.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;"; wHead.append(wName, wChip);
   var chartHolder = el("div", "");
-  function mkWin(label, bc) { var t = mkTile(label, 40), g = mkGauge(bc); t.box.append(g.track); t.g = g; return t; }
-  var wPw = mkWin("3-second power", "var(--pw)"), wHr = mkWin("Heart rate", "var(--hrc)");
+  function mkWin(label, kind) { var t = mkTile(label, 40); t.zw = mkZw(kind, t.box); return t; }
+  var wPw = mkWin("3-second power", "power"), wHr = mkWin("Heart rate", "hr");
   var winBox = el("div", ""); winBox.style.cssText = "display:flex;flex-direction:column;gap:8px;";
   function applyPrimary() {
     var a = primary === "hr" ? wHr : wPw, b = primary === "hr" ? wPw : wHr;
@@ -1913,12 +1918,12 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, mx = !!st.max, judge = state.isRunning, p = pow3();
     var tw = Math.round(st.ftpPct / 100 * state.ftp), th = hrTarget(st), htol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04;
     var hL = st.hrBand ? st.hrBand.at(0) + "-" + st.hrBand.at(1) : String(th);
-    var pd = mx ? 0 : zdir(p, tw, 0.05), hd = mx ? 0 : zdir(live.hr, th, htol), jp = live.hasP && judge && !mx, jh = live.hasH && judge && !mx;
+    var pd = mx ? 0 : zdir(p, tw, st.pwTol || 0.05), hd = mx ? 0 : zdir(live.hr, th, htol), jp = live.hasP && judge && !!tgtP(st), jh = live.hasH && judge && !!tgtH(st), tpw = tgtP(st), thw = tgtH(st);
     wName.textContent = w.title; wChip.textContent = stepChip.textContent; wCnt.textContent = fmtTime(inf.rem);
     wPw.v.textContent = live.hasP ? p + " W" : "--"; wPw.v.style.color = jp ? zcol(pd, "var(--pw)") : "inherit";
-    wPw.s.textContent = mx ? "max effort, go all out" : "target " + tw + " W"; setGauge(wPw.g, p, tw, 0.05, 0.3, zcol(pd, "var(--pw)"), live.hasP && !mx);
+    wPw.s.textContent = st.free ? "free ride, no target" : mx ? "max effort, go all out" : st.zk === "hr" ? "no power target" : "target " + tw + " W"; wPw.zw.update({ v: p, on: live.hasP, judged: jp, lo: tpw ? tpw.lo : null, hi: tpw ? tpw.hi : null });
     wHr.v.textContent = live.hasH ? live.hr + " bpm" : "--"; wHr.v.style.color = jh ? zcol(hd, "var(--hrc)") : "inherit";
-    wHr.s.textContent = mx ? "no heart rate target" : "target " + hL + " bpm"; setGauge(wHr.g, live.hr, th, htol, 0.15, zcol(hd, "var(--hrc)"), live.hasH && !mx);
+    wHr.s.textContent = st.free ? "free ride, no target" : (mx || st.zk === "power") ? "no heart rate target" : "target " + hL + " bpm"; wHr.zw.update({ v: live.hr, on: live.hasH, judged: jh, lo: thw ? thw.lo : null, hi: thw ? thw.hi : null });
     var d = primary === "hr" ? (jh ? hd : null) : (jp ? pd : null);
     wChip.style.background = d === null ? "var(--tile)" : (d === 0 ? "#8DC188" : (d < 0 ? "#80BEE0" : "#FCBA80"));
     wChip.style.color = d === null ? "var(--ink)" : (d === 0 ? "#1f3d1c" : (d < 0 ? "#0c3a57" : "#5a3000"));
@@ -1927,10 +1932,10 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var n = live.laps.length, cur = lapStats(n - 1);
     wLapN.textContent = "Lap " + n; wLapT.textContent = fmtTime(cur.sec); wLapS.textContent = (cur.w !== null ? cur.w + " W avg" : "-- W avg") + (cur.h !== null ? " · " + cur.h + " bpm" : "");
     var nx = w.steps.at(inf.index + 1);
-    wNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
+    wNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : (st.free ? "No time limit. Hold the reset button when you finish." : "Last step of the session");
   }
   function updScreens() {
-    var np = npUpd(); routeWatch();
+    var np = npUpd(); routeWatch(); zoneNoise();
     if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") updExtras();
   }
   function scrList() { return state.env === "Outdoor" ? ["main", "workout", "climb", "extras"] : ["live", "extras"]; }
@@ -2002,20 +2007,27 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   nxBar.style.cssText = "display:none;align-items:center;gap:12px;padding:8px 12px;";
   nxArr.style.cssText = "width:44px;height:44px;flex:none;transition:transform .3s;"; nxArr.innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor"><path d="M12 2l8 10h-5.5v10h-5V12H4z"/></svg>';
   nxT1.style.fontSize = "calc(20px * var(--fs))"; nxT2.style.color = "var(--muted)"; nxBox.append(nxT1, nxT2); nxBar.append(nxArr, nxBox);
-  var mCan = document.createElement("canvas"); mCan.style.cssText = "display:block;width:100%;height:210px;";
+  var mCan = document.createElement("canvas"); mCan.style.cssText = "display:block;width:100%;height:220px;";
   mMap.append(nxBar, mCan);
+  var mapHead = false; try { if (localStorage.getItem("cyc_head_v1") === "1") mapHead = true; } catch (e) {}
+  function hdUpd(prev, la, lo, v, hd) {
+    if (v < 1.9) return;
+    var b = (typeof hd === "number" && !isNaN(hd)) ? hd : ((prev && hav(prev.lat, prev.lon, la, lo) >= 4) ? brg(new Array(prev.lat, prev.lon), new Array(la, lo)) : null);
+    if (b === null) return;
+    if (gps.hd === null) gps.hd = b; else { var df = ((b - gps.hd + 540) % 360) - 180; gps.hd = (gps.hd + df * 0.5 + 360) % 360; }
+  }
   var rtDemo, mapAuto = true, mapOffM = 0, mapProg = -1, nextDist = 1e9, nextT = null, demoT = null, demoD = 0;
   MAPZ = new Array(120, 250, 500, 1200, 0);
   var mWrap = el("div", ""); mWrap.style.cssText = "position:relative;"; mWrap.append(mCan); mMap.append(mWrap);
   var mBtns = new Array();
-  function mapBtn(t, top, f) { var b = el("button", "ctl-sec", t); b.style.cssText = "position:absolute;right:8px;top:" + top + "px;width:50px;height:38px;padding:0;border-radius:10px;font-size:15px;"; b.addEventListener("click", function() { f(); mapDraw(); syncMapBtns(); }); mWrap.append(b); mBtns.push(b); return b; }
-  function syncMapBtns() { mBtns[3].classList.toggle("pal-on", mapAuto); }
+  function mapBtn(t, top, f) { var b = el("button", "ctl-sec", t); b.style.cssText = "position:absolute;left:8px;top:" + top + "px;width:50px;height:38px;padding:0;border-radius:10px;font-size:15px;"; b.addEventListener("click", function() { f(); mapDraw(); syncMapBtns(); }); mWrap.append(b); mBtns.push(b); return b; }
+  function syncMapBtns() { mBtns[3].classList.toggle("pal-on", mapAuto); if (mBtns[4]) { mBtns[4].textContent = mapHead ? "North" : "Head"; mBtns[4].classList.toggle("pal-on", mapHead); } }
   mapBtn("+", 6, function() { if (mapAuto) { mapAuto = false; mapZ = 1; } else mapZ = Math.max(0, mapZ - 1); });
   mapBtn("\u2212", 48, function() { if (mapAuto) { mapAuto = false; mapZ = 3; } else mapZ = Math.min(4, mapZ + 1); });
   mapBtn("Fit", 90, function() { mapAuto = false; mapZ = 4; });
-  mapBtn("Auto", 132, function() { mapAuto = true; }); syncMapBtns();
+  mapBtn("Auto", 132, function() { mapAuto = true; }); mapBtn("Head", 174, function() { mapHead = !mapHead; keep("cyc_head_v1", mapHead ? "1" : "0"); }); syncMapBtns();
   function mapDraw() {
-    var W = mCan.clientWidth || 340, H = 210, dpr = 2; if (mCan.width !== W * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; }
+    var W = mCan.clientWidth || 340, H = 220, dpr = 2; if (mCan.width !== W * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; }
     var x = mCan.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null, tp = trk[trk.length - 1];
     var c0 = cur ? new Array(cur.lat, cur.lon) : (tp || (route ? route.pts[0] : null));
@@ -2030,13 +2042,19 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       var a = 1e9, b = -1e9, c = 1e9, d = -1e9; set.forEach(function(p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
       clat = (a + b) / 2; clon = (c + d) / 2; sc = Math.min((W - 80) / Math.max(50, (d - c) * kx), (H - 30) / Math.max(50, (b - a) * ky));
     }
-    function P(p) { return new Array(W / 2 + (p[1] - clon) * kx * sc, H / 2 - (p[0] - clat) * ky * sc); }
+    var hu = mapHead && !fit && gps.hd !== null, hr = hu ? gps.hd * Math.PI / 180 : 0, ch = Math.cos(hr), sh = Math.sin(hr), cxs = W / 2, cys = hu ? H * 0.68 : H / 2;
+    function P(p) { var e = (p[1] - clon) * kx * sc, n = (p[0] - clat) * ky * sc; return new Array(cxs + e * ch - n * sh, cys - (e * sh + n * ch)); }
     function line(a2, col, w) { if (a2.length < 2) return; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath(); a2.forEach(function(p, i) { var q = P(p); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); }
     if (route) { if (mapProg > 0) { line(route.pts.slice(0, mapProg + 1), "#B9B3A7", 5); line(route.pts.slice(mapProg), "#F97401", 5); } else line(route.pts, "#F97401", 5); }
     line(trk, cv("--ink"), 3);
     if (route && nextT) { var q = P(new Array(nextT.la, nextT.lo)); x.strokeStyle = "#B3402A"; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 9, 0, 6.3); x.stroke(); }
-    if (cur) { var m = P(c0); x.fillStyle = "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.arc(m[0], m[1], 8, 0, 6.3); x.fill(); x.stroke(); }
-    x.fillStyle = cv("--muted"); x.textAlign = "left"; x.fillText("N up \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : ""), 8, H - 8);
+    if (cur) {
+      var m = P(c0), ang = gps.hd === null ? null : (hu ? 0 : gps.hd * Math.PI / 180); x.fillStyle = "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath();
+      if (ang === null) x.arc(m[0], m[1], 8, 0, 6.3); else { x.save(); x.translate(m[0], m[1]); x.rotate(ang); x.moveTo(0, -13); x.lineTo(10, 10); x.lineTo(0, 5); x.lineTo(-10, 10); x.closePath(); x.restore(); }
+      x.fill(); x.stroke();
+    }
+    if (hu) { x.strokeStyle = cv("--muted"); x.lineWidth = 1.5; x.beginPath(); x.arc(W - 30, 30, 18, 0, 6.3); x.stroke(); x.fillStyle = "#B3402A"; x.textAlign = "center"; x.fillText("N", W - 30 - 15 * sh, 30 - 15 * ch + 4); x.fillStyle = cv("--muted"); }
+    x.fillStyle = cv("--muted"); x.textAlign = "right"; x.fillText((hu ? "Heading up" : "N up") + " \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : ""), W - 8, H - 8);
   }
   function mapUpd() {
     nextT = null; nextDist = 1e9; mapOffM = 0; mapProg = -1; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
@@ -2071,15 +2089,22 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   });
   rtShow();
   /* ===== STEP 26: bell, off-route alerts, turn cues, climb screen ===== */
-  var BELLS = { classic: { a: 2093, b: 2637, g: 0.32, d: 1.1 }, bright: { a: 2637, b: 3322, g: 0.30, d: 1.0 }, soft: { a: 1568, b: 1976, g: 0.38, d: 1.4 } };
-  var bellVoice = "classic", tvMode = "turns", offVoice = false, OFFAT = new Array(5, 30, 60, 90);
+  var BELLS = { metal: { a: 2093, b: 2637, g: 0.30, d: 1.0, k: "m" }, metal2: { a: 2637, b: 3322, g: 0.28, d: 0.9, k: "m" }, classic: { a: 2093, b: 2637, g: 0.32, d: 1.1 }, bright: { a: 2637, b: 3322, g: 0.30, d: 1.0 }, soft: { a: 1568, b: 1976, g: 0.38, d: 1.4 } };
+  var bellVoice = "metal", tvMode = "turns", offVoice = false, OFFAT = new Array(5, 30, 60, 90);
   try { var bv = localStorage.getItem("cyc_bell_v1"); if (BELLS[bv]) bellVoice = bv; var tv = localStorage.getItem("cyc_turnvoice_v1"); if (tv === "off" || tv === "all") tvMode = tv; offVoice = localStorage.getItem("cyc_offvoice_v1") === "on"; } catch (e) {}
-  function bellStrike(ctx, t0, f, vol, dec) {
-    new Array(new Array(1, 1), new Array(2, 0.35), new Array(3, 0.18), new Array(4.2, 0.08)).forEach(function(p) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), len = dec / Math.sqrt(p[0]); o.type = "sine"; o.frequency.value = f * p[0];
-      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol * p[1], t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  function bellStrike(ctx, t0, f, vol, dec, kind) {
+    var parts = kind === "m" ? new Array(new Array(1, 1), new Array(2.76, 0.55), new Array(5.4, 0.3), new Array(8.93, 0.15), new Array(1.003, 0.6)) : new Array(new Array(1, 1), new Array(2, 0.35), new Array(3, 0.18), new Array(4.2, 0.08));
+    parts.forEach(function(p) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), len = dec / Math.pow(p[0] < 1.01 ? 1 : p[0], kind === "m" ? 0.55 : 0.5); o.type = "sine"; o.frequency.value = f * p[0];
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol * p[1], t0 + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
       o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + len + 0.05);
     });
+    if (kind === "m") {
+      var nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.03), ctx.sampleRate), d = nb.getChannelData(0), i;
+      for (i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      var ns = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain(); ns.buffer = nb; hp.type = "highpass"; hp.frequency.value = 3500; ng.gain.value = vol * 0.9;
+      ns.connect(hp); hp.connect(ng); ng.connect(ctx.destination); ns.start(t0);
+    }
   }
   function ringBell(force, single) {
     if (!force && !state.soundOn) return;
@@ -2088,7 +2113,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       var v = BELLS[bellVoice], t = audioCtx.currentTime + 0.03;
-      bellStrike(audioCtx, t, v.a, single ? v.g * 0.6 : v.g, v.d); if (!single) bellStrike(audioCtx, t + 0.2, v.b, v.g, v.d);
+      bellStrike(audioCtx, t, v.a, single ? v.g * 0.6 : v.g, v.d, v.k); if (!single) bellStrike(audioCtx, t + 0.2, v.b, v.g, v.d, v.k);
     } catch (e) {}
   }
   var bellBtn = el("button", "", ""); bellBtn.innerHTML = SVG('<path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/>').replace('width="18" height="18"', 'width="30" height="30"');
@@ -2096,13 +2121,13 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   bellBtn.setAttribute("aria-label", "Ring bell"); bellBtn.addEventListener("click", function() { ringBell(true); }); document.body.append(bellBtn);
   function updBell() { bellBtn.style.display = (tabs.ride.style.display !== "none" && state.env === "Outdoor") ? "flex" : "none"; }
   function mkSeg(opts, get, set) {
-    var box = el("div", "flex gap-1"), bs = new Array();
+    var box = el("div", "flex flex-wrap gap-1"), bs = new Array();
     function sync() { bs.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === get()); }); }
     opts.forEach(function(o) { var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o[1]); b.addEventListener("click", function() { set(o[0]); sync(); }); bs.push({ b: b, v: o[0] }); box.append(b); });
-    sync(); return box;
+    box.sync = sync; sync(); return box;
   }
   function keep(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  trow("Bell sound (tap to hear)", mkSeg(new Array(new Array("classic", "Classic"), new Array("bright", "Bright"), new Array("soft", "Soft")), function() { return bellVoice; }, function(v) { bellVoice = v; keep("cyc_bell_v1", v); ringBell(true); }));
+  trow("Bell sound (tap to hear)", mkSeg(new Array(new Array("metal", "Metallic"), new Array("metal2", "Metallic bright"), new Array("classic", "Classic"), new Array("bright", "Bright"), new Array("soft", "Soft")), function() { return bellVoice; }, function(v) { bellVoice = v; keep("cyc_bell_v1", v); ringBell(true); }));
   trow("Turn voice cues", mkSeg(new Array(new Array("off", "Off"), new Array("turns", "Turns only"), new Array("all", "All turns")), function() { return tvMode; }, function(v) { tvMode = v; keep("cyc_turnvoice_v1", v); }));
   trow("Say Off route aloud", mkSeg(new Array(new Array("off", "Off"), new Array("on", "On")), function() { return offVoice ? "on" : "off"; }, function(v) { offVoice = v === "on"; keep("cyc_offvoice_v1", v); }));
   var rw = { prog: null, off: null, next: null, nextDist: 1e9 }, offSince = 0, offN = 0, cueD = -1, cueL = 0;
@@ -2151,14 +2176,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var climbSec = el("section", "space-y-3 p-4 first-flush"); climbSec.style.display = "none";
   var cP = mkTile("3-second power", 40), cN = mkTile("Normalized power", 40), cR1 = grid(2); cR1.append(cP.box, cN.box);
   var ZC = new Array("var(--b-rest)", "var(--b-z2)", "var(--b-tempo)", "var(--b-thr)", "var(--b-vo2)", "#7a2a12");
-  function mkZone(label, bnd, cols) {
-    var z = mkTile(label, 28), bar = el("div", ""), mk = el("div", ""); z.segs = new Array(); z.bnd = bnd;
-    bar.style.cssText = "position:relative;display:flex;height:12px;border-radius:6px;margin-top:6px;";
-    for (var i = 0; i < cols.length; i++) { var sg = el("div", ""); sg.style.cssText = "flex:" + (bnd[i + 1] - bnd[i]) + " 0 0;background:" + cols[i] + ";opacity:.5;" + (i === 0 ? "border-radius:6px 0 0 6px;" : "") + (i === cols.length - 1 ? "border-radius:0 6px 6px 0;" : ""); z.segs.push(sg); bar.append(sg); }
-    mk.style.cssText = "position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px;"; bar.append(mk); z.mk = mk; z.box.append(bar); return z;
-  }
-  function setZone(z, val, zi, on) { var b = z.bnd; z.mk.style.display = on ? "block" : "none"; z.mk.style.left = Math.max(0, Math.min(100, (val - b[0]) / (b[b.length - 1] - b[0]) * 100)) + "%"; z.segs.forEach(function(sg, k) { sg.style.opacity = (on && k === zi - 1) ? "1" : ".5"; }); }
-  var zP = mkZone("Power zone", new Array(0, 55, 75, 90, 105, 120, 150), ZC), zH = mkZone("Heart rate zone", new Array(50, 69, 84, 95, 106, 115), ZC.slice(0, 5));
+  function mkZone(label, kind) { var z = mkTile(label, 28); z.zw = mkZw(kind, z.box); return z; }
+  var zP = mkZone("Power zone", "power"), zH = mkZone("Heart rate zone", "hr");
   var cC = mkTile("Cadence", 34);
   var cLapN = el("div", "text-xs", "Lap 1"), cLapT = el("div", "font-extrabold", "00:00"), cLapS = el("div", "text-xs", ""), cLapS2 = el("div", "text-xs", ""), cLapH = el("div", "text-xs", "tap for a new lap");
   cLapT.style.fontSize = "calc(28px * var(--fs))";
@@ -2232,11 +2251,11 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     return "Next 1 km: " + (g1 >= 0 ? "+" : "") + g1.toFixed(1) + "% average" + (nx ? " · next climb in " + fmtD(nx.d0 - p) + " (" + (nx.len / 1000).toFixed(1) + " km, " + nx.avg.toFixed(1) + "%)" : " · no more climbs");
   }
   function updClimb(np) {
-    var p = pow3(), pct = Math.round(p / state.ftp * 100), hp = Math.round(live.hr / state.lthr * 100);
+    var p = pow3(), pct = Math.round(p / state.ftp * 100), hp = Math.round(live.hr / state.lthr * 100), cs = stepAt(getWorkout(), state.elapsedSec).step, tgp = tgtP(cs), tgh = tgtH(cs);
     cP.v.textContent = live.hasP ? p + " W" : "--"; cP.s.textContent = live.hasP ? "3 s average" : "no power meter";
     cN.v.textContent = np !== null ? np + " W" : "--"; cN.s.textContent = np !== null ? "steadier after about 20 min" : "needs 30 s of riding";
-    zP.v.textContent = live.hasP ? "Z" + pz(pct) + " · " + pct + "% FTP" : "--"; zP.s.textContent = "FTP " + state.ftp + " W"; setZone(zP, pct, pz(pct), live.hasP);
-    zH.v.textContent = live.hasH ? live.hr + " bpm · Z" + hz(hp) : "--"; zH.s.textContent = live.hasH ? hp + "% of LTHR " + state.lthr : "no heart rate strap"; setZone(zH, hp, hz(hp), live.hasH);
+    zP.v.textContent = live.hasP ? "Z" + pz(pct) + " · " + pct + "% FTP" : "--"; zP.s.textContent = "FTP " + state.ftp + " W"; zP.zw.update({ v: p, on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null });
+    zH.v.textContent = live.hasH ? live.hr + " bpm · Z" + hz(hp) : "--"; zH.s.textContent = live.hasH ? hp + "% of LTHR " + state.lthr : "no heart rate strap"; zH.zw.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null });
     cC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
     var n = live.laps.length, cur = lapStats(n - 1), ln = lapNp(n - 1);
     cLapN.textContent = "Lap " + n; cLapT.textContent = fmtTime(cur.sec); cLapS.textContent = (cur.w !== null ? "avg " + cur.w + " W" : "avg -- W") + " · NP " + (ln !== null ? ln + " W" : "--"); cLapS2.textContent = cur.h !== null ? cur.h + " bpm avg" : "";
@@ -2244,6 +2263,105 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     if (key !== chKey) { chKey = key; chBuilt = chartBuild(); }
     if (chBuilt) chartMark(); chInfo.textContent = climbLine();
   }
+  /* ===== STEP 28: zone display styles, free ride, zone ride, zone sounds ===== */
+  var zstyle = "area", znOn = false;
+  try { var zs0 = localStorage.getItem("cyc_zstyle_v1"); if (zs0 === "line" || zs0 === "zones" || zs0 === "tile") zstyle = zs0; znOn = localStorage.getItem("cyc_zsound_v1") === "on"; } catch (e) {}
+  trow("Zone display", mkSeg(new Array(new Array("line", "Scale + line"), new Array("area", "Scale + target area"), new Array("zones", "Colour zones"), new Array("tile", "Colour tile")), function() { return zstyle; }, function(v) { zstyle = v; keep("cyc_zstyle_v1", v); }));
+  trow("Zone sounds (zone and free rides)", mkSeg(new Array(new Array("off", "Off"), new Array("on", "On")), function() { return znOn ? "on" : "off"; }, function(v) { znOn = v === "on"; keep("cyc_zsound_v1", v); }));
+  var PZR = { 1: new Array(30, 55), 2: new Array(56, 75), 3: new Array(76, 90), 4: new Array(91, 105), 5: new Array(106, 120), 6: new Array(121, 150) }, HZR = { 1: new Array(55, 68), 2: new Array(69, 83), 3: new Array(84, 94), 4: new Array(95, 105), 5: new Array(106, 115) };
+  state.mode = "session"; state.zk = "power"; state.zn = 2;
+  try { var ms = JSON.parse(localStorage.getItem("cyc_mode_v1")); if (ms) { if (ms.mode === "free" || ms.mode === "zone") state.mode = ms.mode; if (ms.zk === "hr") state.zk = "hr"; if (ms.zn >= 1 && ms.zn <= 6) state.zn = ms.zn; } } catch (e) {}
+  function modeSave() { keep("cyc_mode_v1", JSON.stringify({ mode: state.mode, zk: state.zk, zn: state.zn })); }
+  function tgtP(st) { if (st.free || st.max || st.zk === "hr") return null; var t = st.ftpPct / 100 * state.ftp, tol = st.pwTol || 0.05; return { lo: t * (1 - tol), hi: t * (1 + tol) }; }
+  function tgtH(st) { if (st.free || st.max || st.zk === "power") return null; var th = hrTarget(st), tol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04; return { lo: th * (1 - tol), hi: th * (1 + tol) }; }
+  function modeWorkout() {
+    var free = state.mode === "free", hr = state.zk === "hr", zn = hr ? Math.min(5, state.zn) : state.zn;
+    var step = { name: free ? "Free ride" : "Zone ride", durationSec: 43200, ftpPct: 60, lthrPct: 70, rpe: free ? 3 : new Array(0, 2, 3, 5, 7, 9, 10)[zn], free: free };
+    var ids = new Array("z2", "z1", "z2", "z3", "z4", "z5", "z6"), cat = CATEGORIES.find(function(c) { return c.id === ids[free ? 0 : zn]; });
+    var title = free ? "Free ride" : "Zone ride: " + (hr ? "heart rate" : "power") + " zone " + zn, txt = "No time limit. Time is recorded from Start. Hold the reset button when you finish.";
+    if (!free) {
+      step.zk = state.zk; var r = hr ? HZR[zn] : PZR[zn], mid = (r[0] + r[1]) / 2;
+      if (hr) { step.lthrPct = mid; step.hrBand = new Array(Math.round(r[0] / 100 * state.lthr), Math.round(r[1] / 100 * state.lthr)); } else { step.ftpPct = mid; step.pwTol = (r[1] - r[0]) / 2 / mid; }
+    }
+    return { dm: null, title: title, cat: cat, env: state.env, steps: new Array(step), totalSec: 43200, open: true, free: free, desc: state.env + " " + title + ". " + txt };
+  }
+  function zcols() { return new Array("var(--b-rest)", "var(--b-z2)", "var(--b-tempo)", "var(--b-thr)", "var(--b-vo2)", "#7a2a12"); }
+  function mkZw(kind, host) {
+    var ZCOLS = zcols(), w = { kind: kind }, root = el("div", ""), bar = el("div", ""), base = el("div", ""), segs = el("div", ""), band = el("div", ""), tl = el("div", ""), mk = el("div", ""), lab = el("div", "text-xs");
+    var fr = kind === "hr" ? new Array(0.5, 0.69, 0.84, 0.95, 1.06, 1.15) : new Array(0, 0.55, 0.75, 0.9, 1.05, 1.2, 1.5), n = fr.length - 1, i;
+    root.style.cssText = "margin-top:5px;"; bar.style.cssText = "position:relative;height:12px;";
+    base.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;border-radius:6px;overflow:hidden;";
+    segs.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;display:none;border-radius:6px;overflow:hidden;";
+    w.segs = new Array(); for (i = 0; i < n; i++) { var sg = el("div", ""); sg.style.cssText = "flex:" + (fr[i + 1] - fr[i]) + " 0 0;background:" + ZCOLS[i] + ";opacity:.4;"; w.segs.push(sg); segs.append(sg); }
+    band.style.cssText = "position:absolute;top:-2px;bottom:-2px;border-radius:4px;display:none;box-sizing:border-box;";
+    tl.style.cssText = "position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);display:none;";
+    mk.style.cssText = "position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;border-radius:3px;border:1px solid #fff;display:none;";
+    bar.append(base, segs, band, tl, mk); lab.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1em;"; root.append(bar, lab); host.append(root);
+    w.update = function(o) {
+      var ref = kind === "hr" ? state.lthr : state.ftp, f0 = fr[0], f1 = fr[n];
+      function pos(x) { return Math.max(0, Math.min(100, (x / ref - f0) / (f1 - f0) * 100)) + "%"; }
+      var st = zstyle, has = !!o.on, tg = o.lo !== null && o.lo !== undefined, dir = (has && o.judged && tg) ? (o.v > o.hi ? 1 : (o.v < o.lo ? -1 : 0)) : null;
+      var zi = has ? (kind === "hr" ? hz(Math.round(o.v / ref * 100)) : pz(Math.round(o.v / ref * 100))) : 0, zc = zi ? ZCOLS[zi - 1] : "var(--line)";
+      var dc = dir === null ? null : (dir > 0 ? "var(--hi)" : (dir < 0 ? "var(--lo)" : "var(--in)"));
+      bar.style.display = st === "tile" ? "none" : "block";
+      base.style.background = st === "line" ? "linear-gradient(90deg,#80BEE0 0%,#8DC188 35%,#E3B341 60%,#F97401 80%,#B3402A 100%)" : (st === "area" ? "var(--line)" : "transparent");
+      segs.style.display = st === "zones" ? "flex" : "none"; w.segs.forEach(function(sg2, k) { sg2.style.opacity = (has && k === zi - 1) ? "1" : ".4"; });
+      var showBand = tg && (st === "area" || st === "zones"); band.style.display = showBand ? "block" : "none";
+      if (showBand) { band.style.left = pos(o.lo); band.style.width = "calc(" + pos(o.hi) + " - " + pos(o.lo) + ")"; if (st === "area") { band.style.background = kind === "hr" ? "var(--hrc)" : "var(--pw)"; band.style.opacity = ".4"; band.style.border = "0"; } else { band.style.background = "transparent"; band.style.opacity = "1"; band.style.border = "2px solid var(--ink)"; } }
+      tl.style.display = (tg && st === "line") ? "block" : "none"; if (tg) tl.style.left = pos((o.lo + o.hi) / 2);
+      mk.style.display = (has && st !== "tile") ? "block" : "none"; if (has) { mk.style.left = pos(o.v); mk.style.background = dc || ((st === "area" && !tg) ? zc : "var(--ink)"); }
+      lab.textContent = !has ? "" : (dir === null ? "Zone " + zi : (dir === 0 ? "Zone " + zi + " \u00B7 in zone" : (dir > 0 ? "Zone " + zi + " \u00B7 \u25B2 above target" : "Zone " + zi + " \u00B7 \u25BC below target")));
+      if (st === "tile") {
+        var bg = "var(--tile)", fg = "var(--ink)";
+        if (has) { if (dir === null) { if (!tg) { bg = ZCOLS[zi - 1]; fg = zi >= 6 ? "#fff" : "#1a1a1a"; } } else if (dir === 0) { bg = "#8DC188"; fg = "#1f3d1c"; } else if (dir < 0) { bg = "#80BEE0"; fg = "#0c3a57"; } else { bg = "#FCBA80"; fg = "#5a3000"; } }
+        host.style.background = bg; host.style.color = fg;
+      } else { host.style.background = ""; host.style.color = ""; }
+    };
+    return w;
+  }
+  var znOut = 0, znLast = 0, znZone = 0, znCand = 0, znSince = 0;
+  function zoneNoise() {
+    if (!state.isRunning && state.elapsedSec === 0) { znOut = 0; znZone = 0; znCand = 0; }
+    if (!znOn || !state.isRunning || state.mode === "session") return;
+    var st = stepAt(getWorkout(), state.elapsedSec).step, p = pow3(), now = Date.now();
+    if (state.mode === "zone") {
+      var hr = st.zk === "hr", tg = hr ? tgtH(st) : tgtP(st), v = hr ? live.hr : p, has = hr ? live.hasH : live.hasP;
+      if (!tg || !has || !(v > 0)) { znOut = 0; return; }
+      var dir = v > tg.hi ? 1 : (v < tg.lo ? -1 : 0);
+      if (dir === 0) { if (znOut) { playBeep(880, 0.12); znOut = 0; } return; }
+      if (!znOut) znOut = now;
+      if (now - znOut >= 10000 && now - znLast >= 20000) { znLast = now; if (dir > 0) { playBeep(784, 0.14); setTimeout(function() { playBeep(988, 0.14); }, 170); } else { playBeep(660, 0.14); setTimeout(function() { playBeep(523, 0.14); }, 170); } }
+    } else {
+      var hh = primary === "hr", ok = hh ? live.hasH : live.hasP; if (!ok) return;
+      var z = hh ? hz(Math.round(live.hr / state.lthr * 100)) : pz(Math.round(p / state.ftp * 100));
+      if (z === znZone) { znCand = z; return; }
+      if (z !== znCand) { znCand = z; znSince = now; } else if (now - znSince >= 5000) { znZone = z; playBeep(740 + z * 40, 0.1); speak("Zone " + z); }
+    }
+  }
+  var modeSec = el("section", "space-y-3 p-4"), modeBody = el("div", "space-y-3"), modeMsg = el("div", "text-xs", "");
+  var modeSeg = mkSeg(new Array(new Array("session", "Session"), new Array("free", "Free ride"), new Array("zone", "Zone ride")), function() { return state.mode; }, function(v) { setMode(v); });
+  modeSec.append(el("h2", "text-base font-bold", "Ride type"), modeSeg, modeBody, modeMsg);
+  function setMode(m) {
+    if (state.isRunning) { modeMsg.textContent = "Pause the timer before changing ride type."; return; }
+    modeMsg.textContent = ""; state.mode = m; state.elapsedSec = 0; modeSave(); applyModeUI(); renderWorkouts();
+  }
+  function lab2(t) { return el("div", "text-xs font-semibold text-slate-700", t); }
+  function applyModeUI() {
+    presSec.style.display = state.mode === "session" ? "" : "none"; modeBody.innerHTML = ""; modeSeg.sync(); if (state.mode === "session") return;
+    var hr = state.zk === "hr", zmax = hr ? 5 : 6, zopts = new Array(), k;
+    var where = mkSeg(new Array(new Array("Indoor", "Indoor"), new Array("Outdoor", "Outdoor")), function() { return state.env; }, function(v) { if (state.isRunning) { modeMsg.textContent = "Pause the timer first."; return; } (v === "Outdoor" ? btnOut : btnIn).click(); });
+    modeBody.append(lab2("Where"), where);
+    if (state.mode === "zone") {
+      for (k = 1; k <= zmax; k++) zopts.push(new Array(String(k), "Z" + k));
+      var meas = mkSeg(new Array(new Array("power", "Watts"), new Array("hr", "Heart rate")), function() { return state.zk; }, function(v) { state.zk = v; if (v === "hr" && state.zn > 5) state.zn = 5; modeSave(); applyModeUI(); renderWorkouts(); });
+      var zsel = mkSeg(zopts, function() { return String(Math.min(state.zn, zmax)); }, function(v) { state.zn = parseInt(v, 10); modeSave(); applyModeUI(); renderWorkouts(); });
+      var zn = Math.min(state.zn, zmax), r = hr ? HZR[zn] : PZR[zn], spec = hr ? "Zone " + zn + ": " + r[0] + "-" + r[1] + "% of LTHR = " + Math.round(r[0] / 100 * state.lthr) + "-" + Math.round(r[1] / 100 * state.lthr) + " bpm" : "Zone " + zn + ": " + r[0] + "-" + r[1] + "% of FTP = " + Math.round(r[0] / 100 * state.ftp) + "-" + Math.round(r[1] / 100 * state.ftp) + " W";
+      modeBody.append(lab2("Measure by"), meas, lab2("Zone"), zsel, el("div", "text-sm font-bold", spec));
+    }
+    modeBody.append(el("p", "text-xs", state.mode === "free" ? "No targets and no time limit. The Ride screens show your live power and heart rate zones. Time is recorded from Start." : "No time limit. The Ride screens show whether you are in, above or below your zone. Time is recorded from Start."));
+    var go = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Go to Ride"); go.addEventListener("click", function() { showTab("ride"); }); modeBody.append(go);
+  }
+  applyModeUI();
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
@@ -2256,7 +2374,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var tabs = new Object(), navBtns = new Object(), tbCtl = null, tbPlay = null;
   function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
-  tabs.plan.append(presSec, routeSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); extrasSec2.append(exFat, expBtnRow); tabs.ride.append(trackerSec, recSec, mainSec, workSec, climbSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
+  tabs.plan.append(modeSec, presSec, routeSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); extrasSec2.append(exFat, expBtnRow); tabs.ride.append(trackerSec, recSec, mainSec, workSec, climbSec, extrasSec2); tabs.data.append(sumSec, logSec, histSec);
   function showTab(k) {
     Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
@@ -2306,10 +2424,11 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function tgtTxt(s) { return s.max ? "max effort" : Math.round(s.ftpPct / 100 * state.ftp) + " W"; }
   function updExtras() {
     if (!extrasSec) return;
-    exName.textContent = tTitle.textContent; exTimes.textContent = "Effort " + blockRemSpan.textContent + "  ·  Session " + sessRemSpan.textContent;
+    exName.textContent = tTitle.textContent; exTimes.textContent = (getWorkout().open ? "Elapsed " : "Effort " + blockRemSpan.textContent + "  ·  Session ") + sessRemSpan.textContent;
     var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, nx = w.steps.at(inf.index + 1);
     xNow.textContent = stepChip.textContent + "  ·  " + fmtTime(inf.rem) + " left  ·  target " + tgtTxt(st) + (st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : "");
     xNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
+    if (st.free || st.zk) { xNow.textContent = stepChip.textContent + "  ·  no time limit" + (st.zk === "hr" && st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : ""); xNext.textContent = ""; }
     var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none"; exFat.style.display = out ? "none" : ""; if (out) { var gv = gpsVals(); xSp.v.textContent = gv.sp; xSp.s.textContent = gpsStatus(); xGr.v.textContent = gv.gr + " %"; xEl.v.textContent = gv.gain + " m"; xDi.v.textContent = gv.dist + " km"; }
     xIA.v.textContent = tI.val.textContent; xIA.s.textContent = tI.sub.textContent; xDR.v.textContent = tD.val.textContent; xDR.s.textContent = tD.sub.textContent; xRec.v.textContent = recSpan.textContent;
     for (; live.kjIdx < live.rec.length; live.kjIdx++) { var q = live.rec.at(live.kjIdx).at(0); if (q) live.kj += q / 1000; }
@@ -2347,7 +2466,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   function mkExtras() {
     var sec = el("section", "space-y-3 p-4 first-flush");
     exName = el("div", "text-lg font-bold", ""); exTimes = el("div", "text-xs", ""); sec.append(exName, exTimes);
-    var g3 = grid(3); xP = mkXStat("Power (3 s)", g3); xH = mkXStat("Heart rate", g3); xC = mkXStat("Cadence", g3); sec.append(g3);
+    var g3 = grid(3); xP = mkXStat("Power (3 s)", g3); xH = mkXStat("Heart rate", g3); xC = mkXStat("Cadence", g3); xP.zw = mkZw("power", xP.box); xH.zw = mkZw("hr", xH.box); sec.append(g3);
     var nb = el("div", ""); nb.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
     xNow = el("div", "font-bold text-sm", ""); xNext = el("div", "text-sm", ""); xNext.style.marginTop = "2px"; nb.append(xNow, xNext); sec.append(nb);
     xInBox = grid(3); xIA = mkInfo("Interval avg", xInBox); xDR = mkInfo("Pw:HR drift", xInBox); xRec = mkInfo("Ride time", xInBox);
@@ -2465,6 +2584,8 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     stepNameSpan.textContent = st.name;
     var em = /^(.*?) (\d+)$/.exec(st.name), nTot = em ? w.steps.filter(function(x) { var m = /^(.*?) (\d+)$/.exec(x.name); return m && m[1] === em[1]; }).length : 0;
     stepChip.textContent = (em && nTot > 1) ? em[1] + " " + em[2] + " of " + nTot : st.name;
+    tChartWrap.style.display = w.open ? "none" : ""; tMid.children[0].firstChild.textContent = w.open ? "Mode" : "Effort"; tMid.children[1].firstChild.textContent = w.open ? "Elapsed" : "Session";
+    if (w.open) { blockRemSpan.textContent = st.free ? "Free" : "Zone"; sessRemSpan.textContent = fmtTime(state.elapsedSec); blockRemSpan.style.color = sessRemSpan.style.color = "inherit"; stepChip.textContent = st.free ? "Free ride" : "Zone " + state.zn + (st.zk === "hr" ? " HR" : " W"); return; }
 
     Array.from(barCanvas.querySelectorAll(".bar-item")).forEach(function(n) { n.remove(); });
     var maxPct = 120;
