@@ -1529,7 +1529,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step24 map and route · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step25 map fixes · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1773,7 +1773,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       var d = hav(prev.lat, prev.lon, c.latitude, c.longitude), dt = (t - prev.t) / 1000;
       if (dt <= 0) return;
       v = (c.speed !== null && c.speed !== undefined && c.speed >= 0) ? c.speed : d / dt;
-      if (d / dt > 30) return;
+      if (d / dt > 30) { gps.rej = (gps.rej || 0) + 1; if (gps.rej < 4) return; gps.rej = 0; d = 0; v = 0; } else gps.rej = 0;
       if (v < 0.5) v = 0; else gps.dist += d;
       gps.spd = gps.spd === null ? v : gps.spd * 0.6 + v * 0.4;
     }
@@ -1796,6 +1796,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     else gps.msg = "GPS position unavailable right now";
   }
   function gpsOn() {
+    if (demoT) demoStop();
     if (gps.id !== null) return;
     if (!navigator.geolocation) { gps.msg = "GPS is not available in this browser."; return; }
     gps.blocked = false; gps.msg = "";
@@ -1810,9 +1811,10 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     return { sp: f && gps.spd !== null ? (gps.spd * 3.6).toFixed(1) : "--", dist: (f || gps.dist > 0) ? (gps.dist / 1000).toFixed(2) : "--", gr: f && gps.grade !== null ? gps.grade.toFixed(1) : "--", gain: (f || gps.gain > 0) ? String(Math.round(gps.gain)) : "--" };
   }
   function gpsStatus() {
+    if (demoT) return "Demo ride: a pretend rider, not real GPS";
     if (gps.msg) return gps.msg;
-    if (gps.id === null) return "GPS starts when you press Start. Needs location permission.";
-    return gps.last && Date.now() - gps.last.rx < 8000 ? "GPS ok (about " + gps.acc + " m accuracy)" : "Waiting for GPS...";
+    if (gps.id === null) return "Press Start (top right) to turn GPS on. It needs location permission.";
+    return gps.last && Date.now() - gps.last.rx < 8000 ? "GPS ok (about " + gps.acc + " m accuracy)" : "Searching for GPS. Go outside with a clear sky.";
   }
   /* ===== STEP 22: fatigue adjuster + single Export window ===== */
   var fatSync = new Array();
@@ -1967,7 +1969,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   var routeSec = el("section", "space-y-2 p-4"), rtTxt = el("div", "text-xs", ""), rtMsg = el("div", "text-xs", ""), rtFile = el("input", "hidden");
   rtFile.type = "file"; var rtImp = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Import GPX route"), rtDel = el("button", "w-full px-4 py-2 rounded-xl text-xs font-bold", "Remove route");
   routeSec.append(el("h2", "text-base font-bold", "Route (GPX)"), rtTxt, rtImp, rtFile, rtDel, rtMsg);
-  function rtShow() { rtTxt.textContent = route ? route.name + " · " + (route.len / 1000).toFixed(1) + " km · " + route.turns.length + " turns found" : "No route loaded. The Main screen map shows your ride trace. Import a GPX to see the route and the next turn."; rtDel.style.display = route ? "" : "none"; }
+  function rtShow() { rtTxt.textContent = route ? route.name + " · " + (route.len / 1000).toFixed(1) + " km · " + route.turns.length + " turns found" : "No route loaded. The Main screen map shows your ride trace. Import a GPX to see the route and the next turn."; rtDel.style.display = route ? "" : "none"; if (rtDemo) rtDemo.style.display = route ? "" : "none"; var sm = route && /([\d.]+)\s*km/i.exec(route.name); if (sm && route.len / 1000 < parseFloat(sm[1]) * 0.85) rtTxt.textContent += ". Note: the file points add up to " + (route.len / 1000).toFixed(1) + " km but the name says " + sm[1] + " km, so distances to go may read short."; }
   rtShow();
   rtImp.addEventListener("click", function() { rtFile.click(); });
   rtDel.addEventListener("click", function() { route = null; try { localStorage.removeItem("cyc_route_v1"); } catch (e) {} rtMsg.textContent = ""; rtShow(); });
@@ -2002,7 +2004,16 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   nxT1.style.fontSize = "calc(20px * var(--fs))"; nxT2.style.color = "var(--muted)"; nxBox.append(nxT1, nxT2); nxBar.append(nxArr, nxBox);
   var mCan = document.createElement("canvas"); mCan.style.cssText = "display:block;width:100%;height:210px;";
   mMap.append(nxBar, mCan);
-  mCan.addEventListener("click", function() { mapZ = (mapZ + 1) % 4; mapDraw(); });
+  var rtDemo, mapAuto = true, mapOffM = 0, mapProg = -1, nextDist = 1e9, nextT = null, demoT = null, demoD = 0;
+  MAPZ = new Array(120, 250, 500, 1200, 0);
+  var mWrap = el("div", ""); mWrap.style.cssText = "position:relative;"; mWrap.append(mCan); mMap.append(mWrap);
+  var mBtns = new Array();
+  function mapBtn(t, top, f) { var b = el("button", "ctl-sec", t); b.style.cssText = "position:absolute;right:8px;top:" + top + "px;width:50px;height:38px;padding:0;border-radius:10px;font-size:15px;"; b.addEventListener("click", function() { f(); mapDraw(); syncMapBtns(); }); mWrap.append(b); mBtns.push(b); return b; }
+  function syncMapBtns() { mBtns[3].classList.toggle("pal-on", mapAuto); }
+  mapBtn("+", 6, function() { if (mapAuto) { mapAuto = false; mapZ = 1; } else mapZ = Math.max(0, mapZ - 1); });
+  mapBtn("\u2212", 48, function() { if (mapAuto) { mapAuto = false; mapZ = 3; } else mapZ = Math.min(4, mapZ + 1); });
+  mapBtn("Fit", 90, function() { mapAuto = false; mapZ = 4; });
+  mapBtn("Auto", 132, function() { mapAuto = true; }); syncMapBtns();
   function mapDraw() {
     var W = mCan.clientWidth || 340, H = 210, dpr = 2; if (mCan.width !== W * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; }
     var x = mCan.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
@@ -2010,37 +2021,55 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var c0 = cur ? new Array(cur.lat, cur.lon) : (tp || (route ? route.pts[0] : null));
     x.font = "13px -apple-system, sans-serif"; x.fillStyle = cv("--muted");
     if (!c0) { x.textAlign = "center"; x.fillText("Map starts when GPS has a fix", W / 2, H / 2); return; }
-    var kx = 111320 * Math.cos(c0[0] * Math.PI / 180), ky = 110540, clat = c0[0], clon = c0[1], sc = W / 2 / MAPZ[mapZ];
-    if (mapZ === 3) {
+    var fit = false, hw = 400;
+    if (mapAuto) { if (route && (!cur || mapOffM > 150)) fit = true; else hw = (nextT && nextDist < 250) ? 150 : 400; }
+    else { if (MAPZ[mapZ] === 0) fit = true; else hw = MAPZ[mapZ]; }
+    var kx = 111320 * Math.cos(c0[0] * Math.PI / 180), ky = 110540, clat = c0[0], clon = c0[1], sc = W / 2 / hw;
+    if (fit) {
       var set = route ? route.pts.concat(trk) : trk.slice(); if (cur) set.push(c0);
       var a = 1e9, b = -1e9, c = 1e9, d = -1e9; set.forEach(function(p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
-      clat = (a + b) / 2; clon = (c + d) / 2; sc = Math.min((W - 30) / Math.max(50, (d - c) * kx), (H - 30) / Math.max(50, (b - a) * ky));
+      clat = (a + b) / 2; clon = (c + d) / 2; sc = Math.min((W - 80) / Math.max(50, (d - c) * kx), (H - 30) / Math.max(50, (b - a) * ky));
     }
     function P(p) { return new Array(W / 2 + (p[1] - clon) * kx * sc, H / 2 - (p[0] - clat) * ky * sc); }
     function line(a2, col, w) { if (a2.length < 2) return; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath(); a2.forEach(function(p, i) { var q = P(p); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); }
-    if (route) line(route.pts, "#F97401", 5);
+    if (route) { if (mapProg > 0) { line(route.pts.slice(0, mapProg + 1), "#B9B3A7", 5); line(route.pts.slice(mapProg), "#F97401", 5); } else line(route.pts, "#F97401", 5); }
     line(trk, cv("--ink"), 3);
     if (route && nextT) { var q = P(new Array(nextT.la, nextT.lo)); x.strokeStyle = "#B3402A"; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 9, 0, 6.3); x.stroke(); }
     if (cur) { var m = P(c0); x.fillStyle = "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.arc(m[0], m[1], 8, 0, 6.3); x.fill(); x.stroke(); }
-    x.fillStyle = cv("--muted"); x.textAlign = "left"; x.fillText("N up · " + (mapZ === 3 ? "whole ride" : fmtD(MAPZ[mapZ] * 2) + " across") + " · tap to zoom", 8, H - 8);
+    x.fillStyle = cv("--muted"); x.textAlign = "left"; x.fillText("N up \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : ""), 8, H - 8);
   }
-  var nextT = null;
   function mapUpd() {
-    nextT = null; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
+    nextT = null; nextDist = 1e9; mapOffM = 0; mapProg = -1; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
     if (route && cur) {
-      var nr = routeNear(cur.lat, cur.lon), prog = route.cum[nr.i]; nxBar.style.display = "flex";
+      var nr = routeNear(cur.lat, cur.lon), prog = route.cum[nr.i]; nxBar.style.display = "flex"; mapOffM = nr.off;
       if (nr.off > 50) { nxArr.style.display = "none"; nxT1.textContent = "Off route (" + fmtD(nr.off) + ")"; nxT2.textContent = "Head back to the orange line"; }
       else {
-        nxArr.style.display = "";
+        nxArr.style.display = ""; mapProg = nr.i;
         for (var i = 0; i < route.turns.length; i++) if (route.turns[i].d > prog + 3) { nextT = route.turns[i]; break; }
-        if (nextT) { nxArr.style.transform = "rotate(" + nextT.a + "deg)"; nxT1.textContent = turnWord(nextT.a) + " in " + fmtD(nextT.d - prog); }
+        if (nextT) { nextDist = nextT.d - prog; nxArr.style.transform = "rotate(" + nextT.a + "deg)"; nxT1.textContent = turnWord(nextT.a) + " in " + fmtD(nextDist); }
         else { nxArr.style.transform = "rotate(0deg)"; nxT1.textContent = "No more turns"; }
         nxT2.textContent = fmtD(route.len - prog) + " to go";
       }
-    } else if (route) { nxBar.style.display = "flex"; nxArr.style.display = "none"; nxT1.textContent = "Route loaded"; nxT2.textContent = "Waiting for GPS"; }
+    } else if (route) { nxBar.style.display = "flex"; nxArr.style.display = "none"; nxT1.textContent = "Route loaded"; nxT2.textContent = gps.id === null ? "Press Start to turn GPS on" : "Searching for GPS..."; }
     else nxBar.style.display = "none";
     mapDraw();
   }
+  function demoStop() { if (demoT) { clearInterval(demoT); demoT = null; gpsReset(); rtDemo.textContent = "Demo ride (pretend rider)"; mapUpd(); } }
+  rtDemo = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Demo ride (pretend rider)"); routeSec.append(rtDemo);
+  rtDemo.addEventListener("click", function() {
+    if (demoT) { demoStop(); return; }
+    if (!route) { rtMsg.textContent = "Import a route first."; return; }
+    if (state.isRunning) { rtMsg.textContent = "Pause the ride first."; return; }
+    gpsOff(); gpsReset(); demoD = 0; rtDemo.textContent = "Stop demo"; mapAuto = true; syncMapBtns(); rtMsg.textContent = "Demo running on the Ride tab, Main screen. It moves fast, about 70 km/h.";
+    btnOut.click(); showTab("ride");
+    demoT = setInterval(function() {
+      demoD += 20; if (demoD >= route.len) { demoStop(); return; }
+      var R = route, i = 1; while (i < R.pts.length - 1 && R.cum[i] < demoD) i++;
+      var f = (demoD - R.cum[i - 1]) / Math.max(1, R.cum[i] - R.cum[i - 1]), p = R.pts[i - 1], q = R.pts[i];
+      onGps({ timestamp: Date.now(), coords: { latitude: p[0] + (q[0] - p[0]) * f, longitude: p[1] + (q[1] - p[1]) * f, accuracy: 5, altitude: null, speed: null } });
+    }, 1000);
+  });
+  rtShow();
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
