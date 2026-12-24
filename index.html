@@ -152,7 +152,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 </style>
 <script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=1;h.dataset.pal="etape";h.dataset.bg="plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"?"equal":"scale";h.dataset.voice=t.voice==="off"?"off":"on";h.dataset.silent=t.silent==="off"?"off":"on";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="etape";document.documentElement.dataset.mode="day"}</script>
 <style id="skin">
-html[data-pal="etape"][data-mode="day"]{--ink:#2B2B2B;--muted:#6B665C;--page:#F4F1EB;--paper-g:#F4F1EB;--card:#FFFFFF;--cardsolid:#FFFFFF;--line:#E4DFD4;--field:#FBF9F5;--dark:#FFFFFF;--dk-line:#E4DFD4;--on-dark:#2B2B2B;--dk-muted:#6B665C;--btn:#2B2B2B;--btn-ink:#FFFFFF;--tile:rgba(43,43,43,.05);--cgrid:#E4DFD4;--cmuted:#6B665C;--c-w:#C35D04;--c-hr:#B3402A;--c-rpe:#6B665C;--c-out:#2E7D32;--c-ind:#1F6FA8;--edge:0 1px 2px rgba(60,40,10,.08),0 6px 16px rgba(60,40,10,.07);--a1:#C35D04;--a2:#C35D04;--a3:#C35D04;--hl:#FCBA80;--in:#2E7D32;--hi:#B45309;--lo:#1F6FA8;--glc:195,93,4;--pw:#8A4A12;--hrc:#B3402A;--cd:#2E7D32;--dr:#B45309;--ln:#F97401;--b-rest:#D6D1C7;--b-book:#FCBA80;--b-z2:#8DC188;--b-tempo:#80BEE0;--b-thr:#F97401;--b-vo2:#C35D04}
+  html[data-pal="etape"][data-mode="day"]{--ink:#2B2B2B;--muted:#6B665C;--page:#FFFFFF;--paper-g:#FFFFFF;--card:transparent;--cardsolid:#FFFFFF;--line:#E4DFD4;--field:#FBF9F5;--dark:transparent;--dk-line:#E4DFD4;--on-dark:#2B2B2B;--dk-muted:#6B665C;--btn:#2B2B2B;--btn-ink:#FFFFFF;--tile:transparent;--cgrid:#E4DFD4;--cmuted:#6B665C;--c-w:#C35D04;--c-hr:#B3402A;--c-rpe:#6B665C;--c-out:#2E7D32;--c-ind:#1F6FA8;--edge:none;--a1:#C35D04;--a2:#C35D04;--a3:#C35D04;--hl:#FCBA80;--in:#2E7D32;--hi:#B45309;--lo:#1F6FA8;--glc:195,93,4;--pw:#8A4A12;--hrc:#B3402A;--cd:#2E7D32;--dr:#B45309;--ln:#F97401;--b-rest:#D6D1C7;--b-book:#FCBA80;--b-z2:#8DC188;--b-tempo:#80BEE0;--b-thr:#F97401;--b-vo2:#C35D04} 
 html[data-pal="etape"][data-mode="night"]{--ink:#F4F1EB;--muted:#A8A296;--page:#1B1A18;--paper-g:#1B1A18;--card:#26241F;--cardsolid:#26241F;--line:#3E3A33;--field:#201E1A;--dark:#26241F;--dk-line:#3E3A33;--on-dark:#F4F1EB;--dk-muted:#A8A296;--btn:#3A362E;--btn-ink:#F4F1EB;--tile:rgba(255,255,255,.06);--cgrid:#3A362E;--cmuted:#A8A296;--c-w:#FCBA80;--c-hr:#DBA087;--c-rpe:#A8A296;--c-out:#8DC188;--c-ind:#80BEE0;--edge:0 1px 2px rgba(0,0,0,.4),0 6px 16px rgba(0,0,0,.3);--a1:#C35D04;--a2:#C35D04;--a3:#C35D04;--hl:#FCBA80;--in:#8DC188;--hi:#FCBA80;--lo:#80BEE0;--glc:252,186,128;--pw:#FCBA80;--hrc:#DBA087;--cd:#8DC188;--dr:#FCBA80;--ln:#F97401;--b-rest:#5C5850;--b-book:#FCBA80;--b-z2:#8DC188;--b-tempo:#80BEE0;--b-thr:#F97401;--b-vo2:#C35D04}
 body{background-color:var(--page) !important;background-image:none !important}
 section{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-radius:18px}
@@ -182,7 +182,7 @@ button{font-weight:600;border-radius:12px}
 h1,h2{letter-spacing:-.01em}
 #topbar,#bottomnav{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 60%),rgba(249,116,1,.93) !important}
 html[data-mode="night"] #topbar,html[data-mode="night"] #bottomnav{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 60%),rgba(214,100,6,.93) !important}
-section{border:1px solid rgba(120,100,60,.12) !important;border-radius:20px !important;box-shadow:0 1px 2px rgba(60,40,10,.05),0 8px 24px rgba(60,40,10,.06) !important}
+section{border:none !important;border-radius:0 !important;box-shadow:none !important;background:transparent !important} html[data-pal="etape"][data-mode="night"]{--card:transparent !important;--dark:transparent !important;--tile:transparent !important;--edge:none !important} .live-tile,.bg-slate-950\/90{background:transparent !important;border:none !important;box-shadow:none !important} html:not([data-wlines="off"]) #app > div > section + section,html:not([data-wlines="off"]) .win-sep{position:relative} html:not([data-wlines="off"]) #app > div > section + section::after,html:not([data-wlines="off"]) .win-sep::after{content:"";display:block !important;position:absolute;top:0;left:5mm;right:5mm;height:1px;background:var(--line);pointer-events:none}
 html[data-mode="night"] section{border-color:rgba(255,255,255,.08) !important;box-shadow:0 8px 24px rgba(0,0,0,.35) !important}
 .border-b,.border-t{border-color:var(--line) !important}
 .border-slate-800,.border-slate-200{border-color:var(--line) !important}
@@ -1531,7 +1531,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     b.addEventListener("click", function() { fuelMin = o.at(0); try { localStorage.setItem("cyc_fuel_v1", String(fuelMin)); } catch (e) {} syncFuel(); });
     fuelB.push({ b: b, v: o.at(0) }); gFuel.append(b);
   });
-  syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
+  var wlinesOn = true; try { if (localStorage.getItem("cyc_wlines_v1") === "off") wlinesOn = false; } catch (e) {} document.documentElement.dataset.wlines = wlinesOn ? "on" : "off"; var swLines = el("button", "sw"); swLines.setAttribute("role", "switch"); swLines.setAttribute("aria-label", "Window lines"); swLines.setAttribute("aria-checked", wlinesOn ? "true" : "false"); swLines.addEventListener("click", function() { wlinesOn = !wlinesOn; document.documentElement.dataset.wlines = wlinesOn ? "on" : "off"; swLines.setAttribute("aria-checked", wlinesOn ? "true" : "false"); keep("cyc_wlines_v1", wlinesOn ? "on" : "off"); }); syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Window lines", swLines); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
     return "Build: step29 bells and layout · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
@@ -2221,14 +2221,14 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
   chSl.type = "range"; chSl.min = "0"; chSl.max = "100"; chSl.step = "1"; chSl.value = "0"; chSl.style.cssText = "width:100%;margin:6px 0 0;";
   chSl.addEventListener("input", function() { chZoom = parseInt(chSl.value, 10) / 100; chKey = ""; updClimb(npUpd()); });
   chLab.style.cssText = "display:flex;justify-content:space-between;color:var(--muted);font-size:calc(12px * var(--fs));"; chLab.append(el("span", "", "Whole ride"), el("span", "", "Current climb")); chSlRow.append(chSl, chLab);
-  chTop.append(el("div", "text-sm font-bold", "Climb profile")); chBox.append(chTop, chHost, chSlRow, chRead, chInfo);
+  var chTitle = el("div", "", "Climb profile"); chTitle.style.cssText = "font-size:calc(11px * var(--fs));font-weight:400;color:var(--muted);"; chTop.append(chTitle, chInfo); chBox.append(chTop, chHost, chSlRow, chRead);
   function chTarget(R) {
     var p = rw.prog, c = null;
     if (p !== null) c = R.climbs.find(function(k) { return p >= k.d0 && p <= k.d1; }) || R.climbs.find(function(k) { return k.d0 > p; }); else if (R.climbs.length) c = R.climbs[0];
     if (c) return new Array(Math.max(0, c.d0 - 150), Math.min(R.len, c.d1 + 150));
     var m = p === null ? 0 : p; return new Array(Math.max(0, m - 300), Math.min(R.len, m + 2700));
   }
-  climbSec.append(cR1, chBox, zP.box, zH.box, cR2);
+  cR1.style.display = "none"; zP.box.style.padding = "3px 6px"; zH.box.style.padding = "3px 6px"; zH.box.classList.add("win-sep"); chBox.classList.add("win-sep"); chBox.style.cssText = "flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 6px 2px;border:none;"; chHost.style.cssText = "touch-action:none;flex:1;min-height:70px;"; cR2.classList.add("win-sep"); cR2.style.cssText = "display:grid;grid-template-columns:1fr 1fr 0.78fr;gap:6px;padding-top:4px;flex-shrink:0;"; cC.box.style.padding = "3px 6px"; cN.box.style.padding = "3px 6px"; cC.v.style.fontSize = "calc(24px * var(--fs))"; cN.v.style.fontSize = "calc(24px * var(--fs))"; cLap.style.cssText = "padding:3px 4px;text-align:center;border-radius:10px;min-width:0;display:flex;flex-direction:column;justify-content:center;"; cLapT.style.fontSize = "calc(18px * var(--fs))"; cLapS2.style.display = "none"; cLapH.style.display = "none"; cR2.append(cC.box, cN.box, cLap); climbSec.style.cssText = "display:none;flex-direction:column;justify-content:space-between;gap:4px;overflow:hidden;padding:8px;"; climbSec.append(zP.box, zH.box, chBox, cR2);
   function f1(n) { return Math.round(n * 10) / 10; }
   function cxx(d) { return PL + (d - chX0) / (chX1 - chX0) * PWd; }
   function cyy(e) { return PT + PH - (e - emin) / (emax - emin) * PH; }
@@ -2242,7 +2242,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     for (i = i0; i <= i1; i++) { lo = Math.min(lo, R.el[i]); hi = Math.max(hi, R.el[i]); }
     var span = Math.max(20, hi - lo); emin = lo - span * 0.1; emax = hi + span * 0.1;
     function X(i) { return Math.max(PL, Math.min(PL + PWd, cxx(R.cum[i]))); }
-    var s2 = '<svg viewBox="0 0 ' + VW + ' ' + VH + '" width="100%" style="display:block" role="img" aria-label="Climb profile">';
+    var s2 = '<svg viewBox="0 0 ' + VW + ' ' + VH + '" preserveAspectRatio="none" width="100%" height="100%" style="display:block;width:100%;height:100%" role="img" aria-label="Climb profile">';
     var area = "M" + f1(X(i0)) + " " + (PT + PH); for (i = i0; i <= i1; i++) area += " L" + f1(X(i)) + " " + f1(cyy(R.el[i])); area += " L" + f1(X(i1)) + " " + (PT + PH) + " Z";
     s2 += '<path d="' + area + '" fill="var(--tile)"/>';
     R.climbs.forEach(function(c, k) {
@@ -2250,7 +2250,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       s2 += '<rect class="climb" data-i="' + k + '" x="' + f1(xa) + '" y="' + PT + '" width="' + f1(Math.max(2, xb - xa)) + '" height="' + PH + '" fill="rgba(249,116,1,.12)" stroke="rgba(249,116,1,.55)" stroke-dasharray="3 3"/><text x="' + f1(xa + 3) + '" y="' + (PT + 11) + '" font-size="10" fill="var(--muted)">' + (k + 1) + '</text>';
     });
     var cls = null, pts = new Array();
-    function flush() { if (pts.length > 1) s2 += '<polyline fill="none" stroke="' + cls + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(" ") + '"/>'; }
+    function flush() { if (pts.length > 1) s2 += '<polyline fill="none" stroke="' + cls + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(" ") + '"/>'; }
     for (i = i0; i <= i1; i++) { var col = gcol(R.gr[i]), pt = f1(X(i)) + "," + f1(cyy(R.el[i])); if (col !== cls) { var pv = pts.length ? pts[pts.length - 1] : null; flush(); cls = col; pts = pv ? new Array(pv) : new Array(); } pts.push(pt); } flush();
     s2 += '<text x="2" y="' + (PT + 9) + '" font-size="10" fill="var(--muted)">' + Math.round(hi) + ' m</text><text x="2" y="' + (PT + PH) + '" font-size="10" fill="var(--muted)">' + Math.round(lo) + ' m</text>';
     s2 += '<text x="' + PL + '" y="' + (VH - 4) + '" font-size="10" fill="var(--muted)">' + (chX0 / 1000).toFixed(1) + ' km</text><text x="' + (PL + PWd / 2) + '" y="' + (VH - 4) + '" font-size="10" text-anchor="middle" fill="var(--muted)">' + ((chX0 + chX1) / 2000).toFixed(1) + '</text><text x="' + (PL + PWd) + '" y="' + (VH - 4) + '" font-size="10" text-anchor="end" fill="var(--muted)">' + (chX1 / 1000).toFixed(1) + ' km</text>';
@@ -2291,7 +2291,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
     var p = pow3(), pct = Math.round(p / state.ftp * 100), hp = Math.round(live.hr / state.lthr * 100), cs = stepAt(getWorkout(), state.elapsedSec).step, tgp = tgtP(cs), tgh = tgtH(cs);
     cP.v.textContent = live.hasP ? p + " W" : "--"; cP.s.textContent = live.hasP ? "3 s average" : "no power meter";
     cN.v.textContent = np !== null ? np + " W" : "--"; cN.s.textContent = np !== null ? "steadier after about 20 min" : "needs 30 s of riding";
-    zP.v.textContent = live.hasP ? "Z" + pz(pct) + " · " + pct + "% FTP" : "--"; zP.s.textContent = "FTP " + state.ftp + " W"; zP.zw.update({ v: p, on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null });
+    var topH = climbSec.getBoundingClientRect().top + window.scrollY, navH = (typeof bottomnav !== "undefined" && bottomnav.offsetHeight) ? bottomnav.offsetHeight : 64; climbSec.style.height = Math.max(360, window.innerHeight - navH - topH - 16) + "px"; zP.v.textContent = live.hasP ? p + " W" : "--"; zP.s.textContent = live.hasP ? "Z" + pz(pct) + " · " + pct + "% FTP" : "3 s power"; zP.zw.update({ v: p, on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null });
     zH.v.textContent = live.hasH ? live.hr + " bpm · Z" + hz(hp) : "--"; zH.s.textContent = live.hasH ? hp + "% of LTHR " + state.lthr : "no heart rate strap"; zH.zw.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null });
     cC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
     var n = live.laps.length, cur = lapStats(n - 1), ln = lapNp(n - 1);
@@ -2352,7 +2352,7 @@ html[data-locked="1"] .lv-btns,html[data-locked="1"] .rec-sec{display:none !impo
       if (st === "tile") {
         var bg = "var(--tile)", fg = "var(--ink)";
         if (has) { if (dir === null) { if (!tg) { bg = ZCOLS[zi - 1]; fg = zi >= 6 ? "#fff" : "#1a1a1a"; } } else if (dir === 0) { bg = "#8DC188"; fg = "#1f3d1c"; } else if (dir < 0) { bg = "#80BEE0"; fg = "#0c3a57"; } else { bg = "#FCBA80"; fg = "#5a3000"; } }
-        host.style.background = bg; host.style.color = fg;
+        host.style.setProperty("background", bg === "var(--tile)" ? "transparent" : bg, "important"); host.style.color = fg;
       } else { host.style.background = ""; host.style.color = ""; }
     };
     return w;
