@@ -2695,7 +2695,7 @@ body.no-lines .wsep { display: none; }
     var h = bottomnav.offsetHeight;
     if (h !== dkH) { dkH = h; document.documentElement.style.setProperty("--dockh", h + "px"); dotsBox.style.bottom = (h + 6) + "px"; bellPlace(); lkSize(); }
     if (tipEl) tipEl.style.bottom = (h + 14) + "px";
-    tbTime.textContent = hms((run || begun) ? live.sec : 0);
+    tbTime.textContent = hms((run || begun) ? Math.max(live.sec, state.elapsedSec) : 0); 
     var n = live.laps.length;
     if (n > 1) { var s = lapStats(n - 2); tbLap.textContent = "Prev Lap " + (n - 1) + " · " + fmtTime(s.sec) + " · " + (s.w === null ? "--" : s.w) + "W"; } else tbLap.textContent = "Lap 1 · 00:00";
     tbGps.style.visibility = state.env === "Outdoor" ? "visible" : "hidden";
