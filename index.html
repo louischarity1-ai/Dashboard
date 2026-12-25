@@ -2146,7 +2146,32 @@ body.no-lines .wsep { display: none; }
   }
   var bellBtn = el("button", "", ""); bellBtn.innerHTML = SVG('<path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/>').replace('width="18" height="18"', 'width="30" height="30"');
   bellBtn.style.cssText = "position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:58px;height:58px;padding:0;border-radius:50%;background:#F97401;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;z-index:75;touch-action:manipulation;";
-  bellBtn.setAttribute("aria-label", "Ring bell"); bellBtn.addEventListener("click", function() { ringBell(true); }); document.body.append(bellBtn);
+  bellBtn.setAttribute("aria-label", "Ring bell"); document.body.append(bellBtn);
+  bellBtn.style.touchAction = "none";
+  var bellDrag = null, bellFx = null, bellFy = null;
+  try { var bpz = JSON.parse(localStorage.getItem("cyc_bellpos_v1")); if (bpz && typeof bpz.x === "number" && typeof bpz.y === "number") { bellFx = bpz.x; bellFy = bpz.y; } } catch (e) {}
+  function bellBox() { var tb = document.getElementById("topbar"), bn = document.getElementById("bottomnav"); return { l: 6, r: window.innerWidth - 58 - 6, t: (tb ? tb.getBoundingClientRect().bottom : 90) + 4, b: window.innerHeight - (bn ? bn.offsetHeight : 60) - 58 - 4 }; }
+  function bellPlace() {
+    var bx = bellBox();
+    if (bellFx === null) { bellBtn.style.left = ""; bellBtn.style.top = ""; bellBtn.style.right = "14px"; bellBtn.style.bottom = "calc(env(safe-area-inset-bottom,0px) + 88px)"; return; }
+    bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto";
+    bellBtn.style.left = Math.round(bx.l + bellFx * Math.max(0, bx.r - bx.l)) + "px"; bellBtn.style.top = Math.round(bx.t + bellFy * Math.max(0, bx.b - bx.t)) + "px";
+  }
+  bellBtn.addEventListener("pointerdown", function(e) { var r = bellBtn.getBoundingClientRect(); bellDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false }; try { bellBtn.setPointerCapture(e.pointerId); } catch (x) {} });
+  bellBtn.addEventListener("pointermove", function(e) {
+    if (!bellDrag || e.pointerId !== bellDrag.id) return;
+    if (!bellDrag.moved && Math.abs(e.clientX - bellDrag.sx) + Math.abs(e.clientY - bellDrag.sy) < 12) return;
+    bellDrag.moved = true; var bx = bellBox(), x = Math.max(bx.l, Math.min(bx.r, e.clientX - bellDrag.ox)), y = Math.max(bx.t, Math.min(bx.b, e.clientY - bellDrag.oy));
+    bellFx = bx.r > bx.l ? (x - bx.l) / (bx.r - bx.l) : 0; bellFy = bx.b > bx.t ? (y - bx.t) / (bx.b - bx.t) : 0; bellPlace();
+  });
+  function bellEnd(e, ok) { if (!bellDrag || e.pointerId !== bellDrag.id) return; var d = bellDrag; bellDrag = null; if (d.moved) { try { localStorage.setItem("cyc_bellpos_v1", JSON.stringify({ x: bellFx, y: bellFy })); } catch (x) {} } else if (ok) ringBell(true); }
+  bellBtn.addEventListener("pointerup", function(e) { bellEnd(e, true); });
+  bellBtn.addEventListener("pointercancel", function(e) { bellEnd(e, false); });
+  bellBtn.addEventListener("click", function(e) { if (e.detail === 0) ringBell(true); });
+  window.addEventListener("resize", bellPlace); setTimeout(bellPlace, 0);
+  var bellReset = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", "Reset");
+  bellReset.addEventListener("click", function() { bellFx = null; bellFy = null; try { localStorage.removeItem("cyc_bellpos_v1"); } catch (e) {} bellPlace(); });
+  trow("Bell position", bellReset);
   function updBell() { bellBtn.style.display = (tabs.ride.style.display !== "none" && state.env === "Outdoor") ? "flex" : "none"; }
   function mkSeg(opts, get, set) {
     var box = el("div", "flex flex-wrap gap-1"), bs = new Array();
