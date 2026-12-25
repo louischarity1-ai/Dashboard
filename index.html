@@ -2263,7 +2263,7 @@ body.no-lines .wsep { display: none; }
   var cLapN = el("div", "text-xs", "Lap 1"), cLapT = el("div", "font-extrabold", "00:00"), cLapS = el("div", "text-xs", ""), cLapS2 = el("div", "text-xs", ""), cLapH = el("div", "text-xs", "tap for a new lap");
   cLapT.style.fontSize = "calc(22px * var(--fs))"; cLapN.style.fontSize = cLapS.style.fontSize = "calc(11px * var(--fs))";
   var cLap = el("button", "ctl-sec", ""); cLap.append(cLapN, cLapT, cLapS); cLap.style.cssText = "padding:4px 6px;text-align:center;border-radius:14px;min-width:0;"; cLap.addEventListener("click", doLap);
-  var cR2 = grid(3); cR2.append(cC.box, cN.box, cLap);
+  var cR2 = grid(3); cLap.style.display = "none"; cR2.style.gridTemplateColumns = "repeat(2,minmax(0,1fr))"; cR2.append(cC.box, cN.box);
   var chView = "whole", chX0 = 0, chX1 = 1, chKey = "", chBuilt = false, VW = 340, VH = 150, PL = 36, PR = 8, PT = 8, PB = 18, PWd = VW - PL - PR, PH = VH - PT - PB, emin = 0, emax = 1;
   var chHost = el("div", ""), chRead = el("div", "text-xs font-bold", "Touch or drag the chart. Tap a shaded climb for details."), chInfo = el("div", "text-xs", ""), chBox = el("div", "space-y-2"), chTop = el("div", "flex items-center justify-between gap-2"), chBtns = el("div", "flex gap-1"), chB = new Array();
   chHost.style.cssText = "touch-action:none;min-height:60px;"; chBox.style.cssText = "padding:4px 0;";
@@ -2630,7 +2630,7 @@ body.no-lines .wsep { display: none; }
     var p = el("span", "pill pill-off", o.at(1)); p.setAttribute("role", "button"); p.addEventListener("click", function() { dispDrawer.openIt(); });
     pillEls[o.at(0)] = p; pillsBox.append(p);
   });
-  topbar.append(pillsBox); updatePills(); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
+  topbar.append(pillsBox); topbar.style.flexDirection = "column"; topbar.style.gap = "4px"; pillsBox.style.position = "static"; pillsBox.style.transform = "none"; pillsBox.style.justifyContent = "center"; var tbRow1 = el("div", ""); tbRow1.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px;"; tbRow1.append(brand, tools); topbar.append(tbRow1, pillsBox); updatePills(); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
   app.append(tabs.plan, tabs.ride, tabs.data);
   dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
   new Array(0, 1, 2, 3).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
