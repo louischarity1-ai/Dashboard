@@ -592,14 +592,20 @@ body.no-lines .wsep { display: none; }
     try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {}
     if (document.documentElement.dataset.silent !== "off") {
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-      try {
-        if (!silentEl) { silentEl = document.createElement("audio"); silentEl.src = silentWavUrl(); silentEl.loop = true; silentEl.setAttribute("playsinline", ""); }
-        var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function() {});
-      } catch (e) {}
+      startLoop();
     }
     try { if ("speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (e) {}
   }
+  var bellHold = false, audioStale = false;
+  function startLoop() {
+    try {
+      if (!silentEl) { silentEl = document.createElement("audio"); silentEl.src = silentWavUrl(); silentEl.loop = true; silentEl.setAttribute("playsinline", ""); }
+      var pr = silentEl.play(); if (pr && pr.catch) pr.catch(function() {});
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function() { if (document.visibilityState === "hidden") audioStale = true; });
   function stopSilent() {
+    if (bellHold) return;
     try { if (silentEl) silentEl.pause(); } catch (e) {}
     try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch (e) {}
   }
@@ -1541,7 +1547,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step32 lock view · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step33 bell · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2138,10 +2144,14 @@ body.no-lines .wsep { display: none; }
     if (!force && !state.soundOn) return;
     try {
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      var fresh = !bellHold || !silentEl || silentEl.paused;
+      if (force) { bellHold = true; startLoop(); }
+      if (audioCtx && (audioCtx.state === "closed" || (force && (audioStale || audioCtx.state === "interrupted")))) { try { var cl = audioCtx.close(); if (cl && cl.catch) cl.catch(function() {}); } catch (e) {} audioCtx = null; }
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (force) audioStale = false;
+      if (audioCtx.state !== "running") { var rs = audioCtx.resume(); if (rs && rs.catch) rs.catch(function() {}); }
       bellSetup(audioCtx); bellGain.gain.value = bellVol;
-      var P = BELLP[bellType], t = audioCtx.currentTime + 0.03, hits = single ? new Array(new Array(0, 0.6, 1)) : (bellPat === "ping" ? new Array(new Array(0, 1, 1), new Array(0.22, 0.95, 1.26)) : P.pat);
+      var P = BELLP[bellType], t = audioCtx.currentTime + (force && fresh ? 0.15 : 0.03), hits = single ? new Array(new Array(0, 0.6, 1)) : (bellPat === "ping" ? new Array(new Array(0, 1, 1), new Array(0.22, 0.95, 1.26)) : P.pat);
       hits.forEach(function(h) { var jt = h[0] === 0 ? 0 : (Math.random() - 0.5) * 0.006; bellDome(audioCtx, P, t + Math.max(0, h[0] + jt), h[1], h[2] || 1); });
     } catch (e) {}
   }
@@ -2158,21 +2168,28 @@ body.no-lines .wsep { display: none; }
     bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto";
     bellBtn.style.left = Math.round(bx.l + bellFx * Math.max(0, bx.r - bx.l)) + "px"; bellBtn.style.top = Math.round(bx.t + bellFy * Math.max(0, bx.b - bx.t)) + "px";
   }
-  bellBtn.addEventListener("pointerdown", function(e) { var r = bellBtn.getBoundingClientRect(); bellDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false }; try { bellBtn.setPointerCapture(e.pointerId); } catch (x) {} });
+  bellBtn.style.userSelect = "none"; bellBtn.style.webkitUserSelect = "none"; bellBtn.style.webkitTouchCallout = "none";
+  bellBtn.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+  function bellIdle() { if (bellDrag) clearTimeout(bellDrag.timer); bellBtn.style.transform = ""; }
+  bellBtn.addEventListener("pointerdown", function(e) {
+    bellIdle(); var r = bellBtn.getBoundingClientRect(), d = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, armed: false, moved: false, sx: e.clientX, sy: e.clientY };
+    d.timer = setTimeout(function() { d.armed = true; bellBtn.style.transform = "scale(1.25)"; }, 500); bellDrag = d;
+    try { bellBtn.setPointerCapture(e.pointerId); } catch (x) {}
+  });
   bellBtn.addEventListener("pointermove", function(e) {
-    if (!bellDrag || e.pointerId !== bellDrag.id) return;
+    if (!bellDrag || e.pointerId !== bellDrag.id || !bellDrag.armed) return;
     if (!bellDrag.moved && Math.abs(e.clientX - bellDrag.sx) + Math.abs(e.clientY - bellDrag.sy) < 12) return;
     bellDrag.moved = true; var bx = bellBox(), x = Math.max(bx.l, Math.min(bx.r, e.clientX - bellDrag.ox)), y = Math.max(bx.t, Math.min(bx.b, e.clientY - bellDrag.oy));
     bellFx = bx.r > bx.l ? (x - bx.l) / (bx.r - bx.l) : 0; bellFy = bx.b > bx.t ? (y - bx.t) / (bx.b - bx.t) : 0; bellPlace();
   });
-  function bellEnd(e, ok) { if (!bellDrag || e.pointerId !== bellDrag.id) return; var d = bellDrag; bellDrag = null; if (d.moved) { try { localStorage.setItem("cyc_bellpos_v1", JSON.stringify({ x: bellFx, y: bellFy })); } catch (x) {} } else if (ok) ringBell(true); }
+  function bellEnd(e, ok) { if (!bellDrag || e.pointerId !== bellDrag.id) return; var d = bellDrag; bellIdle(); bellDrag = null; if (d.moved) { try { localStorage.setItem("cyc_bellpos_v1", JSON.stringify({ x: bellFx, y: bellFy })); } catch (x) {} } else if (ok) ringBell(true); }
   bellBtn.addEventListener("pointerup", function(e) { bellEnd(e, true); });
   bellBtn.addEventListener("pointercancel", function(e) { bellEnd(e, false); });
   bellBtn.addEventListener("click", function(e) { if (e.detail === 0) ringBell(true); });
   window.addEventListener("resize", bellPlace); setTimeout(bellPlace, 0);
   var bellReset = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", "Reset");
   bellReset.addEventListener("click", function() { bellFx = null; bellFy = null; try { localStorage.removeItem("cyc_bellpos_v1"); } catch (e) {} bellPlace(); });
-  trow("Bell position", bellReset);
+  trow("Bell position (hold to move)", bellReset);
   function updBell() { bellBtn.style.display = (tabs.ride.style.display !== "none" && state.env === "Outdoor") ? "flex" : "none"; }
   function mkSeg(opts, get, set) {
     var box = el("div", "flex flex-wrap gap-1"), bs = new Array();
