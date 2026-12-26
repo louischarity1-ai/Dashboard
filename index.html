@@ -227,7 +227,6 @@ html[data-pal][data-mode] { --tile: transparent; }
 body.no-lines .wsep { display: none; }
 </style>
 </head>
-<body>
   <div id="app"></div>
 <script>
 (function() {
@@ -3184,5 +3183,101 @@ body.no-lines .wsep { display: none; }
 })();
 </script>
 </body>
-</html>
+<script>
+(async by  function() {
+  try {
+    var res = await fetch(location.href);
+    var code = await res.text();
 
+    // Remove this temporary exporter script from the final downloaded file
+    code = code.replace(/<script>\s*\(async function\(\)\s*\{\s*try\s*\{\s*var res = await fetch[\s\S]*?<\/script>\s*/i, "");
+
+    // 1. Update outdoor screen list to 5 screens (adding "map" as Screen 2)
+    code = code.replace(
+      'function scrList() { return state.env === "Outdoor" ? ["main", "workout", "climb", "extras"] : ["live", "extras"]; }',
+      'function scrList() { return state.env === "Outdoor" ? ["main", "map", "workout", "climb", "extras"] : ["live", "extras"]; }'
+    );
+
+    // 2. Add 5th pagination dot
+    code = code.replace(
+      'new Array(0, 1, 2, 3).forEach(function(k)',
+      'new Array(0, 1, 2, 3, 4).forEach(function(k)'
+    );
+
+    // 3. Create Screen 2 (mapSec) with 2-column Power & HR footer
+    code = code.replace(
+      'var mainSec = el("section", "space-y-2 p-3 first-flush"); mainSec.style.display = "none";',
+      'var mapSec = el("section", "space-y-2 p-3 first-flush"); mapSec.style.display = "none";\n' +
+      '  var mapHost = el("div", ""), mapFoot = grid(2);\n' +
+      '  var mpP = mkTile("3-second power", 30), mpH = mkTile("Heart rate", 30);\n' +
+      '  new Array(mpP, mpH).forEach(function(t) { t.box.style.cssText = "border-radius:12px;padding:5px 10px;min-width:0;height:82px;overflow:hidden;"; t.box.firstChild.style.fontSize = "calc(11px * var(--fs))"; t.s.style.fontSize = "calc(11px * var(--fs))"; });\n' +
+      '  var zwMpP = mkZw("power", mpP.box, true), zwMpH = mkZw("hr", mpH.box, true);\n' +
+      '  mapFoot.append(mpP.box, mpH.box);\n' +
+      '  mapSec.append(mapHost, wsep(), mapFoot);\n' +
+      '  var mainSec = el("section", "space-y-2 p-3 first-flush"); mainSec.style.display = "none";'
+    );
+
+    // 4. Mount mapSec into tabs.ride
+    code = code.replace(
+      'tabs.ride.append(trackerSec, mainSec, workSec, climbSec, extrasSec2);',
+      'tabs.ride.append(trackerSec, mainSec, mapSec, workSec, climbSec, extrasSec2);'
+    );
+
+    // 5. Style nxBar as warm-tinted inline strip
+    code = code.replace(
+      'nxBar.style.cssText = "display:none;align-items:center;gap:10px;padding:4px 10px;";',
+      'nxBar.style.cssText = "display:none;align-items:center;gap:10px;padding:8px 12px;background:rgba(252,186,128,.16);border-bottom:1px solid var(--line);";'
+    );
+
+    // 6. Expand map height on Screen 2
+    code = code.replace(
+      'function mapH() { var top = mCan.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - bottomnav.offsetHeight - top - 34; return Math.round(Math.max(150, Math.min(260, avail))); }',
+      'function mapH() { var top = mCan.getBoundingClientRect().top + window.scrollY, foot = rideName === "map" ? 116 : 34, maxH = rideName === "map" ? 540 : 260, avail = window.innerHeight - bottomnav.offsetHeight - top - foot; return Math.round(Math.max(160, Math.min(maxH, avail))); }'
+    );
+
+    // 7. Set Breadcrumb as default and replace Street map toggle with 3-way Map style switch
+    code = code.replace(
+      'var mapTiles = true; try { mapTiles = localStorage.getItem("cyc_maptiles_v1") !== "off"; } catch (e) {}',
+      'var mapMode = "crumb"; try { var mm0 = localStorage.getItem("cyc_maptiles_v2"); if (mm0 === "street" || mm0 === "off" || mm0 === "crumb") mapMode = mm0; } catch (e) {}'
+    );
+    code = code.replace(
+      'trow("Street map", mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return mapTiles ? "on" : "off"; }, function(v) { mapTiles = v === "on"; keep("cyc_maptiles_v1", v); mapDraw(); }));',
+      'trow("Map style", mkSeg(new Array(new Array("crumb", "Breadcrumb"), new Array("street", "Street"), new Array("off", "Off")), function() { return mapMode; }, function(v) { mapMode = v; keep("cyc_maptiles_v2", v); mMap.style.display = v === "off" ? "none" : ""; mapDraw(); }));'
+    );
+
+    // 8. Render crisp distance grid in Breadcrumb mode
+    code = code.replace(
+      'var shown = (mapTiles && mCan.clientWidth > 0 && !document.hidden) ? tileDraw(x, W, H, clat, clon, kx, ky, sc, cxs, cys, hr) : 0;',
+      'var shown = (mapMode === "street" && mCan.clientWidth > 0 && !document.hidden) ? tileDraw(x, W, H, clat, clon, kx, ky, sc, cxs, cys, hr) : 0;\n' +
+      '    if (!shown) { var stepM = hw <= 150 ? 50 : (hw <= 300 ? 100 : (hw <= 600 ? 250 : 500)), gPx = stepM * sc; if (gPx >= 18) { x.strokeStyle = cv("--line"); x.lineWidth = 1; x.beginPath(); for (var gx = cxs % gPx; gx < W; gx += gPx) { x.moveTo(gx, 0); x.lineTo(gx, H); } for (var gy = cys % gPx; gy < H; gy += gPx) { x.moveTo(0, gy); x.lineTo(W, gy); } x.stroke(); } }'
+    );
+
+    // 9. Share mMap between Screen 1 and Screen 2
+    code = code.replace(
+      'mainSec.style.display = rideName === "main" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" ? "" : "none";',
+      'mainSec.style.display = rideName === "main" ? "" : "none"; mapSec.style.display = rideName === "map" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" ? "" : "none";\n' +
+      '    if (rideName === "map") mapHost.append(mMap); else mainSec.append(mMap);\n' +
+      '    mMap.style.display = mapMode === "off" ? "none" : "";'
+    );
+
+    // 10. Update Screen 2 metrics live
+    code = code.replace(
+      'if (rideName === "main") updMain(np); else if (rideName === "workout") updWork();',
+      'if (rideName === "main") updMain(np); else if (rideName === "map") { var p = pow3(), hp = Math.round(live.hr / state.lthr * 100); mpP.v.textContent = live.hasP ? p + " W" : "--"; mpP.s.textContent = live.hasP ? Math.round(p / state.ftp * 100) + "% FTP · Z" + pz(Math.round(p / state.ftp * 100)) : "no sensor"; mpH.v.textContent = live.hasH ? live.hr + " bpm" : "--"; mpH.s.textContent = live.hasH ? "Z" + hz(hp) + " · " + hp + "% of LTHR" : "no sensor"; var cs = stepAt(getWorkout(), state.elapsedSec).step, tgh = tgtH(cs), tgp = tgtP(cs); zwMpP.update({ v: p, on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null }); zwMpH.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null }); mapUpd(); } else if (rideName === "workout") updWork();'
+    );
+
+    // Trigger client-side .txt download of the cleanly updated source
+    var blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "etape-updated.txt";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  } catch (err) {
+    alert("Could not auto-fetch source: " + err.message);
+  }
+})();
+</script>
+<body>
+</html>
