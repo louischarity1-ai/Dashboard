@@ -1562,7 +1562,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step39 opens in Free ride · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step40 opens outdoors · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2857,6 +2857,8 @@ body.no-lines .wsep { display: none; }
     btnIn.className = "px-3 py-1.5 rounded-md text-slate-600";
     renderWorkouts();
   });
+  /* open outdoors, first ride screen */
+  setTimeout(function() { if (!state.isRunning && !state.elapsedSec) { btnOut.click(); rideScr = 0; showTab("ride"); } }, 0);
   catSelect.addEventListener("change", function(e) { state.custom = null; state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
   workSelect.addEventListener("change", function(e) { state.custom = null; state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
   btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); if (state.env === "Outdoor") gpsOn(); } else { stopSilent(); gpsOff(); } });
