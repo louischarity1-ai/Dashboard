@@ -1547,7 +1547,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step35 fixed bell · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step36 running lap · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1925,7 +1925,7 @@ body.no-lines .wsep { display: none; }
   wLapT.style.fontSize = "calc(28px * var(--fs))";
   var wLap = el("button", "ctl-sec", ""); wLap.append(wLapN, wLapT, wLapS, wLapH); wLap.style.cssText = "padding:8px 6px;text-align:center;border-radius:14px;min-width:0;";
   wLap.addEventListener("click", doLap);
-  var wCL = grid(2); wCL.append(wC.box, wLap);
+  var wCL = wC.box;
   var wNext = el("div", "text-sm", ""); wNext.style.cssText = "border:1px solid var(--line);border-radius:14px;padding:8px 10px;";
   workSec.append(wHead, wCnt, wsep(), chartHolder, wsep(), winBox, wsep(), wCL, wsep(), wNext);
   function updWork() {
@@ -2554,8 +2554,8 @@ body.no-lines .wsep { display: none; }
     var kc = el("div", ""); exKcal = el("div", "font-extrabold", "0"); exKcal.style.fontSize = "calc(30px * var(--fs))"; exKj = el("div", "text-xs", "");
     kc.style.cssText = "background:var(--tile);border-radius:16px;padding:10px 6px;text-align:center;min-width:0;";
     kc.append(el("div", "text-xs", "Energy (kcal, estimate)"), exKcal, exKj);
-    var g2 = grid(2); g2.append(lapB, kc); sec.append(g2);
-    exLapList = el("div", "space-y-1"); exFuel = el("div", "text-xs", ""); sec.append(exLapList, exFuel); extrasSec = sec; return sec;
+    sec.append(kc);
+    exLapList = el("div", "space-y-1"); exFuel = el("div", "text-xs", ""); sec.append(exFuel); extrasSec = sec; return sec;
   }
   function showScreen(i) {
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
@@ -2672,7 +2672,7 @@ body.no-lines .wsep { display: none; }
     bellPlace(); if (tipEl) tipEl.style.bottom = (h + 14) + "px";
     tbTime.textContent = hms((run || begun) ? Math.max(live.sec, state.elapsedSec) : 0); 
     var n = live.laps.length;
-    if (n > 1) { var s = lapStats(n - 2); tbLap.textContent = "Prev Lap " + (n - 1) + " · " + fmtTime(s.sec) + " · " + (s.w === null ? "--" : s.w) + "W"; } else tbLap.textContent = "Lap 1 · 00:00";
+    var s = lapStats(n - 1); tbLap.textContent = "Lap " + n + " · " + fmtTime(s.sec) + (s.w === null ? "" : " · " + s.w + "W");
     tbGps.style.visibility = state.env === "Outdoor" ? "visible" : "hidden";
     tbGps.className = gps.blocked ? "bad" : gps.id === null ? "" : !gps.last ? "scan" : (Date.now() - gps.last.rx < 10000 ? "ok" : "bad");
     if (lapPop.style.display !== "none" && live.sec !== dkSec) { dkSec = live.sec; lapDraw(); }
