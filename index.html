@@ -1562,7 +1562,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step42 page 4 pairs · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step43 street map · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2074,6 +2074,38 @@ body.no-lines .wsep { display: none; }
   mapBtn("Fit", 90, function() { mapAuto = false; mapZ = 4; });
   mapBtn("Auto", 132, function() { mapAuto = true; }); mapBtn("Head", 174, function() { mapHead = !mapHead; keep("cyc_head_v1", mapHead ? "1" : "0"); }); syncMapBtns();
   function mapH() { var top = mCan.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - bottomnav.offsetHeight - top - 34; return Math.round(Math.max(150, Math.min(260, avail))); }
+  var mapTiles = true; try { mapTiles = localStorage.getItem("cyc_maptiles_v1") !== "off"; } catch (e) {}
+  var tileC = new Map(), tileWait = false;
+  function tileRedraw() { if (tileWait) return; tileWait = true; setTimeout(function() { tileWait = false; mapDraw(); }, 120); }
+  function tileGet(z, tx, ty) {
+    var k = z + "/" + tx + "/" + ty, t = tileC.get(k);
+    if (t && t.bad && Date.now() - t.bad > 20000) { tileC.delete(k); t = null; }
+    if (!t) {
+      t = { img: new Image(), ok: false, bad: 0 }; tileC.set(k, t);
+      t.img.onload = function() { t.ok = true; tileRedraw(); };
+      t.img.onerror = function() { t.bad = Date.now(); };
+      t.img.src = "https://tile.openstreetmap.org/" + k + ".png";
+      if (tileC.size > 120) tileC.delete(tileC.keys().next().value);
+    }
+    return t;
+  }
+  function tileDraw(x, W, H, clat, clon, kx, ky, sc, cxs, cys, hr) {
+    var cl = Math.cos(clat * Math.PI / 180), z = Math.max(2, Math.min(19, Math.round(Math.log2(156543.03 * cl * sc)))), N = Math.pow(2, z), rad = Math.hypot(W, H) / sc;
+    function tX(lo) { return Math.floor((lo + 180) / 360 * N); }
+    function tY(la) { var r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * N); }
+    function lon(tx) { return tx / N * 360 - 180; }
+    function lat(ty) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / N))) * 180 / Math.PI; }
+    var x0 = tX(clon - rad / kx), x1 = tX(clon + rad / kx), y0 = tY(clat + rad / ky), y1 = tY(clat - rad / ky), ch = Math.cos(hr), sh = Math.sin(hr), n = 0;
+    x.save(); x.translate(cxs, cys); x.rotate(-hr); x.globalAlpha = document.documentElement.getAttribute("data-mode") === "night" ? 0.4 : 0.65;
+    for (var tx = x0; tx <= x1; tx++) for (var ty = y0; ty <= y1; ty++) {
+      if (ty < 0 || ty >= N) continue;
+      var l = (lon(tx) - clon) * kx * sc, r = (lon(tx + 1) - clon) * kx * sc, t = -(lat(ty) - clat) * ky * sc, b = -(lat(ty + 1) - clat) * ky * sc;
+      var mx = (l + r) / 2, my = (t + b) / 2, px = cxs + mx * ch + my * sh, py = cys - mx * sh + my * ch, half = (r - l) * 0.71;
+      if (px < -half || px > W + half || py < -half || py > H + half) continue;
+      var q = tileGet(z, ((tx % N) + N) % N, ty); if (q.ok) { x.drawImage(q.img, l, t, r - l + 0.5, b - t + 0.5); n++; }
+    }
+    x.restore(); return n;
+  }
   function mapDraw() {
     var W = mCan.clientWidth || 340, dpr = 2, H = mapH();
     if (mCan.width !== W * dpr || mCan.height !== H * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; } mCan.style.height = H + "px";
@@ -2094,6 +2126,7 @@ body.no-lines .wsep { display: none; }
     }
     var hu = mapHead && !fit && gps.hd !== null, hr = hu ? gps.hd * Math.PI / 180 : 0, ch = Math.cos(hr), sh = Math.sin(hr), cxs = W / 2, cys = hu ? H * 0.68 : H / 2;
     function P(p) { var e = (p[1] - clon) * kx * sc, n = (p[0] - clat) * ky * sc; return new Array(cxs + e * ch - n * sh, cys - (e * sh + n * ch)); }
+    var shown = (mapTiles && mCan.clientWidth > 0 && !document.hidden) ? tileDraw(x, W, H, clat, clon, kx, ky, sc, cxs, cys, hr) : 0;
     function line(a2, col, w) { if (a2.length < 2) return; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath(); a2.forEach(function(p, i) { var q = P(p); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); }
     if (route) { if (mapProg > 0) { line(route.pts.slice(0, mapProg + 1), "#B9B3A7", 5); line(route.pts.slice(mapProg), "#F97401", 5); } else line(route.pts, "#F97401", 5); }
     line(trk, cv("--ink"), 3);
@@ -2104,7 +2137,9 @@ body.no-lines .wsep { display: none; }
       x.fill(); x.stroke();
     }
     if (hu) { x.strokeStyle = cv("--muted"); x.lineWidth = 1.5; x.beginPath(); x.arc(W - 30, 30, 18, 0, 6.3); x.stroke(); x.fillStyle = "#B3402A"; x.textAlign = "center"; x.fillText("N", W - 30 - 15 * sh, 30 - 15 * ch + 4); x.fillStyle = cv("--muted"); }
-    x.fillStyle = cv("--muted"); x.textAlign = "right"; x.fillText((hu ? "Heading up" : "N up") + " \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : ""), W - 8, H - 8);
+    x.fillStyle = cv("--muted"); x.textAlign = "right"; var cap = (hu ? "Heading up" : "N up") + " \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : "");
+    if (shown) { x.fillStyle = cv("--page"); x.globalAlpha = 0.85; x.fillRect(W - x.measureText(cap).width - 14, H - 24, x.measureText(cap).width + 14, 24); x.fillRect(0, H - 24, x.measureText("\u00A9 OpenStreetMap").width + 14, 24); x.globalAlpha = 1; x.fillStyle = cv("--ink"); x.textAlign = "left"; x.fillText("\u00A9 OpenStreetMap", 6, H - 8); x.textAlign = "right"; }
+    x.fillText(cap, W - 8, H - 8);
   }
   function mapUpd() {
     nextT = null; nextDist = 1e9; mapOffM = 0; mapProg = -1; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
@@ -2470,6 +2505,7 @@ body.no-lines .wsep { display: none; }
   applyLines();
   trow("Window lines", mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return linesOn ? "on" : "off"; }, function(v) { linesOn = v === "on"; keep("cyc_lines_v1", v); applyLines(); }));
   trow("Bell", mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return bellOn ? "on" : "off"; }, function(v) { bellOn = v === "on"; keep("cyc_bellon_v1", v); updBell(); lkSize(); }));
+  trow("Street map", mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return mapTiles ? "on" : "off"; }, function(v) { mapTiles = v === "on"; keep("cyc_maptiles_v1", v); mapDraw(); }));
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
