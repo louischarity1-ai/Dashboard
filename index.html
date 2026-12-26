@@ -1273,8 +1273,28 @@ body.no-lines .wsep { display: none; }
   function saveRide(force) {
     if (live.rec.length < 30) return;
     var now = Date.now(); if (!force && now - lastSave < 10000) return; lastSave = now;
+    var old = readSaved();
+    if (old && old.start !== live.start && !putSlot(old)) { if (fullWarned !== live.start) { fullWarned = live.start; say("Save slots full. Old ride kept, this one is not autosaved: hold Pause to save it."); } return; }
+    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify(snapshot())); } catch (e) {}
+  }
+  function snapshot() {
     var w = getWorkout();
-    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify({ v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, mode: state.mode, zk: state.zk, zn: state.zn, custom: state.custom || null, rec: live.rec, laps: live.laps })); } catch (e) {}
+    return { v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, mode: state.mode, zk: state.zk, zn: state.zn, custom: state.custom || null, rec: live.rec, laps: live.laps };
+  }
+  var fullWarned = 0;
+  function getSlots() { try { var a = JSON.parse(localStorage.getItem("cyc_ride_slots_v1")); return Array.isArray(a) ? a : new Array(); } catch (e) { return new Array(); } }
+  function setSlots(a) { try { localStorage.setItem("cyc_ride_slots_v1", JSON.stringify(a)); return true; } catch (e) { return false; } }
+  function putSlot(o, at) {
+    var a = getSlots(), i = a.findIndex(function(q) { return q.start === o.start; });
+    if (i < 0) i = at === undefined ? a.length : at;
+    if (i >= 3) return false;
+    a.splice(i, 1, o); return setSlots(a);
+  }
+  function dropAuto(start) { var o = readSaved(); if (o && o.start === start) { try { localStorage.removeItem("cyc_ride_auto_v1"); } catch (e) {} } }
+  function say(t) {
+    var d = el("div", "", t); d.className = "ride-say";
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(var(--dockh, 120px) + 90px);z-index:70;pointer-events:none;background:#2b2b2b;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:700;";
+    document.body.append(d); setTimeout(function() { d.remove(); }, 5000);
   }
   function iso(ms) { return new Date(ms).toISOString(); }
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -1361,13 +1381,17 @@ body.no-lines .wsep { display: none; }
   });
   function readSaved() { try { var o = JSON.parse(localStorage.getItem("cyc_ride_auto_v1")); return (o && o.rec && o.rec.length >= 30) ? o : null; } catch (e) { return null; } }
   function checkSaved() {
+    drawSlots();
     var sv = readSaved();
-    if (!sv || live.rec.length) { recFound.style.display = "none"; return; }
+    if (!sv || live.rec.length || getSlots().some(function(q) { return q.start === sv.start && q.rec.length >= sv.rec.length; })) { recFound.style.display = "none"; return; }
     recFoundTxt.textContent = "Unfinished ride found: " + fmtTime(sv.rec.length) + " of " + sv.title;
     recFound.style.display = "block";
   }
   btnResume.addEventListener("click", function() {
     var sv = readSaved(); if (!sv) { recFound.style.display = "none"; return; }
+    resumeRide(sv);
+  });
+  function resumeRide(sv) {
     (sv.env === "Outdoor" ? btnOut : btnIn).click();
     state.mode = sv.mode || "session"; state.zk = sv.zk || state.zk; state.zn = sv.zn || state.zn; applyModeUI(); state.catId = sv.catId; catSelect.value = sv.catId; state.workoutIdx = sv.idx; state.custom = sv.custom || null; renderWorkouts();
     state.elapsedSec = sv.elapsed; state.isRunning = false; btnPlay.innerHTML = ICON.play;
@@ -1381,7 +1405,7 @@ body.no-lines .wsep { display: none; }
       var iv = live.ivl[r.at(3)] || (live.ivl[r.at(3)] = { s: 0, n: 0 }); iv.s += p || 0; iv.n++;
     });
     renderTracker(); recFound.style.display = "none"; recMsg.textContent = ""; showTab("ride"); restoredToast();
-  });
+  }
   function restoredToast() {
     var t = el("div", "", "Ride restored. Press Start to carry on."); t.id = "restToast";
     t.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(var(--dockh, 120px) + 24px);z-index:60;pointer-events:none;background:#2b2b2b;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:700;";
@@ -1390,6 +1414,9 @@ body.no-lines .wsep { display: none; }
   var btnLoad = el("button", "", "Load into log"); recFoundBtns.style.flexWrap = "wrap"; recFoundBtns.insertBefore(btnLoad, btnDropSaved);
   btnLoad.addEventListener("click", function() {
     var sv = readSaved(); if (!sv) { recFound.style.display = "none"; return; }
+    logRide(sv);
+  });
+  function logRide(sv) {
     var w = null; try { w = sv.custom ? buildCustom(sv.custom) : buildWorkout(sv.catId, sv.env, sv.idx); } catch (e) {}
     var avg = function(i) { var sum = 0, n = 0; sv.rec.forEach(function(r) { if (r.at(i) !== null && (i === 0 || r.at(i) > 0)) { sum += r.at(i); n++; } }); return n ? Math.round(sum / n) : ""; };
     inDate.value = new Date(sv.start || Date.now()).toISOString().slice(0, 10);
@@ -1397,7 +1424,44 @@ body.no-lines .wsep { display: none; }
     if (w) { inCat.value = w.cat.name; inRpe.value = w.dm ? w.dm.rpe : w.cat.rpe; }
     inWatts.value = avg(0); inHr.value = avg(1); inDur.value = Math.max(1, Math.round(sv.rec.length / 60));
     dsc.set.call(recMsg, "Loaded. Check RPE, then tap Save to log."); if (!form.offsetParent) lTop.click();
-  });
+  }
+  var slotBox = el("div", "space-y-2"); recSec.append(slotBox);
+  function drawSlots() {
+    slotBox.innerHTML = "";
+    var a = getSlots(); if (!a.length) return;
+    slotBox.append(el("div", "text-sm font-bold", "Saved rides (" + a.length + " of 3)"));
+    a.forEach(function(q) {
+      var last = null; q.rec.forEach(function(r) { if (r.at(4)) last = r.at(4); });
+      var info = el("div", "text-xs", new Date(q.start).toLocaleDateString() + " · " + q.title + " · " + fmtTime(q.rec.length) + (last ? " · " + (last.at(3) / 1000).toFixed(1) + " km" : ""));
+      var go = el("button", "bg-emerald-600", "Continue"), lg = el("button", "", "Load into log"), del = el("button", "", "Discard"), armed = 0;
+      go.addEventListener("click", function() {
+        if (live.rec.length && live.start === q.start) { showTab("ride"); return; }
+        if (live.rec.length) { say("Save or discard the current ride first."); return; }
+        var o = readSaved(); resumeRide(o && o.start === q.start && o.rec.length > q.rec.length ? o : q);
+      });
+      lg.addEventListener("click", function() { logRide(q); });
+      del.addEventListener("click", function() {
+        if (Date.now() - armed > 4000) { armed = Date.now(); del.textContent = "Tap again"; return; }
+        setSlots(getSlots().filter(function(z) { return z.start !== q.start; })); dropAuto(q.start); checkSaved();
+      });
+      var box = el("div", ""); box.append(info, rowOf(new Array(go, lg, del))); slotBox.append(box);
+    });
+  }
+  function saveAndFinish(at) {
+    if (!live.rec.length) { say("Nothing recorded yet. Recording needs power or heart rate."); return; }
+    var o = snapshot(), a = getSlots();
+    if (at === undefined && a.length >= 3 && !a.some(function(q) { return q.start === o.start; })) { chooseSlot(a); return; }
+    if (!putSlot(o, at)) { say("Could not save: phone storage is full. Ride not cleared."); return; }
+    dropAuto(o.start); btnReset.click(); wipeRide(); checkSaved(); say("Ride saved. Find it in Data.");
+  }
+  function chooseSlot(a) {
+    var p = el("div", "");
+    p.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(var(--dockh, 120px) + 12px);z-index:75;background:var(--cardsolid,#fff);color:var(--ink);border-radius:14px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px;";
+    p.append(el("b", "", "Slots full. Replace which ride?"));
+    a.forEach(function(q, i) { var b = el("button", "", new Date(q.start).toLocaleDateString() + " · " + q.title + " · " + fmtTime(q.rec.length)); b.style.padding = "12px"; b.addEventListener("click", function() { p.remove(); saveAndFinish(i); }); p.append(b); });
+    var c = el("button", "", "Cancel"); c.style.padding = "12px"; c.addEventListener("click", function() { p.remove(); }); p.append(c);
+    document.body.append(p);
+  }
   btnDropSaved.addEventListener("click", function() { try { localStorage.removeItem("cyc_ride_auto_v1"); } catch (e) {} recFound.style.display = "none"; });
   checkSaved();
   btnConnP.addEventListener("click", function() { connectSensor("power"); });
@@ -1412,8 +1476,9 @@ body.no-lines .wsep { display: none; }
   function pz(p) { return p <= 55 ? 1 : p <= 75 ? 2 : p <= 90 ? 3 : p <= 105 ? 4 : p <= 120 ? 5 : 6; }
   function hz(p) { return p < 69 ? 1 : p < 84 ? 2 : p < 95 ? 3 : p < 106 ? 4 : 5; }
   function wipeRide() {
+    var was = live.start;
     live.sec = 0; live.rideP = []; live.rideH = []; live.pairs = []; live.ivl = {}; live.rec = []; live.start = 0; live.laps = [0]; live.kj = 0; live.kjIdx = 0; live.fuelAcc = 0; npReset(); gpsReset();
-    try { localStorage.removeItem("cyc_ride_auto_v1"); } catch (e) {}
+    dropAuto(was);
   }
   function resetRide() {
     if (!live.sec && !Object.keys(live.ivl).length) return;
@@ -1562,7 +1627,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step44 map on top · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step45 save rides · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2758,7 +2823,19 @@ body.no-lines .wsep { display: none; }
   var dock = el("div", ""), tabrow = el("div", ""); dock.id = "dock"; tabrow.id = "tabrow";
   var dkGo = el("button", ""), dkLap = el("button", ""), dkSlot = el("div", ""); dkGo.id = "dkGo"; dkSlot.id = "dkSlot";
   dkLap.innerHTML = ICON.reset + "<span>LAP</span>";
-  dkGo.addEventListener("click", function() { tbPlay.click(); dkSync(); });
+  var holdT = null, held = false, saveBtn = null, saveT = null;
+  function hideSave() { clearTimeout(saveT); if (saveBtn) { saveBtn.remove(); saveBtn = null; } }
+  function showSave() {
+    hideSave(); var r = dkGo.getBoundingClientRect(), b = saveBtn = el("button", "");
+    b.id = "dkSave"; b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="2" width="2.4" height="20" rx="1.2" fill="#fff"/><rect x="6.5" y="3.5" width="15" height="11" fill="none" stroke="#fff" stroke-width="1.4"/><path fill="#fff" d="M6.5 3.5h3.75v3.67H6.5zM14 3.5h3.75v3.67H14zM10.25 7.17H14v3.66h-3.75zM17.75 7.17h3.75v3.66h-3.75zM6.5 10.83h3.75v3.67H6.5zM14 10.83h3.75v3.67H14z"/></svg><span>Save ride</span>';
+    b.style.cssText = "position:fixed;left:" + r.x + "px;top:" + (r.y - 68) + "px;width:" + r.width + "px;height:56px;padding:0;border-radius:28px;background:#F97401;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.3);z-index:70;transform:translateY(40px);opacity:0;transition:transform .2s,opacity .2s;";
+    b.addEventListener("click", function(e) { e.stopPropagation(); hideSave(); saveAndFinish(); dkSync(); });
+    document.body.append(b); b.offsetHeight; b.style.transform = "none"; b.style.opacity = "1"; saveT = setTimeout(hideSave, 5000);
+  }
+  dkGo.addEventListener("pointerdown", function() { held = false; clearTimeout(holdT); if (state.isRunning || state.elapsedSec > 0) holdT = setTimeout(function() { held = true; showSave(); }, 700); });
+  new Array("pointerup", "pointercancel", "pointerleave").forEach(function(n) { dkGo.addEventListener(n, function() { clearTimeout(holdT); }); });
+  dkGo.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+  dkGo.addEventListener("click", function() { if (held) { held = false; return; } hideSave(); tbPlay.click(); dkSync(); });
   dkLap.addEventListener("click", function() { if (state.isRunning) { doLap(); dkSync(); } });
   bLock.style.cssText = bReset.style.cssText = ""; bLock.append(el("span", "", "LOCK")); bReset.append(el("span", "", "RESET"));
   Array.from(bottomnav.children).forEach(function(b) { b.style.flexDirection = "row"; b.style.justifyContent = "center"; b.style.gap = "6px"; tabrow.append(b); });
@@ -2779,7 +2856,7 @@ body.no-lines .wsep { display: none; }
     var key = [run, begun, onRide, state.soundOn, state.env].join();
     if (key !== dkKey) {
       dkKey = key;
-      dkGo.innerHTML = (run ? ICON.pause : ICON.play) + "<span>" + (run ? "PAUSE" : begun ? "RESUME" : "START") + "</span>";
+      dkGo.innerHTML = "<span style='display:flex;align-items:center;gap:5px'>" + (run ? ICON.pause : ICON.play) + (run ? "PAUSE" : begun ? "RESUME" : "START") + "</span>" + (run || begun ? "<small style='font-size:11px;font-weight:600;white-space:nowrap'>Hold to finish</small>" : ""); dkGo.style.flexDirection = "column"; dkGo.style.gap = "1px"; if (!run && !begun) hideSave();
       tbSnd.innerHTML = state.soundOn ? ICON.on : ICON.off;
       dock.style.display = onRide ? "flex" : "none"; tabrow.style.display = run ? "none" : "flex";
       bLock.style.display = (run || !begun) ? "flex" : "none"; bLock.style.visibility = run ? "visible" : "hidden";
