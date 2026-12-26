@@ -1562,7 +1562,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step38 unfinished ride in Data · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step39 opens in Free ride · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2351,8 +2351,8 @@ body.no-lines .wsep { display: none; }
   trow("Zone display", mkSeg(new Array(new Array("line", "Scale + line"), new Array("area", "Scale + target area"), new Array("zones", "Colour zones"), new Array("tile", "Colour tile")), function() { return zstyle; }, function(v) { zstyle = v; keep("cyc_zstyle_v1", v); }));
   trow("Zone sounds (zone and free rides)", mkSeg(new Array(new Array("off", "Off"), new Array("on", "On")), function() { return znOn ? "on" : "off"; }, function(v) { znOn = v === "on"; keep("cyc_zsound_v1", v); }));
   var PZR = { 1: new Array(30, 55), 2: new Array(56, 75), 3: new Array(76, 90), 4: new Array(91, 105), 5: new Array(106, 120), 6: new Array(121, 150) }, HZR = { 1: new Array(55, 68), 2: new Array(69, 83), 3: new Array(84, 94), 4: new Array(95, 105), 5: new Array(106, 115) };
-  state.mode = "session"; state.zk = "power"; state.zn = 2;
-  try { var ms = JSON.parse(localStorage.getItem("cyc_mode_v1")); if (ms) { if (ms.mode === "free" || ms.mode === "zone") state.mode = ms.mode; if (ms.zk === "hr") state.zk = "hr"; if (ms.zn >= 1 && ms.zn <= 6) state.zn = ms.zn; } } catch (e) {}
+  state.mode = "free"; state.zk = "power"; state.zn = 2;
+  try { var ms = JSON.parse(localStorage.getItem("cyc_mode_v1")); if (ms) { if (ms.zk === "hr") state.zk = "hr"; if (ms.zn >= 1 && ms.zn <= 6) state.zn = ms.zn; } } catch (e) {}
   function modeSave() { keep("cyc_mode_v1", JSON.stringify({ mode: state.mode, zk: state.zk, zn: state.zn })); }
   function tgtP(st) { if (st.free || st.max || st.zk === "hr") return null; var t = st.ftpPct / 100 * state.ftp, tol = st.pwTol || 0.05; return { lo: t * (1 - tol), hi: t * (1 + tol) }; }
   function tgtH(st) { if (st.free || st.max || st.zk === "power") return null; var th = hrTarget(st), tol = st.hrBand ? (st.hrBand.at(1) - st.hrBand.at(0)) / 2 / th : 0.04; return { lo: th * (1 - tol), hi: th * (1 + tol) }; }
@@ -2694,7 +2694,7 @@ body.no-lines .wsep { display: none; }
     if (lapPop.style.display !== "none" && live.sec !== dkSec) { dkSec = live.sec; lapDraw(); }
   }
   setInterval(dkSync, 250);
-  showTab(readSaved() ? "data" : "plan");
+  showTab("ride");
   dkSync();
   CATEGORIES.forEach(function(c) {
     catSelect.append(new Option(c.name, c.id));
