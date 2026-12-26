@@ -227,6 +227,7 @@ html[data-pal][data-mode] { --tile: transparent; }
 body.no-lines .wsep { display: none; }
 </style>
 </head>
+<body>
   <div id="app"></div>
 <script>
 (function() {
@@ -1561,7 +1562,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step43 street map · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step44 map on top · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1896,13 +1897,6 @@ body.no-lines .wsep { display: none; }
     b.append(l, v, t); return { box: b, v: v, s: t };
   }
   function setBig(o, px) { o.v.style.fontSize = "calc(" + px + "px * var(--fs))"; }
-  var mapSec = el("section", "space-y-2 p-3 first-flush"); mapSec.style.display = "none";
-  var mapHost = el("div", ""), mapFoot = grid(2);
-  var mpP = mkTile("3-second power", 30), mpH = mkTile("Heart rate", 30);
-  new Array(mpP, mpH).forEach(function(t) { t.box.style.cssText = "border-radius:12px;padding:5px 10px;min-width:0;height:82px;overflow:hidden;"; t.box.firstChild.style.fontSize = "calc(11px * var(--fs))"; t.s.style.fontSize = "calc(11px * var(--fs))"; });
-  var zwMpP = mkZw("power", mpP.box, true), zwMpH = mkZw("hr", mpH.box, true);
-  mapFoot.append(mpP.box, mpH.box);
-  mapSec.append(mapHost, wsep(), mapFoot);
   var mainSec = el("section", "space-y-2 p-3 first-flush"); mainSec.style.display = "none";
   var mP = mkTile("3-second power", 30), mN = mkTile("Normalized power", 30), mH = mkTile("Heart rate", 30), mC = mkTile("Cadence", 30), mS = mkTile("Speed (km/h)", 30), mG = mkTile("Gradient (%)", 30);
   new Array(mP, mN, mH, mC, mS, mG).forEach(function(t) { t.box.style.cssText = "border-radius:12px;padding:5px 10px;min-width:0;height:90px;overflow:hidden;"; t.box.firstChild.style.fontSize = "calc(11px * var(--fs))"; t.s.style.fontSize = "calc(11px * var(--fs))"; });
@@ -1910,22 +1904,22 @@ body.no-lines .wsep { display: none; }
   var hFill = el("div", ""); hFill.style.cssText = "position:absolute;left:0;top:0;bottom:0;width:0;";
   var hMk = el("div", ""); hMk.style.cssText = "position:absolute;top:0;bottom:0;left:83.3%;width:2px;background:var(--ink);opacity:.6;";
   var zwMH = mkZw("hr", mH.box, true), zwMP = mkZw("power", mP.box, true);
-  mS.s.textContent = "-- km"; mG.s.textContent = "-- m gained"; mC.s.textContent = "from the power meter";
+  mS.s.textContent = "-- km"; mG.s.textContent = "-- m gained"; mC.s.textContent = "";
   var mR1 = grid(2), mR2 = grid(2), mR3 = grid(2); mR1.append(mP.box, mN.box); mR2.append(mH.box, mC.box); mR3.append(mS.box, mG.box);
   var mGps = el("div", "text-xs", "Speed, distance, gradient and elevation need GPS. Coming in the next update."); mGps.style.color = "var(--muted)";
   var mMap = el("div", ""); mMap.style.cssText = "min-height:22vh;border:1px dashed var(--line);border-radius:14px;";
-  var mS1 = wsep(), mS2 = wsep(), mS3 = wsep(); mainSec.append(mR1, mS1, mR2, mS2, mR3, mS3, mGps, mMap);
+  var mS1 = wsep(), mS2 = wsep(), mS3 = wsep(); mS3.style.display = "none"; mainSec.append(mMap, mGps, mR1, mS1, mR2, mS2, mR3, mS3);
   function updMain(np) {
     mP.v.textContent = live.hasP ? pow3() + " W" : "--";
     mN.v.textContent = np !== null ? np + " W" : "--";
-    mN.s.textContent = np !== null ? "steadier after about 20 min" : "needs 30 s of riding";
+    mN.s.textContent = "";
     var hp = Math.round(live.hr / state.lthr * 100);
     mH.v.textContent = live.hasH ? live.hr + " bpm" : "--";
-    mH.s.textContent = live.hasH ? "Z" + hz(hp) + " · " + hp + "% of LTHR" : "no sensor";
+    mH.s.textContent = live.hasH ? "Z" + hz(hp) + " · " + hp + "% of LTHR" : "";
     var cs = stepAt(getWorkout(), state.elapsedSec).step, tgh = tgtH(cs), tgp = tgtP(cs);
     zwMH.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null }); zwMP.update({ v: pow3(), on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null });
     mC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
-    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus(); if (rideName === "main") mapUpd();
+    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; var gst = gpsStatus(); mGps.textContent = gst; mGps.style.display = gst.indexOf("GPS ok") === 0 ? "none" : ""; if (rideName === "main") mapUpd();
   }
   var workSec = el("section", "space-y-3 p-4 first-flush"); workSec.style.display = "none";
   var wName = el("div", "text-lg font-bold", ""), wChip = el("span", "", ""), wCnt = el("div", "font-extrabold", "");
@@ -1989,9 +1983,9 @@ body.no-lines .wsep { display: none; }
   }
   function updScreens() {
     var np = npUpd(); routeWatch(); zoneNoise();
-    if (rideName === "main") updMain(np); else if (rideName === "map") { var p = pow3(), hp = Math.round(live.hr / state.lthr * 100); mpP.v.textContent = live.hasP ? p + " W" : "--"; mpP.s.textContent = live.hasP ? Math.round(p / state.ftp * 100) + "% FTP · Z" + pz(Math.round(p / state.ftp * 100)) : "no sensor"; mpH.v.textContent = live.hasH ? live.hr + " bpm" : "--"; mpH.s.textContent = live.hasH ? "Z" + hz(hp) + " · " + hp + "% of LTHR" : "no sensor"; var cs = stepAt(getWorkout(), state.elapsedSec).step, tgh = tgtH(cs), tgp = tgtP(cs); zwMpP.update({ v: p, on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null }); zwMpH.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null }); mapUpd(); } else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") { if (state.env === "Outdoor") updMain(np); updExtras(); }
+    if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") { if (state.env === "Outdoor") updMain(np); updExtras(); }
   }
-  function scrList() { return state.env === "Outdoor" ? ["main", "map", "workout", "climb", "extras"] : ["live", "extras"]; }
+  function scrList() { return state.env === "Outdoor" ? ["main", "workout", "climb", "extras"] : ["live", "extras"]; }
   var prRow = el("div", "space-y-1"), prB = new Array();
   prRow.append(el("div", "text-xs font-semibold text-slate-700", "Main number in a session (outdoor Workout screen and voice cues)"));
   var prBtns = el("div", "flex gap-1.5"); prRow.append(prBtns);
@@ -2057,7 +2051,7 @@ body.no-lines .wsep { display: none; }
   }
   mMap.style.cssText = "position:relative;border-radius:14px;overflow:hidden;background:var(--tile);";
   var nxBar = el("div", ""), nxArr = el("div", ""), nxT1 = el("div", "font-bold", ""), nxT2 = el("div", "text-xs", ""), nxBox = el("div", "");
-  nxBar.style.cssText = "display:none;align-items:center;gap:10px;padding:8px 12px;background:rgba(252,186,128,.16);border-bottom:1px solid var(--line);";
+  nxBar.style.cssText = "display:none;align-items:center;gap:10px;padding:4px 10px;";
   nxArr.style.cssText = "width:36px;height:36px;flex:none;transition:transform .3s;"; nxArr.innerHTML = '<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M12 2l8 10h-5.5v10h-5V12H4z"/></svg>';
   nxT1.style.fontSize = "calc(20px * var(--fs))"; nxT2.style.color = "var(--muted)"; nxBox.append(nxT1, nxT2); nxBar.append(nxArr, nxBox);
   var mCan = document.createElement("canvas"); mCan.style.cssText = "display:block;width:100%;height:200px;";
@@ -2079,9 +2073,11 @@ body.no-lines .wsep { display: none; }
   mapBtn("\u2212", 48, function() { if (mapAuto) { mapAuto = false; mapZ = 3; } else mapZ = Math.min(4, mapZ + 1); });
   mapBtn("Fit", 90, function() { mapAuto = false; mapZ = 4; });
   mapBtn("Auto", 132, function() { mapAuto = true; }); mapBtn("Head", 174, function() { mapHead = !mapHead; keep("cyc_head_v1", mapHead ? "1" : "0"); }); syncMapBtns();
-  function mapH() { var top = mCan.getBoundingClientRect().top + window.scrollY, foot = rideName === "map" ? 116 : 34, maxH = rideName === "map" ? 540 : 260, avail = window.innerHeight - bottomnav.offsetHeight - top - foot; return Math.round(Math.max(160, Math.min(maxH, avail))); }
-  var mapMode = "crumb"; try { var mm0 = localStorage.getItem("cyc_maptiles_v2"); if (mm0 === "street" || mm0 === "off" || mm0 === "crumb") mapMode = mm0; } catch (e) {}
-  var tileC = new Map(), tileWait = false;
+  var bMap = el("button", "ctl-sec", "Map"); bMap.style.cssText = "position:absolute;right:8px;top:6px;width:50px;height:34px;padding:0;border-radius:10px;font-size:15px;"; mWrap.append(bMap);
+  function mapH() { var r = mCan.getBoundingClientRect(), below = Math.max(0, mainSec.getBoundingClientRect().bottom - r.bottom), avail = window.innerHeight - bottomnav.offsetHeight - (r.top + window.scrollY) - below - 22; return Math.round(Math.max(150, Math.min(340, avail))); }
+  var mapTiles = true; try { mapTiles = localStorage.getItem("cyc_maptiles_v1") !== "off"; } catch (e) {}
+  var tileC = new Map(), tileWait = false, stSeg = null;
+  bMap.addEventListener("click", function() { mapTiles = !mapTiles; keep("cyc_maptiles_v1", mapTiles ? "on" : "off"); if (stSeg) stSeg.sync(); mapDraw(); });
   function tileRedraw() { if (tileWait) return; tileWait = true; setTimeout(function() { tileWait = false; mapDraw(); }, 120); }
   function tileGet(z, tx, ty) {
     var k = z + "/" + tx + "/" + ty, t = tileC.get(k);
@@ -2116,6 +2112,7 @@ body.no-lines .wsep { display: none; }
     var W = mCan.clientWidth || 340, dpr = 2, H = mapH();
     if (mCan.width !== W * dpr || mCan.height !== H * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; } mCan.style.height = H + "px";
     var bs = Math.min(40, (H - 6) / 5); mBtns.forEach(function(b, i) { b.style.top = (4 + i * bs) + "px"; b.style.height = (bs - 4) + "px"; });
+    bMap.style.height = (bs - 4) + "px"; bMap.style.top = "4px"; bMap.classList.toggle("pal-on", mapTiles);
     var x = mCan.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null, tp = trk[trk.length - 1];
     var c0 = cur ? new Array(cur.lat, cur.lon) : (tp || (route ? route.pts[0] : null));
@@ -2132,21 +2129,46 @@ body.no-lines .wsep { display: none; }
     }
     var hu = mapHead && !fit && gps.hd !== null, hr = hu ? gps.hd * Math.PI / 180 : 0, ch = Math.cos(hr), sh = Math.sin(hr), cxs = W / 2, cys = hu ? H * 0.68 : H / 2;
     function P(p) { var e = (p[1] - clon) * kx * sc, n = (p[0] - clat) * ky * sc; return new Array(cxs + e * ch - n * sh, cys - (e * sh + n * ch)); }
-    var shown = (mapMode === "street" && mCan.clientWidth > 0 && !document.hidden) ? tileDraw(x, W, H, clat, clon, kx, ky, sc, cxs, cys, hr) : 0;
-    if (!shown) { var stepM = hw <= 150 ? 50 : (hw <= 300 ? 100 : (hw <= 600 ? 250 : 500)), gPx = stepM * sc; if (gPx >= 18) { x.strokeStyle = cv("--line"); x.lineWidth = 1; x.beginPath(); for (var gx = cxs % gPx; gx < W; gx += gPx) { x.moveTo(gx, 0); x.lineTo(gx, H); } for (var gy = cys % gPx; gy < H; gy += gPx) { x.moveTo(0, gy); x.lineTo(W, gy); } x.stroke(); } }
+    var shown = (mapTiles && mCan.clientWidth > 0 && !document.hidden) ? tileDraw(x, W, H, clat, clon, kx, ky, sc, cxs, cys, hr) : 0;
     function line(a2, col, w) { if (a2.length < 2) return; x.strokeStyle = col; x.lineWidth = w; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath(); a2.forEach(function(p, i) { var q = P(p); if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); }
-    if (route) { if (mapProg > 0) { line(route.pts.slice(0, mapProg + 1), "#B9B3A7", 5); line(route.pts.slice(mapProg), "#F97401", 5); } else line(route.pts, "#F97401", 5); }
+    var crumb = !mapTiles;
+    if (crumb) { x.strokeStyle = cv("--line"); x.lineWidth = 1; x.beginPath(); for (var gx = (W / 2) % 40; gx < W; gx += 40) { x.moveTo(gx, 0); x.lineTo(gx, H); } for (var gy = (H / 2) % 40; gy < H; gy += 40) { x.moveTo(0, gy); x.lineTo(W, gy); } x.stroke(); }
+    if (hu) bMap.style.top = "54px";
+    if (route) {
+      var ahead = mapProg > 0 ? route.pts.slice(mapProg) : route.pts, rc = crumb ? "#2B4BD0" : "#F97401";
+      if (crumb) line(route.pts, "#fff", 12);
+      if (mapProg > 0) line(route.pts.slice(0, mapProg + 1), "#B9B3A7", crumb ? 7 : 5);
+      line(ahead, rc, crumb ? 7 : 5);
+      if (crumb) chevrons(ahead);
+    }
+    function chevrons(a2) {
+      var gap = 70, next = 35, run = 0; x.strokeStyle = "#fff"; x.lineWidth = 2;
+      for (var i = 1; i < a2.length; i++) {
+        var p = P(a2.at(i - 1)), q = P(a2.at(i)), dx = q.at(0) - p.at(0), dy = q.at(1) - p.at(1), len = Math.hypot(dx, dy);
+        while (len > 0 && run + len >= next) {
+          var f = (next - run) / len, px = p.at(0) + dx * f, py = p.at(1) + dy * f; next += gap;
+          if (px < 0 || px > W || py < 0 || py > H) continue;
+          x.save(); x.translate(px, py); x.rotate(Math.atan2(dy, dx)); x.beginPath(); x.moveTo(-2, -3); x.lineTo(2, 0); x.lineTo(-2, 3); x.stroke(); x.restore();
+        }
+        run += len;
+      }
+    }
     line(trk, cv("--ink"), 3);
     if (route && nextT) { var q = P(new Array(nextT.la, nextT.lo)); x.strokeStyle = "#B3402A"; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 9, 0, 6.3); x.stroke(); }
     if (cur) {
-      var m = P(c0), ang = gps.hd === null ? null : (hu ? 0 : gps.hd * Math.PI / 180); x.fillStyle = "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath();
+      var m = P(c0), ang = gps.hd === null ? null : (hu ? 0 : gps.hd * Math.PI / 180); x.fillStyle = crumb ? "#F97401" : "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath();
       if (ang === null) x.arc(m[0], m[1], 8, 0, 6.3); else { x.save(); x.translate(m[0], m[1]); x.rotate(ang); x.moveTo(0, -13); x.lineTo(10, 10); x.lineTo(0, 5); x.lineTo(-10, 10); x.closePath(); x.restore(); }
       x.fill(); x.stroke();
     }
     if (hu) { x.strokeStyle = cv("--muted"); x.lineWidth = 1.5; x.beginPath(); x.arc(W - 30, 30, 18, 0, 6.3); x.stroke(); x.fillStyle = "#B3402A"; x.textAlign = "center"; x.fillText("N", W - 30 - 15 * sh, 30 - 15 * ch + 4); x.fillStyle = cv("--muted"); }
     x.fillStyle = cv("--muted"); x.textAlign = "right"; var cap = (hu ? "Heading up" : "N up") + " \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : "");
     if (shown) { x.fillStyle = cv("--page"); x.globalAlpha = 0.85; x.fillRect(W - x.measureText(cap).width - 14, H - 24, x.measureText(cap).width + 14, 24); x.fillRect(0, H - 24, x.measureText("\u00A9 OpenStreetMap").width + 14, 24); x.globalAlpha = 1; x.fillStyle = cv("--ink"); x.textAlign = "left"; x.fillText("\u00A9 OpenStreetMap", 6, H - 8); x.textAlign = "right"; }
-    x.fillText(cap, W - 8, H - 8);
+    x.fillText(crumb ? (hu ? "Heading up" : "N up") + (mapAuto ? " \u00B7 auto" : "") : cap, W - 8, H - 8);
+    if (crumb) {
+      var L = 20; new Array(50, 100, 200, 500, 1000, 2000, 5000, 10000).forEach(function(v) { if (v * sc <= 90) L = v; });
+      x.strokeStyle = cv("--ink"); x.lineWidth = 2; x.beginPath(); x.moveTo(66, H - 16); x.lineTo(66, H - 8); x.lineTo(66 + L * sc, H - 8); x.lineTo(66 + L * sc, H - 16); x.stroke();
+      x.fillStyle = cv("--ink"); x.textAlign = "left"; x.fillText(fmtD(L), 71, H - 13);
+    }
   }
   function mapUpd() {
     nextT = null; nextDist = 1e9; mapOffM = 0; mapProg = -1; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
@@ -2512,7 +2534,8 @@ body.no-lines .wsep { display: none; }
   applyLines();
   trow("Window lines", mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return linesOn ? "on" : "off"; }, function(v) { linesOn = v === "on"; keep("cyc_lines_v1", v); applyLines(); }));
   trow("Bell", mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return bellOn ? "on" : "off"; }, function(v) { bellOn = v === "on"; keep("cyc_bellon_v1", v); updBell(); lkSize(); }));
-  trow("Map style", mkSeg(new Array(new Array("crumb", "Breadcrumb"), new Array("street", "Street"), new Array("off", "Off")), function() { return mapMode; }, function(v) { mapMode = v; keep("cyc_maptiles_v2", v); mMap.style.display = v === "off" ? "none" : ""; mapDraw(); }));
+  trow("Street map", stSeg = mkSeg(new Array(new Array("on", "On"), new Array("off", "Off")), function() { return mapTiles ? "on" : "off"; }, function(v) { mapTiles = v === "on"; keep("cyc_maptiles_v1", v); mapDraw(); }));
+  stSeg.sync();
   /* ===== TABS + DRAWERS ===== */
   var cssN = document.createElement("style");
   cssN.textContent = "body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px)) !important}"
@@ -2525,7 +2548,7 @@ body.no-lines .wsep { display: none; }
   var tabs = new Object(), navBtns = new Object(), tbCtl = null, tbPlay = null;
   function tabBox() { var d = el("div", ""); d.style.cssText = "display:none;flex-direction:column;gap:16px;"; return d; }
   tabs.plan = tabBox(); tabs.ride = tabBox(); tabs.data = tabBox();
-  tabs.plan.append(modeSec, presSec, routeSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); themeSec.append(exFat); form.parentNode.insertBefore(recSec, form); tI.sub.style.display = tD.sub.style.display = stW.style.display = "none"; tabs.ride.append(trackerSec, mainSec, mapSec, workSec, climbSec, extrasSec2); tabs.data.append(sumSec, exportSec, logSec, histSec);
+  tabs.plan.append(modeSec, presSec, routeSec, mkSensorCard(), buildSec); var extrasSec2 = mkExtras(); themeSec.append(exFat); form.parentNode.insertBefore(recSec, form); tI.sub.style.display = tD.sub.style.display = stW.style.display = "none"; tabs.ride.append(trackerSec, mainSec, workSec, climbSec, extrasSec2); tabs.data.append(sumSec, exportSec, logSec, histSec);
   function showTab(k) {
     Object.keys(tabs).forEach(function(t) { tabs[t].style.display = t === k ? "flex" : "none"; navBtns[t].classList.toggle("on", t === k); });
     window.scrollTo(0, 0);
@@ -2656,9 +2679,7 @@ body.no-lines .wsep { display: none; }
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
     var lv = rideName === "live" ? "" : "none";
     trackerSec.style.display = lv;
-    mainSec.style.display = rideName === "main" ? "" : "none"; mapSec.style.display = rideName === "map" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" ? "" : "none";
-    if (rideName === "map") mapHost.append(mMap); else mainSec.append(mMap);
-    mMap.style.display = mapMode === "off" ? "none" : "";
+    mainSec.style.display = rideName === "main" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" ? "" : "none";
     if (rideName === "workout") chartHolder.append(tChartWrap); else trackerSec.insertBefore(tChartWrap, liveSec);
     dotEls.forEach(function(d, k) { d.style.display = k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
     if (tabs.ride.style.display !== "none") window.scrollTo(0, 0); updBell();
@@ -2705,7 +2726,7 @@ body.no-lines .wsep { display: none; }
   topbar.append(pillsBox); topbar.style.flexDirection = "column"; topbar.style.gap = "4px"; pillsBox.style.position = "static"; pillsBox.style.transform = "none"; pillsBox.style.justifyContent = "center"; var tbRow1 = el("div", ""); tbRow1.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px;"; tbRow1.append(brand, tools); topbar.append(tbRow1, pillsBox); updatePills(); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
   app.append(tabs.plan, tabs.ride, tabs.data);
   dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
-  new Array(0, 1, 2, 3, 4).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
+  new Array(0, 1, 2, 3).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
   document.body.append(dotsBox);
   tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target) && !chHost.contains(e.target); }, { passive: true });
   tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(rideScr + (dx < 0 ? 1 : -1)); }, { passive: true });
@@ -2931,8 +2952,267 @@ body.no-lines .wsep { display: none; }
     btnIn.className = "px-3 py-1.5 rounded-md bg-fuchsia-600 text-white shadow-sm";
     btnOut.className = "px-3 py-1.5 rounded-md text-slate-600";
     renderWorkouts();
+  });
+  btnOut.addEventListener("click", function() {
+    state.custom = null; state.env = "Outdoor"; state.workoutIdx = 0; state.elapsedSec = 0;
+    btnOut.className = "px-3 py-1.5 rounded-md bg-teal-600 text-white shadow-sm";
+    btnIn.className = "px-3 py-1.5 rounded-md text-slate-600";
+    renderWorkouts();
+  });
+  /* open outdoors, first ride screen */
+  setTimeout(function() { if (!state.isRunning && !state.elapsedSec) { btnOut.click(); rideScr = 0; showTab("ride"); } }, 0);
+  catSelect.addEventListener("change", function(e) { state.custom = null; state.catId = e.target.value; state.workoutIdx = 0; state.elapsedSec = 0; renderWorkouts(); });
+  workSelect.addEventListener("change", function(e) { state.custom = null; state.workoutIdx = Number(e.target.value); state.elapsedSec = 0; renderWorkouts(); });
+  btnPlay.addEventListener("click", function() { state.isRunning = !state.isRunning; btnPlay.innerHTML = state.isRunning ? ICON.pause : ICON.play; if (state.isRunning) { acquireWake(); unlockAudio(); if (state.env === "Outdoor") gpsOn(); } else { stopSilent(); gpsOff(); } });
+  btnReset.addEventListener("click", function() { stopSilent(); gpsOff(); state.fat = 0; syncFat(); state.isRunning = false; state.elapsedSec = 0; btnPlay.innerHTML = ICON.play; renderTracker(); });
+  btnSound.addEventListener("click", function() {
+    state.soundOn = !state.soundOn; btnSound.innerHTML = state.soundOn ? ICON.on : ICON.off;
+    if (state.soundOn) { if (state.isRunning) unlockAudio(); } else { stopSilent(); try { window.speechSynthesis.cancel(); } catch (e) {} }
+  });
+
+  btnSend.addEventListener("click", function() {
+    var w = getWorkout();
+    inDate.value = new Date().toISOString().slice(0, 10);
+    inEnv.value = w.env; inCat.value = w.cat.name; inName.value = w.title;
+    inWatts.value = Math.round(((w.dm ? w.dm.ftpPct : w.cat.ftp) / 100) * state.ftp);
+    inHr.value = Math.round(((w.dm ? w.dm.lthrPct : w.cat.lthr) / 100) * state.lthr);
+    inDur.value = Math.round(w.totalSec / 60);
+    inRpe.value = w.dm ? w.dm.rpe : w.cat.rpe;
+    showTab("data");
+    openLog(); form.scrollIntoView({ behavior: "smooth" });
+  });
+  form.addEventListener("submit", function(e) {
+    e.preventDefault();
+    var watts = Number(inWatts.value), dur = Number(inDur.value);
+    var tss = Math.round(((dur * 60 * watts * (watts / state.ftp)) / (state.ftp * 3600)) * 100);
+    var entry = {
+      id: state.editingId || String(Date.now()),
+      date: inDate.value, env: inEnv.value, category: inCat.value, name: inName.value.trim(),
+      watts: watts, hr: Number(inHr.value), dur: dur, rpe: Number(inRpe.value), tss: tss
+    };
+    if (state.editingId) {
+      state.logs = state.logs.map(function(x) { return x.id === state.editingId ? entry : x; });
+      state.editingId = null; editBadge.classList.add("hidden"); btnCancelEdit.classList.add("hidden");
+      btnCommit.textContent = "Save to log";
+    } else {
+      state.logs.push(entry);
+    }
+    saveState(); renderHistory();
+  });
+
+  btnCancelEdit.addEventListener("click", function() {
+    state.editingId = null; editBadge.classList.add("hidden"); btnCancelEdit.classList.add("hidden");
+    btnCommit.textContent = "Save to log";
+  });
+
+  function cv(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function renderHistory() {
+    var totalMin = state.logs.reduce(function(s, l) { return s + l.dur; }, 0);
+    var low = 0, high = 0;
+    state.logs.forEach(function(l) {
+      var c = CATEGORIES.find(function(x) { return x.name === l.category; });
+      if (c && c.intensity === "low") low++; else high++;
+    });
+    var tot = low + high;
+    var lp = tot ? Math.round((low / tot) * 100) : 0;
+    statDur.textContent = totalMin + " min";
+    statBal.textContent = lp + "L / " + (tot ? 100 - lp : 0) + "H";
+    statCnt.textContent = state.logs.length + " Sessions";
+
+    tableWrap.innerHTML = "";
+    if (!state.logs.length) {
+      tableWrap.appendChild(el("div", "py-6 text-center text-xs text-slate-400", "No committed sessions yet. Use Commit Ride Log Entry above."));
+    } else {
+      var tbl = el("table", "w-full text-left border-collapse text-xs");
+      var thead = el("thead");
+      var htr = el("tr", "border-b border-slate-200 text-slate-500");
+      ["Date", "Session", "Watts / HR", "TSS / RPE", "Actions"].forEach(function(h, idx) {
+        htr.appendChild(el("th", idx === 4 ? "py-2 pl-2 text-right" : "py-2 px-2", h));
+      });
+      thead.appendChild(htr); tbl.appendChild(thead);
+      var tbody = el("tbody", "divide-y divide-slate-100");
+      state.logs.slice().sort(function(a, b) { return b.date.localeCompare(a.date); }).forEach(function(l) {
+        var tr = el("tr");
+        if (state.deleteConfirmId === l.id) {
+          tr.className = "bg-rose-50";
+          var td = el("td", "py-2.5 px-2"); td.colSpan = 5;
+          var box = el("div", "flex items-center justify-between gap-2");
+          box.appendChild(el("span", "font-bold text-rose-800", "delete this file? (" + l.name + ")"));
+          var bGrp = el("div", "flex gap-2");
+          var bDel = el("button", "px-3 py-1 rounded bg-rose-600 text-white font-bold", "Delete");
+          var bKeep = el("button", "px-3 py-1 rounded bg-slate-200 text-slate-800 font-bold", "Keep");
+          bDel.onclick = function() { state.logs = state.logs.filter(function(x) { return x.id !== l.id; }); state.deleteConfirmId = null; saveState(); renderHistory(); };
+          bKeep.onclick = function() { state.deleteConfirmId = null; renderHistory(); };
+          bGrp.append(bDel, bKeep); box.appendChild(bGrp); td.appendChild(box); tr.appendChild(td);
+        } else {
+          tr.appendChild(el("td", "py-2.5 px-2 font-mono text-[11px] whitespace-nowrap", l.date));
+          var tdS = el("td", "py-2.5 px-2");
+          tdS.append(el("span", "px-1.5 py-0.5 rounded text-[10px] font-bold " + (l.env === "Outdoor" ? "text-teal-600 bg-teal-50" : "text-fuchsia-600 bg-fuchsia-50"), l.env), el("div", "font-bold text-slate-800 mt-0.5", l.name));
+          tr.appendChild(tdS);
+          tr.appendChild(el("td", "py-2.5 px-2 whitespace-nowrap font-bold text-sky-700", l.watts + "W / " + l.hr + " bpm"));
+          tr.appendChild(el("td", "py-2.5 px-2 whitespace-nowrap font-semibold", l.tss + " TSS • RPE " + l.rpe));
+          var tdA = el("td", "py-2.5 pl-2 text-right whitespace-nowrap space-x-1");
+          var bEd = el("button", "px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold", "Edit");
+          var bRm = el("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold", "Delete");
+          bEd.onclick = function() {
+            state.editingId = l.id; inDate.value = l.date; inEnv.value = l.env; inCat.value = l.category;
+            inName.value = l.name; inWatts.value = l.watts; inHr.value = l.hr; inDur.value = l.dur; inRpe.value = l.rpe;
+            editBadge.classList.remove("hidden"); btnCancelEdit.classList.remove("hidden");
+            btnCommit.textContent = "Update log entry"; openLog(); form.scrollIntoView({ behavior: "smooth" });
+          };
+          bRm.onclick = function() { state.deleteConfirmId = l.id; renderHistory(); };
+          tdA.append(bEd, bRm); tr.appendChild(tdA);
+        }
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody); tableWrap.appendChild(tbl);
+    }
+    chartScroll.innerHTML = "";
+    var now = new Date(), cut = new Date();
+    if (selTf.value === "4m") cut.setMonth(now.getMonth() - 4);
+    else if (selTf.value === "30d") cut.setDate(now.getDate() - 30);
+    else cut.setFullYear(1970);
+
+    var data = state.logs.filter(function(l) {
+      return new Date(l.date) >= cut && (selChartCat.value === "ALL" || l.category === selChartCat.value);
+    }).sort(function(a, b) { return a.date.localeCompare(b.date); });
+
+    if (!data.length) {
+      chartScroll.appendChild(el("div", "text-center text-xs text-slate-400 py-8", "No sessions in this filter range yet."));
+      return;
+    }
+
+    var W = Math.max(480, data.length * 75 + 80), H = 250;
+    var cvs = document.createElement("canvas");
+    cvs.width = W * 2; cvs.height = H * 2;
+    cvs.style.width = W + "px"; cvs.style.height = H + "px";
+    cvs.style.display = "block";
+    chartScroll.appendChild(cvs);
+
+    var ctx = cvs.getContext("2d");
+    ctx.scale(2, 2);
+
+    var padL = 40, padR = 34, padT = 18, padB = 36;
+    var rawMax = 200, rawMin = 80;
+    data.forEach(function(d) {
+      if (d.watts > rawMax) rawMax = d.watts;
+      if (d.hr > rawMax) rawMax = d.hr;
+      if (d.watts < rawMin) rawMin = d.watts;
+      if (d.hr < rawMin) rawMin = d.hr;
+    });
+    var yMax = Math.ceil(rawMax / 10) * 10, yMin = Math.floor(rawMin / 10) * 10;
+    var pW = W - padL - padR, pH = H - padT - padB;
+    var getX = function(i) { return data.length === 1 ? padL + pW / 2 : padL + (i / (data.length - 1)) * pW; };
+    var getYL = function(val) { return padT + pH - ((val - yMin) / (yMax - yMin || 10)) * pH; };
+    var getYR = function(rpe) { return padT + pH - ((rpe - 1) / 9) * pH; };
+
+    ctx.font = "11px 'LSN', sans-serif";
+    for (var v = yMin; v <= yMax; v += 10) {
+      var y = getYL(v);
+      ctx.strokeStyle = cv("--cgrid"); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      if ((yMax - yMin <= 140) || (v % 20 === 0)) {
+        ctx.fillStyle = cv("--cmuted"); ctx.textAlign = "right";
+        ctx.fillText(String(v), padL - 6, y + 3);
+      }
+    }
+    for (var r = 1; r <= 10; r++) {
+      var yr = getYR(r);
+      ctx.fillStyle = cv("--c-rpe"); ctx.textAlign = "left";
+      ctx.fillText(String(r), W - padR + 6, yr + 3);
+    }
+
+    function drawLine(color, getY, dashed) {
+      if (data.length < 2) return;
+      ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      if (dashed) ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      data.forEach(function(d, i) {
+        if (i === 0) ctx.moveTo(getX(i), getY(d));
+        else ctx.lineTo(getX(i), getY(d));
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawLine(cv("--c-w"), function(d) { return getYL(d.watts); }, false);
+    drawLine(cv("--c-hr"), function(d) { return getYL(d.hr); }, false);
+    drawLine(cv("--c-rpe"), function(d) { return getYR(d.rpe); }, true);
+    var hitPts = [];
+    data.forEach(function(d, i) {
+      var x = getX(i), yW = getYL(d.watts), yH = getYL(d.hr), yR = getYR(d.rpe);
+      ctx.fillStyle = d.env === "Outdoor" ? cv("--c-out") : cv("--c-ind");
+      ctx.font = "bold 11px 'LSN', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(d.date.slice(5), x, H - 12);
+
+      function dot(cy, col) {
+        ctx.fillStyle = col; ctx.strokeStyle = cv("--cardsolid"); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, cy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      dot(yW, cv("--c-w")); dot(yH, cv("--c-hr")); dot(yR, cv("--c-rpe"));
+      hitPts.push({ x: x, d: d });
+    });
+
+    cvs.onclick = function(e) {
+      var rect = cvs.getBoundingClientRect();
+      var cx = e.clientX - rect.left;
+      var best = null, bestDist = 30;
+      hitPts.forEach(function(p) {
+        var dist = Math.abs(p.x - cx);
+        if (dist < bestDist) { bestDist = dist; best = p.d; }
+      });
+      if (best) {
+        readoutBox.textContent = best.name + " (" + best.env + " • " + best.date + ") — " + best.watts + "W | " + best.hr + " bpm | RPE " + best.rpe;
+      }
+    };
+  }
+
+  selTf.addEventListener("change", renderHistory);
+  selChartCat.addEventListener("change", renderHistory);
+
+  btnExp.addEventListener("click", function() {
+    var rows = ["id,date,env,category,name,watts,hr,dur,rpe,tss"].concat(state.logs.map(function(l) {
+      return [l.id, l.date, l.env, '"' + l.category + '"', '"' + l.name.replace(/"/g, '""') + '"', l.watts, l.hr, l.dur, l.rpe, l.tss].join(",");
+    }));
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+    a.download = "cycling-history-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.click();
+  });
+
+  btnImp.addEventListener("click", function() { fileInp.click(); });
+  fileInp.addEventListener("change", function(e) {
+    var f = e.target.files.item(0); if (!f) return;
+    var r = new FileReader();
+    r.onload = function(ev) {
+      ev.target.result.split(/\r?\n/).slice(1).filter(Boolean).forEach(function(line) {
+        var p = line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g);
+        if (p && p.length >= 9 && !state.logs.some(function(x) { return x.id === p.at(0).replace(/"/g, ""); })) {
+          state.logs.push({
+            id: p.at(0).replace(/"/g, ""), date: p.at(1).replace(/"/g, ""), env: p.at(2).replace(/"/g, ""),
+            category: p.at(3).replace(/"/g, ""), name: p.at(4).replace(/^"|"$/g, "").replace(/""/g, '"'),
+            watts: Number(p.at(5)), hr: Number(p.at(6)), dur: Number(p.at(7)), rpe: Number(p.at(8)), tss: Number(p.at(9) || 0)
+          });
+        }
+      });
+      saveState(); renderHistory(); e.target.value = "";
+    };
+    r.readAsText(f);
+  });
+
+  mhInput.addEventListener("change", function() {
+    var v = Math.round(Number(mhInput.value));
+    if (v >= 140 && v <= 230) { state.maxhr = v; saveState(); renderTracker(); } else { mhInput.value = state.maxhr; }
+  });
+  ftpSlider.addEventListener("input", function(e) {
+    state.ftp = Number(e.target.value); ftpValSpan.textContent = state.ftp + " Watts"; saveState(); renderTracker();
+  });
+  lthrSlider.addEventListener("input", function(e) {
+    state.lthr = Number(e.target.value); lthrValSpan.textContent = state.lthr + " bpm"; saveState(); renderTracker();
+  });
+
+  renderWorkouts();
   renderHistory();
 })();
 </script>
 </body>
 </html>
+
