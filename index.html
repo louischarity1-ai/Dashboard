@@ -1562,7 +1562,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step41 bell switch, page 2 · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step42 page 4 pairs · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1908,7 +1908,7 @@ body.no-lines .wsep { display: none; }
   var mR1 = grid(2), mR2 = grid(2), mR3 = grid(2); mR1.append(mP.box, mN.box); mR2.append(mH.box, mC.box); mR3.append(mS.box, mG.box);
   var mGps = el("div", "text-xs", "Speed, distance, gradient and elevation need GPS. Coming in the next update."); mGps.style.color = "var(--muted)";
   var mMap = el("div", ""); mMap.style.cssText = "min-height:22vh;border:1px dashed var(--line);border-radius:14px;";
-  mainSec.append(mR1, wsep(), mR2, wsep(), mR3, wsep(), mGps, mMap);
+  var mS1 = wsep(), mS2 = wsep(), mS3 = wsep(); mainSec.append(mR1, mS1, mR2, mS2, mR3, mS3, mGps, mMap);
   function updMain(np) {
     mP.v.textContent = live.hasP ? pow3() + " W" : "--";
     mN.v.textContent = np !== null ? np + " W" : "--";
@@ -1919,7 +1919,7 @@ body.no-lines .wsep { display: none; }
     var cs = stepAt(getWorkout(), state.elapsedSec).step, tgh = tgtH(cs), tgp = tgtP(cs);
     zwMH.update({ v: live.hr, on: live.hasH, judged: state.isRunning, lo: tgh ? tgh.lo : null, hi: tgh ? tgh.hi : null }); zwMP.update({ v: pow3(), on: live.hasP, judged: state.isRunning, lo: tgp ? tgp.lo : null, hi: tgp ? tgp.hi : null });
     mC.v.textContent = live.hasP ? live.cad + " rpm" : "--";
-    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus(); mapUpd();
+    var gv = gpsVals(); mS.v.textContent = gv.sp; mS.s.textContent = gv.dist + " km"; mG.v.textContent = gv.gr; mG.s.textContent = gv.gain + " m gained"; mGps.textContent = gpsStatus(); if (rideName === "main") mapUpd();
   }
   var workSec = el("section", "space-y-3 p-4 first-flush"); workSec.style.display = "none";
   var wName = el("div", "text-lg font-bold", ""), wChip = el("span", "", ""), wCnt = el("div", "font-extrabold", "");
@@ -1983,7 +1983,7 @@ body.no-lines .wsep { display: none; }
   }
   function updScreens() {
     var np = npUpd(); routeWatch(); zoneNoise();
-    if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") updExtras();
+    if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") { if (state.env === "Outdoor") updMain(np); updExtras(); }
   }
   function scrList() { return state.env === "Outdoor" ? ["main", "workout", "climb", "extras"] : ["live", "extras"]; }
   var prRow = el("div", "space-y-1"), prB = new Array();
@@ -2537,10 +2537,12 @@ body.no-lines .wsep { display: none; }
     xNow.textContent = stepChip.textContent + "  ·  " + fmtTime(inf.rem) + " left  ·  target " + tgtTxt(st) + (st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : "");
     xNext.textContent = nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " at " + tgtTxt(nx) : "Last step of the session";
     if (st.free || st.zk) { xNow.textContent = stepChip.textContent + "  ·  no time limit" + (st.zk === "hr" && st.hrBand ? "  ·  " + st.hrBand.at(0) + "-" + st.hrBand.at(1) + " bpm" : ""); xNext.textContent = ""; }
-    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = out ? "grid" : "none"; if (out) { var gv = gpsVals(); xSp.v.textContent = gv.sp; xSp.s.textContent = gpsStatus(); xGr.v.textContent = gv.gr + " %"; xEl.v.textContent = gv.gain + " m"; xDi.v.textContent = gv.dist + " km"; }
+    var out = state.env === "Outdoor"; xInBox.style.display = out ? "none" : "grid"; xOutBox.style.display = "none"; if (out) { var gv = gpsVals(); xSp.v.textContent = gv.sp; xSp.s.textContent = gpsStatus(); xGr.v.textContent = gv.gr + " %"; xEl.v.textContent = gv.gain + " m"; xDi.v.textContent = gv.dist + " km"; }
     xIA.v.textContent = tI.val.textContent; xIA.s.textContent = tI.sub.textContent; xDR.v.textContent = tD.val.textContent; xDR.s.textContent = tD.sub.textContent; xRec.v.textContent = recSpan.textContent;
     for (; live.kjIdx < live.rec.length; live.kjIdx++) { var q = live.rec.at(live.kjIdx).at(0); if (q) live.kj += q / 1000; }
     exKcal.textContent = String(Math.round(live.kj)); exKj.textContent = Math.round(live.kj) + " kJ of work";
+    if (out) { var g = gpsVals(); exOut.dist.v.textContent = g.dist + " km"; exOut.elev.v.textContent = g.gain + " m"; mS.s.textContent = mG.s.textContent = "\u00a0";
+      exOut.en.textContent = "Energy " + exKcal.textContent + " kcal (estimate)  ·  " + exKj.textContent; exOut.step.style.display = w.open ? "none" : ""; exOut.step.textContent = w.open ? "" : xNow.textContent + "  ·  " + xNext.textContent; }
     var n = live.laps.length, cur = lapStats(n - 1);
     exLap.textContent = "Lap " + n; exLapTime.textContent = fmtTime(cur.sec); exLapSub.textContent = (cur.w !== null ? cur.w + " W avg" : "-- W avg") + (cur.h !== null ? "  ·  " + cur.h + " bpm" : "");
     exLapList.innerHTML = "";
@@ -2571,6 +2573,7 @@ body.no-lines .wsep { display: none; }
     v.style.cssText = "font-size:calc(" + (big ? 34 : 20) + "px * var(--fs));line-height:1.15;white-space:nowrap;"; b.append(l, v, s); grid.appendChild(b); return { v: v, s: s };
   }
   function grid(cols) { var g = el("div", ""); g.style.cssText = "display:grid;grid-template-columns:repeat(" + cols + ",minmax(0,1fr));gap:8px;"; return g; }
+  var exOut;
   function mkExtras() {
     var sec = el("section", "space-y-3 p-4 first-flush");
     exName = el("div", "text-lg font-bold", ""); exTimes = el("div", "text-xs", ""); sec.append(exName, exTimes);
@@ -2590,7 +2593,21 @@ body.no-lines .wsep { display: none; }
     kc.style.cssText = "background:var(--tile);border-radius:16px;padding:10px 6px;text-align:center;min-width:0;";
     kc.append(el("div", "text-xs", "Energy (kcal, estimate)"), exKcal, exKj);
     sec.append(kc);
-    exLapList = el("div", "space-y-1"); exFuel = el("div", "text-xs", ""); sec.append(exFuel); extrasSec = sec; return sec;
+    exLapList = el("div", "space-y-1"); exFuel = el("div", "text-xs", ""); var mine = new Array(exName, exTimes, g3, nb, kc);
+    var hold = el("div", "space-y-2"), row4 = grid(2), xDist = mkTile("Distance", 30), xElev = mkTile("Elevation gained", 30), xEn = el("div", "text-xs text-center", ""), xStep = el("div", "text-xs text-center", "");
+    new Array(xDist, xElev).forEach(function(t) { t.box.style.cssText = "border-radius:12px;padding:5px 10px;min-width:0;height:66px;overflow:hidden;"; t.box.firstChild.style.fontSize = "calc(11px * var(--fs))"; t.s.style.display = "none"; });
+    xEn.style.color = xStep.style.color = "var(--muted)"; row4.append(xDist.box, xElev.box);
+    var h1 = wsep(), h2 = wsep(), h3 = wsep(); hold.append(h1, h2, h3, row4, wsep(), xEn, xStep); sec.append(hold);
+    exOut = { mine: mine, hold: hold, h1: h1, h2: h2, h3: h3, dist: xDist, elev: xElev, en: xEn, step: xStep };
+    sec.append(exFuel); extrasSec = sec; return sec;
+  }
+  function placeRows() {
+    var mineOut = rideName === "extras" && state.env === "Outdoor";
+    if (mineOut) { exOut.hold.insertBefore(mR1, exOut.h1); exOut.hold.insertBefore(mR2, exOut.h2); exOut.hold.insertBefore(mR3, exOut.h3); }
+    else { mainSec.insertBefore(mR1, mS1); mainSec.insertBefore(mR2, mS2); mainSec.insertBefore(mR3, mS3); }
+    var out = state.env === "Outdoor"; exOut.hold.style.display = out ? "" : "none";
+    exOut.mine.forEach(function(n) { n.style.display = out ? "none" : ""; });
+    extrasSec.className = out ? mainSec.className : "space-y-3 p-4 first-flush";
   }
   function showScreen(i) {
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
@@ -2600,7 +2617,7 @@ body.no-lines .wsep { display: none; }
     if (rideName === "workout") chartHolder.append(tChartWrap); else trackerSec.insertBefore(tChartWrap, liveSec);
     dotEls.forEach(function(d, k) { d.style.display = k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
     if (tabs.ride.style.display !== "none") window.scrollTo(0, 0); updBell();
-    renderTracker(); updScreens();
+    placeRows(); renderTracker(); updScreens();
   }
   var swX = 0, swY = 0, swOk = false;
   var drawers = new Array();
