@@ -1062,7 +1062,7 @@ body.no-lines .wsep { display: none; }
   });
   var btnUse = el("button", "bg-emerald-600", "Log this ride");
   var lvBtns = el("div", "lv-btns"); lvBtns.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;";
-  new Array(btnConnP, btnConnH, btnUse).forEach(function(b) { b.style.cssText = "padding:9px 6px;white-space:normal;line-height:1.15;font-size:calc(13px * var(--fs));"; if (b === btnUse) lvBtns.appendChild(b); });
+  new Array(btnConnP, btnConnH, btnUse).forEach(function(b) { b.style.cssText = "padding:9px 6px;white-space:normal;line-height:1.15;font-size:calc(13px * var(--fs));"; });
   btnUse.style.gridColumn = "1 / -1";
   var lvMsg = el("div", "text-xs text-slate-400 live-msg");
   var stTiles = el("div", ""); stTiles.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px;";
@@ -1324,7 +1324,6 @@ body.no-lines .wsep { display: none; }
   function needRide() { if (!live.rec.length) { recMsg.textContent = "Nothing recorded yet. Connect a sensor and press Start."; return true; } recMsg.textContent = ""; return false; }
 
   var recSec = el("section", "space-y-3 rec-sec");
-  recSec.append(el("h2", "text-base font-bold", "Ride recording"));
   var recInfo = el("div", "text-xs text-slate-400", "No ride recorded yet. Connect a sensor and press Start.");
   var recFound = el("div", "space-y-2"); recFound.style.display = "none";
   var recFoundTxt = el("div", "text-sm font-bold", "");
@@ -1339,7 +1338,7 @@ body.no-lines .wsep { display: none; }
   var bTcx = el("button", "", "Ride TCX"), bCsv = el("button", "", "Ride CSV"), bJson = el("button", "", "Ride JSON");
   var bShare = el("button", "", "Share TCX"), bBackup = el("button", "", "Backup all data"), bDiscard = el("button", "", "Discard ride");
   var recMsg = el("div", "text-xs text-slate-400 live-msg");
-  recSec.append(recInfo, recFound, rowOf(new Array(bDiscard)), recMsg);
+  recSec.append(recFound, recMsg);
   bTcx.addEventListener("click", function() { if (!needRide()) saveFile("ride-" + stamp() + ".tcx", "application/vnd.garmin.tcx+xml", buildTcx()); });
   bCsv.addEventListener("click", function() { if (!needRide()) saveFile("ride-" + stamp() + ".csv", "text/csv", buildCsv()); });
   bJson.addEventListener("click", function() { if (!needRide()) saveFile("ride-" + stamp() + ".json", "application/json", buildJson()); });
@@ -1469,7 +1468,7 @@ body.no-lines .wsep { display: none; }
     recSpan.textContent = fmtTime(live.sec);
   }
   btnUse.addEventListener("click", function() {
-    if (!live.sec) { lvMsg.textContent = "No ride data yet. Connect a sensor, then press Start on the tracker."; return; }
+    if (!live.sec) { expMsg.textContent = "No ride data yet. Connect a sensor, then press Start on the tracker."; return; }
     var w = getWorkout(), sum = function(a) { return a.reduce(function(s, x) { return s + x; }, 0); };
     inDate.value = new Date().toISOString().slice(0, 10);
     inEnv.value = w.env; inCat.value = w.cat.name; inName.value = w.title;
@@ -1477,7 +1476,7 @@ body.no-lines .wsep { display: none; }
     if (live.rideH.length) inHr.value = Math.round(sum(live.rideH) / live.rideH.length);
     inDur.value = Math.max(1, Math.round(live.sec / 60));
     inRpe.value = w.dm ? w.dm.rpe : w.cat.rpe;
-    lvMsg.textContent = "Ride log filled in. Check RPE, then tap Save to log.";
+    expMsg.textContent = "Ride log filled in. Open Data, check RPE, then tap Save to log.";
     showTab("data");
     openLog(); form.scrollIntoView({ behavior: "smooth" });
   });
@@ -1547,7 +1546,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step36 running lap · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step37 log in Export · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1853,7 +1852,8 @@ body.no-lines .wsep { display: none; }
   }
   var exFat = mkFat();
   var expMsg = el("div", "text-xs live-msg"), exMsg = el("div", "text-xs live-msg"), expBox = el("div", "space-y-3");
-  expBox.append(rowOf(new Array(bTcx, bCsv, bJson)), rowOf(new Array(bShare, bBackup)), expMsg);
+  btnUse.className = "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold";
+  expBox.append(btnUse, rowOf(new Array(bTcx, bCsv, bJson)), rowOf(new Array(bShare, bBackup)), expMsg);
   var dsc = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
   Object.defineProperty(recMsg, "textContent", { configurable: true, get: function() { return dsc.get.call(this); }, set: function(v) { dsc.set.call(this, v); expMsg.textContent = v; exMsg.textContent = v; } });
   var expBtn = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Export"), disBtn = el("button", "w-full px-4 py-2 rounded-xl text-xs font-bold", "Discard ride");
