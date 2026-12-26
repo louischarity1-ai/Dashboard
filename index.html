@@ -1547,7 +1547,7 @@ body.no-lines .wsep { display: none; }
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step34 top bar and dock · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step35 fixed bell · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2159,38 +2159,13 @@ body.no-lines .wsep { display: none; }
   bellBtn.style.cssText = "position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:54px;height:54px;padding:0;border-radius:50%;background:#fff;color:#F97401;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;z-index:75;touch-action:manipulation;";
   bellBtn.setAttribute("aria-label", "Ring bell"); document.body.append(bellBtn);
   bellBtn.style.touchAction = "none";
-  var bellDrag = null, bellFx = null, bellFy = null;
-  try { var bpz = JSON.parse(localStorage.getItem("cyc_bellpos_v1")); if (bpz && typeof bpz.x === "number" && typeof bpz.y === "number") { bellFx = bpz.x; bellFy = bpz.y; } } catch (e) {}
-  function bellBox() { var tb = document.getElementById("topbar"), bn = document.getElementById("bottomnav"); return { l: 6, r: window.innerWidth - 58 - 6, t: (tb ? tb.getBoundingClientRect().bottom : 90) + 4, b: window.innerHeight - (bn ? bn.offsetHeight : 60) - 58 - 4 }; }
-  function bellPlace() {
-    var bx = bellBox();
-    if (bellFx === null) { if (!dkSlot) return; var sr = dkSlot.getBoundingClientRect(); if (!sr.width) return; bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto"; bellBtn.style.left = sr.left + "px"; bellBtn.style.top = sr.top + "px"; return; }
-    bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto";
-    bellBtn.style.left = Math.round(bx.l + bellFx * Math.max(0, bx.r - bx.l)) + "px"; bellBtn.style.top = Math.round(bx.t + bellFy * Math.max(0, bx.b - bx.t)) + "px";
-  }
-  bellBtn.style.userSelect = "none"; bellBtn.style.webkitUserSelect = "none"; bellBtn.style.webkitTouchCallout = "none";
+  var bellFx = null;
+  function bellPlace() { if (!dkSlot) return; var sr = dkSlot.getBoundingClientRect(); if (!sr.width) return; bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto"; bellBtn.style.left = sr.left + "px"; bellBtn.style.top = sr.top + "px"; }
+  bellBtn.style.userSelect = "none"; bellBtn.style.webkitUserSelect = "none"; bellBtn.style.webkitTouchCallout = "none"; bellBtn.style.touchAction = "manipulation";
   bellBtn.addEventListener("contextmenu", function(e) { e.preventDefault(); });
-  function bellIdle() { if (bellDrag) clearTimeout(bellDrag.timer); bellBtn.style.transform = ""; }
-  bellBtn.addEventListener("pointerdown", function(e) {
-    bellIdle(); var r = bellBtn.getBoundingClientRect(), d = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, armed: false, moved: false, sx: e.clientX, sy: e.clientY };
-    d.timer = setTimeout(function() { d.armed = true; bellBtn.style.transform = "scale(1.25)"; }, 500); bellDrag = d;
-    try { bellBtn.setPointerCapture(e.pointerId); } catch (x) {}
-  });
-  bellBtn.addEventListener("pointermove", function(e) {
-    if (!bellDrag || e.pointerId !== bellDrag.id || !bellDrag.armed) return;
-    if (!bellDrag.moved && Math.abs(e.clientX - bellDrag.sx) + Math.abs(e.clientY - bellDrag.sy) < 12) return;
-    bellDrag.moved = true; var bx = bellBox(), x = Math.max(bx.l, Math.min(bx.r, e.clientX - bellDrag.ox)), y = Math.max(bx.t, Math.min(bx.b, e.clientY - bellDrag.oy));
-    bellFx = bx.r > bx.l ? (x - bx.l) / (bx.r - bx.l) : 0; bellFy = bx.b > bx.t ? (y - bx.t) / (bx.b - bx.t) : 0; bellPlace();
-  });
-  function bellEnd(e, ok) { if (!bellDrag || e.pointerId !== bellDrag.id) return; var d = bellDrag; bellIdle(); bellDrag = null; if (d.moved) { try { localStorage.setItem("cyc_bellpos_v1", JSON.stringify({ x: bellFx, y: bellFy })); } catch (x) {} } else if (ok) ringBell(true); }
-  bellBtn.addEventListener("pointerup", function(e) { bellEnd(e, true); });
-  bellBtn.addEventListener("pointercancel", function(e) { bellEnd(e, false); });
-  bellBtn.addEventListener("click", function(e) { if (e.detail === 0) ringBell(true); });
-  window.addEventListener("resize", bellPlace); setTimeout(bellPlace, 0);
-  var bellReset = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", "Reset");
-  bellReset.addEventListener("click", function() { bellFx = null; bellFy = null; try { localStorage.removeItem("cyc_bellpos_v1"); } catch (e) {} bellPlace(); });
-  trow("Bell position (hold to move, Reset docks it)", bellReset);
-  function updBell() { bellBtn.style.display = (tabs.ride.style.display !== "none" && state.env === "Outdoor") ? "flex" : "none"; if (dkSlot) { dkSlot.style.display = (bellBtn.style.display === "flex" && bellFx === null) ? "block" : "none"; bellPlace(); } }
+  bellBtn.addEventListener("click", function() { ringBell(true); });
+  window.addEventListener("resize", bellPlace);
+  function updBell() { var on = tabs.ride.style.display !== "none"; bellBtn.style.display = on ? "flex" : "none"; if (dkSlot) { dkSlot.style.display = on ? "block" : "none"; bellPlace(); } }
   function mkSeg(opts, get, set) {
     var box = el("div", "flex flex-wrap gap-1"), bs = new Array();
     function sync() { bs.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === get()); }); }
@@ -2694,7 +2669,7 @@ body.no-lines .wsep { display: none; }
     }
     var h = bottomnav.offsetHeight;
     if (h !== dkH) { dkH = h; document.documentElement.style.setProperty("--dockh", h + "px"); dotsBox.style.bottom = (h + 6) + "px"; bellPlace(); lkSize(); }
-    if (tipEl) tipEl.style.bottom = (h + 14) + "px";
+    bellPlace(); if (tipEl) tipEl.style.bottom = (h + 14) + "px";
     tbTime.textContent = hms((run || begun) ? Math.max(live.sec, state.elapsedSec) : 0); 
     var n = live.laps.length;
     if (n > 1) { var s = lapStats(n - 2); tbLap.textContent = "Prev Lap " + (n - 1) + " · " + fmtTime(s.sec) + " · " + (s.w === null ? "--" : s.w) + "W"; } else tbLap.textContent = "Lap 1 · 00:00";
@@ -3120,3 +3095,4 @@ body.no-lines .wsep { display: none; }
 </script>
 </body>
 </html>
+
