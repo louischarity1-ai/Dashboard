@@ -1647,7 +1647,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step56 roads · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step57 layout · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2157,7 +2157,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   mapBtn("Fit", 90, function() { mapAuto = false; mapZ = 4; });
   mapBtn("Auto", 132, function() { mapAuto = true; }); mapBtn("Head", 174, function() { mapHead = !mapHead; keep("cyc_head_v1", mapHead ? "1" : "0"); }); syncMapBtns();
   var bMap = el("button", "ctl-sec", "Map"); bMap.style.cssText = "position:absolute;right:8px;top:6px;width:50px;height:34px;padding:0;border-radius:10px;font-size:15px;"; mWrap.append(bMap);
-  function mapH() { if (rideName === "all") return 212; var r = mCan.getBoundingClientRect(), below = Math.max(0, mainSec.getBoundingClientRect().bottom - r.bottom), avail = window.innerHeight - bottomnav.offsetHeight - (r.top + window.scrollY) - below - 22; return Math.round(Math.max(150, Math.min(340, avail))); }
+  function mapH() { var all = rideName === "all", sec = all ? allSec : mainSec, r = mCan.getBoundingClientRect(), below = Math.max(0, sec.getBoundingClientRect().bottom - r.bottom), avail = window.innerHeight - bottomnav.offsetHeight - (r.top + window.scrollY) - below - 30; return Math.round(Math.max(all ? 180 : 150, Math.min(all ? 440 : 340, avail))); }
   var mapTiles = false; try { mapTiles = localStorage.getItem("cyc_maptiles_v1") === "on"; } catch (e) {}
   var tileC = new Map(), tileWait = false, stSeg = null;
   bMap.addEventListener("click", function() { mapTiles = !mapTiles; keep("cyc_maptiles_v1", mapTiles ? "on" : "off"); if (stSeg) stSeg.sync(); mapDraw(); });
@@ -2526,8 +2526,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function cyy(e) { return PT + PH - (e - emin) / (emax - emin) * PH; }
   function gcol(g) { return g < -1 ? "#80BEE0" : g < 3 ? "#8DC188" : g < 6 ? "#E3B341" : g < 9 ? "#F97401" : "#B3402A"; }
   function chH() {
-    if (rideName === "all") return 80;
-    var top = chHost.getBoundingClientRect().top + window.scrollY, after = chBox.getBoundingClientRect().bottom - chHost.getBoundingClientRect().bottom, extra = climbSec.getBoundingClientRect().bottom - chBox.getBoundingClientRect().bottom;
+    var all = rideName === "all", sec = climbSec;
+    if (all) return Math.round(Math.max(80, Math.min(140, window.innerHeight * 0.16)));
+    var top = chHost.getBoundingClientRect().top + window.scrollY, after = chBox.getBoundingClientRect().bottom - chHost.getBoundingClientRect().bottom, extra = sec.getBoundingClientRect().bottom - chBox.getBoundingClientRect().bottom;
     return Math.round(Math.max(100, Math.min(380, window.innerHeight - bottomnav.offsetHeight - top - after - extra - 30)));
   }
   function chartBuild() {
@@ -3479,7 +3480,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   /* STEP 53: turn strip on outdoor pages, flashing at 500, 200 and 30 m */
   (function() {
     var ov = el("div", ""), ar = nxArr.cloneNode(true), tx = el("div", "font-bold", ""), turnD = null, lvl = 0, timer = null;
-    ov.id = "turnStrip"; ov.style.cssText = "position:fixed;left:8px;right:8px;z-index:40;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--cardsolid,#fff);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;";
+    ov.id = "turnStrip"; ov.style.cssText = "position:relative;display:none;align-items:center;gap:10px;padding:4px 10px;border-radius:14px;color:var(--ink);pointer-events:none;";
     tx.style.fontSize = "calc(22px * var(--fs))"; ov.append(ar); document.body.append(ov);
     function targets() { return new Array(ov, nxBar, turnBox); }
     function clear() { clearInterval(timer); timer = null; targets().forEach(function(x) { x.classList.remove("tf1", "tf2"); }); }
@@ -3492,9 +3493,17 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     col.append(tx, sub); ov.append(col);
     function place(page, show) {
       ov.style.display = show && page ? "flex" : "none";
-      new Array(workSec, climbSec).forEach(function(p) { var me = show && p === page; p.style.zoom = me ? "0.85" : ""; p.style.paddingTop = me ? Math.ceil((ov.offsetHeight + 8) / 0.85) + "px" : ""; });
-      if (show && page) ov.style.top = (document.getElementById("topbar").getBoundingClientRect().bottom + 4) + "px";
+      if (page && page.firstChild !== ov) page.prepend(ov);
       ov.style.pointerEvents = wasHold ? "auto" : "none";
+      fitPage();
+    }
+    function fitPage() {
+      if (state.env !== "Outdoor") return;
+      var box = workSec.offsetParent ? workSec : extrasSec.offsetParent ? exOut.hold : null; if (!box) return;
+      var nav = document.getElementById("bottomnav"), h = Math.floor(nav.getBoundingClientRect().top - 30 - box.getBoundingClientRect().top - window.scrollY - (box === workSec ? 0 : extrasSec.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom));
+      if (h < 200) return;
+      box.style.display = "flex"; box.style.flexDirection = "column"; box.style.height = h + "px";
+      Array.from(box.children).forEach(function(k) { if (k === ov || k === turnBox || k.offsetHeight < 30) return; k.style.flex = "1 1 auto"; k.style.minHeight = "0"; k.style.alignContent = "center"; });
     }
     var dirBtns = new Array(), row = el("div", "flex items-center justify-between gap-2"), seg = el("div", "flex gap-1");
     function setDir(off) { dirOff = off; dirBtns.forEach(function(b, i) { b.classList.toggle("pal-on", (i === 1) === off); }); if (!off) turnBox.textContent = ""; }
