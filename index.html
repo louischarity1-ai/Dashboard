@@ -849,7 +849,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var statBal = el("div", "text-sm sm:text-base font-bold text-slate-900", "0L / 0H");
   var statCnt = el("div", "text-sm sm:text-base font-bold text-slate-900", "0 Sessions");
   var s1 = el("div"); s1.append(el("div", "text-[11px] text-slate-500 font-medium", "Total time"), statDur);
-  var s2 = el("div", "border-x border-slate-200"); s2.append(el("div", "text-[11px] text-slate-500 font-medium", "80/20 balance"), statBal);
+  var s2 = el("div", "border-x border-slate-200"); s2.append(el("div", "text-[11px] text-slate-500 font-medium", "Balance (aim 80/20)"), statBal);
   var s3 = el("div"); s3.append(el("div", "text-[11px] text-slate-500 font-medium", "Rides logged"), statCnt);
   sumSec.append(s1, s2, s3);
 
@@ -1645,7 +1645,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step46 new font · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step51 indoor page 2 · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -1685,7 +1685,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var presSec = el("section", "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3");
   var nProto = 0; Object.keys(PROTOCOLS).forEach(function(k) { nProto += PROTOCOLS[k].Indoor.length + PROTOCOLS[k].Outdoor.length; });
   var curBox = el("div", "space-y-2"), chgBox = el("div", "space-y-3"), presRes = el("div", "space-y-2");
-  presSec.append(el("h2", "text-base font-bold text-slate-900 no-hl", "Today's session"), el("p", "text-xs text-slate-500", nProto + " protocols. A star (*) marks formats tested in published training studies."), curBox, chgBox);
+  presSec.append(curBox, chgBox);
   function profile(w, h) {
     var d = el("div", ""), mx = 120;
     d.style.cssText = "display:flex;align-items:flex-end;gap:1px;width:100%;height:" + h + "px;";
@@ -1698,19 +1698,18 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     });
     return d;
   }
-  var bldBox = el("div", "space-y-3");
+  var prRow, modeSeg, bldBox = el("div", "space-y-3");
   presSec.append(bldBox);
-  function presOpen(v) { var m = v === true ? "chg" : (v === false ? "cur" : v); chgBox.style.display = m === "chg" ? "" : "none"; curBox.style.display = m === "cur" ? "" : "none"; bldBox.style.display = m === "bld" ? "" : "none"; if (m === "chg") presRender(); if (m === "bld") bldRender(); }
+  function presOpen(v) { var m = v === true ? "chg" : (v === false ? "cur" : v); chgBox.style.display = m === "chg" ? "" : "none"; curBox.style.display = m === "cur" ? "" : "none"; bldBox.style.display = m === "bld" ? "" : "none"; if (m === "chg") presRender(); if (m === "bld") bldRender(); bldOn = m === "bld"; if (prRow) prRow.style.display = bldOn ? "none" : ""; if (modeSeg) modeSeg.sync(); }
+  var bldOn = false;
   function presCur() {
     if (!curBox) return;
     var w = getWorkout(); curBox.innerHTML = "";
     curBox.append(el("div", "font-bold text-slate-900", (STARS[w.title] ? "* " : "") + w.title),
-      el("div", "text-xs text-slate-500", w.env + " · " + CSHORT[w.cat.id] + " · " + Math.round(w.totalSec / 60) + " min"), profile(w, 40),
-      el("p", "text-xs text-slate-600 leading-relaxed", w.desc));
-    var row = el("div", "flex gap-2"), bc = el("button", "px-4 py-2 rounded-xl text-xs font-bold", "Change"), bs = el("button", "px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs", "Log this session");
+      el("div", "text-xs text-slate-500", w.env + " · " + CSHORT[w.cat.id] + " · " + Math.round(w.totalSec / 60) + " min"), el("p", "text-xs text-slate-600 leading-relaxed", w.desc));
+    var row = el("div", "flex gap-2"), bc = el("button", "px-4 py-2 rounded-xl text-xs font-bold", "Select protocol"), bs = el("button", "px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs", "Log");
     bc.addEventListener("click", function() { presOpen(true); }); bs.addEventListener("click", function() { btnSend.click(); });
-    row.append(bc, bs); curBox.append(row);
-    var bb = el("button", "pal-btn w-full px-4 py-2 rounded-xl text-xs font-bold", "Build your own session"); bb.addEventListener("click", function() { presOpen("bld"); }); curBox.append(bb);
+    bc.style.flex = bs.style.flex = "1"; row.append(bc, bs); curBox.prepend(row, el("p", "text-xs text-slate-500", nProto + " protocols. A star (*) marks formats tested in published training studies."));
   }
   function presChips(label, opts, key) {
     var box = el("div"), row = el("div", "flex flex-wrap gap-1.5"), btns = new Array();
@@ -2066,14 +2065,13 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   function updScreens() {
     var np = npUpd(); routeWatch(); zoneNoise();
-    if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") { if (state.env === "Outdoor") updMain(np); updExtras(); }
+    if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "extras") { if (state.env === "Outdoor") updMain(np); else updNow(); updExtras(); }
   }
   function scrList() { return state.env === "Outdoor" ? ["main", "workout", "climb", "extras"] : ["live", "extras"]; }
-  var prRow = el("div", "space-y-1"), prB = new Array();
-  prRow.append(el("div", "text-xs font-semibold text-slate-700", "Main number in a session (outdoor Workout screen and voice cues)"));
+  prRow = el("div", "space-y-1"); var prB = new Array();
   var prBtns = el("div", "flex gap-1.5"); prRow.append(prBtns);
   function syncPr() { prB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === primary); }); }
-  new Array(new Array("power", "3-second power"), new Array("hr", "Heart rate")).forEach(function(o) {
+  new Array(new Array("power", "Use Power Zones"), new Array("hr", "Use HR Zones")).forEach(function(o) {
     var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", o.at(1));
     b.addEventListener("click", function() { primary = o.at(0); try { localStorage.setItem("cyc_primary_v1", primary); } catch (e) {} applyPrimary(); syncPr(); });
     prB.push({ b: b, v: o.at(0) }); prBtns.append(b);
@@ -2587,7 +2585,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     }
   }
   var modeSec = el("section", "space-y-3 p-4"), modeBody = el("div", "space-y-3"), modeMsg = el("div", "text-xs", "");
-  var modeSeg = mkSeg(new Array(new Array("session", "Session"), new Array("free", "Free ride"), new Array("zone", "Zone ride")), function() { return state.mode; }, function(v) { setMode(v); });
+  modeSeg = mkSeg(new Array(new Array("free", "Free ride"), new Array("zone", "Zone ride"), new Array("session", "Sessions"), new Array("bld", "Build your own")), function() { return bldOn ? "bld" : state.mode; }, function(v) {
+    var m = v === "bld" ? "session" : v;
+    if (m !== state.mode) { setMode(m); if (state.mode !== m) return; }
+    presOpen(v === "bld" ? "bld" : "cur");
+  });
   modeSec.append(el("h2", "text-base font-bold", "Ride type"), modeSeg, modeBody, modeMsg);
   function setMode(m) {
     if (state.isRunning) { modeMsg.textContent = "Pause the timer before changing ride type."; return; }
@@ -2656,7 +2658,6 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       b.append(l, s); b.addEventListener("click", function() { o.at(2).click(); });
       box.append(b, d); sec.append(box); sensViews.push({ kind: o.at(0), st: s, dev: d });
     });
-    sec.append(el("p", "text-xs", "Cadence comes from the power meter. Saved sensors reconnect automatically when you open the app."));
     updateSens(); return sec;
   }
   var tipEl = null;
@@ -2758,12 +2759,30 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     exOut.mine.forEach(function(n) { n.style.display = out ? "none" : ""; });
     extrasSec.className = out ? mainSec.className : "space-y-3 p-4 first-flush";
   }
+  /* STEP 51: indoor page 2 = page 1 plus current and next step */
+  var inNow = el("div", ""), inA = el("div", "font-bold", ""), inB = el("div", "", "");
+  inNow.style.cssText = "display:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:4px 0;color:var(--ink);font-size:calc(15px * var(--fs));";
+  inNow.append(inA, inB);
+  function zoneTxt(q) {
+    if (q.max) return "Max effort";
+    if ((primary === "hr" && q.zk !== "power") || q.zk === "hr") { var h = hrTarget(q); return "HR Z" + hz(Math.round(h / state.lthr * 100)) + " · " + (q.hrBand ? q.hrBand.at(0) + "-" + q.hrBand.at(1) : h) + " bpm"; }
+    var k = 1; while (k < 6 && q.ftpPct > PZR[k][1]) k++;
+    return "Power Z" + k + " · " + Math.round(q.ftpPct / 100 * state.ftp) + " W";
+  }
+  function updNow() {
+    var w = getWorkout(), inf = stepAt(w, state.elapsedSec), st = inf.step, nx = w.steps.at(inf.index + 1);
+    inA.textContent = st.free ? "Now: Free ride, no target" : "Now: " + st.name + " · " + zoneTxt(st);
+    inB.textContent = w.open ? "" : nx ? "Next: " + nx.name + ", " + shortDur(nx.durationSec) + " · " + zoneTxt(nx) : "Last step of the session";
+  }
   function showScreen(i) {
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
-    var lv = rideName === "live" ? "" : "none";
+    var in2 = rideName === "extras" && state.env !== "Outdoor";
+    var lv = rideName === "live" || in2 ? "" : "none";
+    if (in2) { trackerSec.insertBefore(inNow, liveSec); }
+    inNow.style.display = in2 ? "" : "none";
     trackerSec.style.display = lv;
-    mainSec.style.display = rideName === "main" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" ? "" : "none";
-    if (rideName === "workout") chartHolder.append(tChartWrap); else trackerSec.insertBefore(tChartWrap, liveSec);
+    mainSec.style.display = rideName === "main" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" && !in2 ? "" : "none";
+    if (rideName === "workout") chartHolder.append(tChartWrap); else trackerSec.insertBefore(tChartWrap, in2 ? inNow : liveSec);
     dotEls.forEach(function(d, k) { d.style.display = k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
     if (tabs.ride.style.display !== "none") window.scrollTo(0, 0); updBell();
     placeRows(); renderTracker(); updScreens();
@@ -2780,7 +2799,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     ov.openIt = function() { drawers.forEach(function(d) { d.style.display = "none"; }); ov.style.display = "block"; };
     drawers.push(ov); document.body.append(ov); return ov;
   }
-  var dispDrawer = mkDrawer("Settings", new Array(mkSensorCard(), themeSec)), ridDrawer = mkDrawer("Rider profile", new Array(baseSec)), expDrawer = mkDrawer("Export", new Array(expBox));
+  var menuSens, dispDrawer = mkDrawer("Settings", new Array(menuSens = mkSensorCard(), themeSec)), ridDrawer = mkDrawer("Rider profile", new Array(baseSec)), expDrawer = mkDrawer("Export", new Array(expBox));
   var topbar = el("div", ""); topbar.id = "topbar";
   var brand = el("div", ""); brand.innerHTML = '<div style="font-size:17px;font-weight:800;line-height:1.1">Étape Scientifique</div><div style="font-size:10px;opacity:.6;letter-spacing:.06em">Cycling Cockpit</div>';
   var tools = el("div", ""); tools.style.cssText = "display:flex;gap:6px;";
@@ -3110,9 +3129,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     });
     var tot = low + high;
     var lp = tot ? Math.round((low / tot) * 100) : 0;
-    statDur.textContent = totalMin + " min";
-    statBal.textContent = lp + "L / " + (tot ? 100 - lp : 0) + "H";
-    statCnt.textContent = state.logs.length + " Sessions";
+    statDur.textContent = totalMin < 60 ? totalMin + " min" : Math.floor(totalMin / 60) + " h " + Math.round(totalMin % 60);
+    statBal.textContent = "Easy " + lp + " · Hard " + (tot ? 100 - lp : 0);
+    statCnt.textContent = String(state.logs.length);
 
     tableWrap.innerHTML = "";
     if (!state.logs.length) {
@@ -3306,6 +3325,43 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
 
   renderWorkouts();
   renderHistory();
+  /* STEP 48: data page order and spacing */
+  (function() {
+    var hist = hTop.closest("section"), exH = exportSec.querySelector("h2"), exP = exportSec.querySelector("p");
+    tabs.data.prepend(recSec, exportSec, sumSec, hist, logSec); tabs.data.style.gap = "4px";
+    new Array(exportSec, hist, logSec).forEach(function(x) { x.style.padding = "10px 16px"; });
+    hTitles.style.cssText = "position:relative;width:100%;";
+    var ar = hTitles.querySelector("span"); if (ar) ar.style.cssText = "position:absolute;right:0;top:4px;";
+    disBtn.style.cssText = "display:block;margin:6px auto 0;width:auto;padding:6px 14px;background:none !important;border:0 !important;box-shadow:none !important;color:var(--muted) !important;text-decoration:underline;";
+    function upd() {
+      var has = live.rec.length > 0, t = has ? "Export" : "Backup all data", d = has && exMsg.textContent.indexOf("Tap Discard") === 0 ? "Tap again to discard" : "Discard ride";
+      exH.style.display = exP.style.display = has ? "" : "none"; disBtn.style.display = has ? "block" : "none";
+      if (expBtn.textContent !== t) expBtn.textContent = t;
+      if (disBtn.textContent !== d) disBtn.textContent = d;
+    }
+    upd(); setInterval(upd, 500);
+  })();
+  /* STEP 49: grouped menu */
+  (function() {
+    function row(n) { return Array.from(themeSec.children).find(function(r) { return r.firstChild && r.firstChild.textContent === n; }); }
+    function group(name, items) {
+      var d = el("details", ""), sm = el("summary", "", name), box = el("div", "space-y-3");
+      sm.style.cssText = "font-size:16px;font-weight:800;padding:13px 4px;cursor:pointer;display:flex;justify-content:space-between;";
+      sm.append(el("span", "", "▸")); box.style.padding = "4px 4px 14px";
+      d.addEventListener("toggle", function() { sm.lastChild.textContent = d.open ? "▾" : "▸"; });
+      items.forEach(function(x) { if (x) box.append(x); });
+      d.style.borderTop = "1px solid rgba(128,128,128,.3)"; d.append(sm, box); return d;
+    }
+    function rows(list) { return list.split("|").map(row); }
+    var night = row("Night mode");
+    var alerts = group("Alerts and sound", rows("Bell|Bell sound (tap to hear)|Bell pattern|Bell pitch|Bell volume|Sound cues|Voice cues|Turn voice cues|Say Off route aloud|Sound in silent mode|Zone sounds (zone and free rides)|Fuel alert"));
+    var look = group("Appearance", rows("Font|Text size|Banner colour|Bar widths|Window lines|Zone display"));
+    var map = group("Map", rows("Street map"));
+    menuSens.append(btnForget);
+    themeSec.remove();
+    var more = group("More", Array.from(themeSec.children).filter(function(x) { return x !== night && x.tagName !== "H2"; }));
+    menuExp.before(night, menuSens, group("Rider profile", new Array(baseSec)), alerts, look, map, more);
+  })();
 })();
 </script>
 </body>
