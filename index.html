@@ -232,6 +232,8 @@ body.no-lines .wsep { display: none; }
 html[data-font="new"] body,html[data-font="new"] body *{font-family:EtNarrow,-apple-system,sans-serif !important}
 html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;font-size:28px !important}
 </style>
+<style>html body .tf1, html body .tf1 * { background:#000 !important; color:#fff !important; } html body .tf2, html body .tf2 * { background:#fff !important; color:#000 !important; }</style>
+<style>.holdable{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.holding::after{content:"";position:absolute;left:0;bottom:0;height:7px;width:100%;background:#F97401;transform-origin:left;animation:holdfill 2s linear forwards}@keyframes holdfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}</style>
 </head>
 <body>
   <div id="app"></div>
@@ -1645,7 +1647,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step52 route page · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step54 off route · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2235,6 +2237,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       }
     }
     line(trk, cv("--ink"), 3);
+    if (route) route.turns.forEach(function(t) {
+      var j = 0; while (j < route.pts.length - 1 && route.cum[j] < t.d + 25) j++;
+      var a = P(new Array(t.la, t.lo)), b = P(new Array(route.pts[j][0], route.pts[j][1])), an = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      x.save(); x.translate(a[0], a[1]); x.rotate(an); x.beginPath(); x.moveTo(20, 0); x.lineTo(6, -10); x.lineTo(6, -4); x.lineTo(-6, -4); x.lineTo(-6, 4); x.lineTo(6, 4); x.lineTo(6, 10); x.closePath();
+      x.fillStyle = "#fff"; x.strokeStyle = "#222"; x.lineWidth = 2; x.fill(); x.stroke(); x.restore();
+    });
     if (route && nextT) { var q = P(new Array(nextT.la, nextT.lo)); x.strokeStyle = "#B3402A"; x.lineWidth = 3; x.beginPath(); x.arc(q[0], q[1], 9, 0, 6.3); x.stroke(); }
     if (cur) {
       var m = P(c0), ang = gps.hd === null ? null : (hu ? 0 : gps.hd * Math.PI / 180); x.fillStyle = crumb ? "#F97401" : "#1F6FA8"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath();
@@ -2254,12 +2262,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function mapUpd() {
     nextT = null; nextDist = 1e9; mapOffM = 0; mapProg = -1; var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null;
     if (route && cur) {
-      var nr = routeNear(cur.lat, cur.lon), prog = route.cum[nr.i]; nxBar.style.display = "flex"; mapOffM = nr.off;
-      if (nr.off > 50) { nxArr.style.display = "none"; nxT1.textContent = "Off route (" + fmtD(nr.off) + ")"; nxT2.textContent = "Head back to the orange line"; }
+      var nr = routeNear(cur.lat, cur.lon), prog = route.cum[nr.i]; nxBar.style.display = dirOff ? "none" : "flex"; mapOffM = nr.off;
+      if (nr.off > 50) { nxArr.style.display = "none"; nxT1.textContent = "Return to route (" + fmtD(nr.off) + " off)"; nxT2.textContent = "Hold 2 s to pause directions"; }
       else {
         nxArr.style.display = ""; mapProg = nr.i;
         for (var i = 0; i < route.turns.length; i++) if (route.turns[i].d > prog + 3) { nextT = route.turns[i]; break; }
-        if (nextT) { nextDist = nextT.d - prog; nxArr.style.transform = "rotate(" + nextT.a + "deg)"; nxT1.textContent = turnWord(nextT.a) + " in " + fmtD(nextDist); }
+        if (nextT) { nextDist = nextT.d - prog; nxArr.style.transform = "rotate(" + nextT.a + "deg)"; nxT1.textContent = turnWord(nextT.a) + (nextDist <= 30 ? " now" : " in " + fmtD(nextDist)); }
         else { nxArr.style.transform = "rotate(0deg)"; nxT1.textContent = "No more turns"; }
         nxT2.textContent = fmtD(route.len - prog) + " to go";
       }
@@ -2364,19 +2372,21 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   trow("Bell volume", mkSlider(0.2, 1.5, 0.05, function() { return bellVol; }, function(v) { bellVol = v; keep("cyc_bellvol_v1", String(v)); }, function(v) { return Math.round(v * 100) + "%"; }, function() { ringBell(true); }));
   trow("Turn voice cues", mkSeg(new Array(new Array("off", "Off"), new Array("turns", "Turns only"), new Array("all", "All turns")), function() { return tvMode; }, function(v) { tvMode = v; keep("cyc_turnvoice_v1", v); }));
   trow("Say Off route aloud", mkSeg(new Array(new Array("off", "Off"), new Array("on", "On")), function() { return offVoice ? "on" : "off"; }, function(v) { offVoice = v === "on"; keep("cyc_offvoice_v1", v); }));
-  var rw = { prog: null, off: null, next: null, nextDist: 1e9 }, offSince = 0, offN = 0, cueD = -1, cueL = 0;
+  var dirOff = false; var rw = { prog: null, off: null, next: null, nextDist: 1e9 }, offSince = 0, offN = 0, cueD = -1, cueL = 0;
   function routeWatch() {
     rw.prog = null; rw.off = null; rw.next = null; rw.nextDist = 1e9;
     var cur = (gps.last && Date.now() - gps.last.rx < 8000) ? gps.last : null;
     if (!route || !cur || state.env !== "Outdoor") { offSince = 0; offN = 0; return; }
     var nr = routeNear(cur.lat, cur.lon), active = state.isRunning || !!demoT; rw.off = nr.off;
     if (nr.off > 50) {
+      if (dirOff) return;
       if (!offSince) offSince = Date.now();
       if (state.isRunning && offN < OFFAT.length && (Date.now() - offSince) / 1000 >= OFFAT[offN]) { offN++; ringBell(false); if (offVoice) speak("Off route"); }
       return;
     }
-    if (offN > 0 && state.isRunning) ringBell(false, true);
+    if (offN > 0 && state.isRunning && !dirOff) ringBell(false, true);
     offSince = 0; offN = 0; rw.prog = route.cum[nr.i];
+    if (dirOff) return;
     for (var i = 0; i < route.turns.length; i++) if (route.turns[i].d > rw.prog + 3) { rw.next = route.turns[i]; break; }
     var nt = rw.next; if (!nt) return; rw.nextDist = nt.d - rw.prog;
     if (active && tvMode !== "off" && (tvMode === "all" || Math.abs(nt.a) >= 60)) {
@@ -2438,7 +2448,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function cyy(e) { return PT + PH - (e - emin) / (emax - emin) * PH; }
   function gcol(g) { return g < -1 ? "#80BEE0" : g < 3 ? "#8DC188" : g < 6 ? "#E3B341" : g < 9 ? "#F97401" : "#B3402A"; }
   function chH() {
-    if (rideName === "all") return 100;
+    if (rideName === "all") return 80;
     var top = chHost.getBoundingClientRect().top + window.scrollY, after = chBox.getBoundingClientRect().bottom - chHost.getBoundingClientRect().bottom, extra = climbSec.getBoundingClientRect().bottom - chBox.getBoundingClientRect().bottom;
     return Math.round(Math.max(100, Math.min(380, window.innerHeight - bottomnav.offsetHeight - top - after - extra - 30)));
   }
@@ -2759,9 +2769,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var out = state.env === "Outdoor"; exOut.hold.style.display = out ? "" : "none";
     exOut.mine.forEach(function(n) { n.style.display = out ? "none" : ""; });
     extrasSec.className = out ? mainSec.className : "space-y-3 p-4 first-flush";
-    new Array(mP, mN, mH, mC, mS, mG).forEach(function(t) { t.box.style.height = mineOut ? "98px" : "90px"; });
-    new Array(exOut.dist, exOut.elev).forEach(function(t) { t.box.style.height = mineOut ? "80px" : "66px"; });
-    exOut.hold.style.cssText += "display:" + (out ? "flex" : "none") + ";flex-direction:column;gap:10px;";
+    new Array(mP, mN, mH, mC, mS, mG).forEach(function(t) { t.box.style.height = mineOut ? "94px" : "90px"; });
+    new Array(exOut.dist, exOut.elev).forEach(function(t) { t.box.style.height = mineOut ? "72px" : "66px"; });
+    exOut.hold.style.cssText += "display:" + (out ? "flex" : "none") + ";flex-direction:column;gap:4px;";
     exOut.hold.prepend(turnBox);
   }
   /* STEP 51: indoor page 2 = page 1 plus current and next step */
@@ -2795,14 +2805,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function updTurn() {
     mapUpd(); turnBox.textContent = "";
     if (nxBar.style.display !== "none") turnBox.append(nxBar.cloneNode(true));
-    else { var n = el("div", "text-xs text-center", route ? "Next turn shows once GPS has a fix" : "Load a route to see the next turn"); n.style.cssText = "color:var(--muted);padding:14px 8px;"; turnBox.append(n); }
+    else { var n = el("div", "text-xs text-center", dirOff ? "Directions paused. Turn on in Menu, Map." : route ? "Next turn shows once GPS has a fix" : "Load a route to see the next turn"); n.style.cssText = "color:var(--muted);padding:14px 8px;"; turnBox.append(n); }
   }
   function showScreen(i) {
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
     var in2 = rideName === "extras" && state.env !== "Outdoor";
     var lv = rideName === "live" || in2 ? "" : "none", all = rideName === "all";
-    allSec.style.display = all ? "" : "none";
-    if (all) { allSec.append(mMap, inNow, chBox, aRow); }
+    allSec.style.display = all ? "" : "none"; chRead.style.display = all ? "none" : "";
+    if (all) { allSec.append(mMap, inNow, aRow, chBox); }
     else if (mMap.parentNode === allSec) { mainSec.prepend(mMap); climbSec.insertBefore(chBox, cR2.previousSibling); aRow.remove(); inNow.remove(); }
     if (in2) { trackerSec.insertBefore(inNow, liveSec); }
     inNow.style.display = in2 || all ? "" : "none";
@@ -3387,6 +3397,57 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     themeSec.remove();
     var more = group("More", Array.from(themeSec.children).filter(function(x) { return x !== night && x.tagName !== "H2"; }));
     menuExp.before(night, menuSens, group("Rider profile", new Array(baseSec)), alerts, look, map, more);
+  })();
+  /* STEP 53: turn strip on outdoor pages, flashing at 500, 200 and 30 m */
+  (function() {
+    var ov = el("div", ""), ar = nxArr.cloneNode(true), tx = el("div", "font-bold", ""), turnD = null, lvl = 0, timer = null;
+    ov.id = "turnStrip"; ov.style.cssText = "position:fixed;left:8px;right:8px;z-index:40;display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:var(--cardsolid,#fff);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;";
+    tx.style.fontSize = "calc(22px * var(--fs))"; ov.append(ar); document.body.append(ov);
+    function targets() { return new Array(ov, nxBar, turnBox); }
+    function clear() { clearInterval(timer); timer = null; targets().forEach(function(x) { x.classList.remove("tf1", "tf2"); }); }
+    function flash() {
+      clear(); var n = 0;
+      function step() { if (n >= 6) { clear(); return; } var on = n % 2 === 0; targets().forEach(function(x) { x.classList.toggle("tf1", on); x.classList.toggle("tf2", !on); }); n++; }
+      step(); timer = setInterval(step, 300);
+    }
+    var sub = el("div", "text-xs", ""), col = el("div", ""), lastRoute = route, wasOff = false, offMsg = "Directions paused. Turn on in Menu, Map.";
+    col.append(tx, sub); ov.append(col);
+    function place(page, show) {
+      ov.style.display = show && page ? "flex" : "none";
+      new Array(workSec, climbSec).forEach(function(p) { var me = show && p === page; p.style.zoom = me ? "0.85" : ""; p.style.paddingTop = me ? Math.ceil((ov.offsetHeight + 8) / 0.85) + "px" : ""; });
+      if (show && page) ov.style.top = (document.getElementById("topbar").getBoundingClientRect().bottom + 4) + "px";
+      ov.style.pointerEvents = wasOff ? "auto" : "none";
+    }
+    var dirBtns = new Array(), row = el("div", "flex items-center justify-between gap-2"), seg = el("div", "flex gap-1");
+    function setDir(off) { dirOff = off; dirBtns.forEach(function(b, i) { b.classList.toggle("pal-on", (i === 1) === off); }); if (!off) turnBox.textContent = ""; }
+    new Array("On", "Off").forEach(function(n, i) { var b = el("button", "pal-btn px-3 py-1.5 rounded-md text-xs font-bold", n); b.addEventListener("click", function() { setDir(i === 1); }); dirBtns.push(b); seg.append(b); });
+    row.append(el("span", "text-sm", "Directions"), seg); setDir(false);
+    var mapGrp = Array.from(document.querySelectorAll("summary")).find(function(m) { return m.textContent.indexOf("Map") === 0; }); if (mapGrp) mapGrp.nextSibling.append(row);
+    new Array(ov, nxBar, turnBox).forEach(function(x) {
+      var h = null; x.classList.add("holdable");
+      function stop() { clearTimeout(h); x.classList.remove("holding"); }
+      x.addEventListener("pointerdown", function() { if (!(rw.off > 50) || dirOff || document.documentElement.dataset.locked) return; x.classList.add("holding"); h = setTimeout(function() { stop(); setDir(true); playBeep(720, 0.08); }, 2000); });
+      new Array("pointerup", "pointercancel", "pointerleave").forEach(function(n) { x.addEventListener(n, stop); });
+      x.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+    });
+    setInterval(function() {
+      if (route !== lastRoute) { lastRoute = route; setDir(false); }
+      if (dirOff) nxBar.style.display = "none";
+      var on = state.env === "Outdoor" && route && (state.isRunning || demoT) && !dirOff, off = on && rw.off > 50;
+      var page = workSec.offsetParent ? workSec : climbSec.offsetParent ? climbSec : null;
+      if (off) {
+        if (!wasOff) { wasOff = true; flash(); }
+        ar.style.display = "none"; tx.textContent = "Return to route"; sub.textContent = "Hold 2 s to pause directions"; place(page, true); return;
+      }
+      wasOff = false; ar.style.display = ""; sub.textContent = "";
+      var t = on ? rw.next : null, d = t ? t.d - rw.prog : 1e9;
+      if (!t || d > 500) { place(page, false); return; }
+      if (turnD !== t.d) { turnD = t.d; lvl = 0; }
+      var lv = d <= 30 ? 3 : d <= 200 ? 2 : 1;
+      if (lv > lvl) { lvl = lv; flash(); }
+      place(page, true);
+      ar.style.transform = "rotate(" + t.a + "deg)"; tx.textContent = turnWord(t.a) + (d <= 30 ? " now" : " in " + fmtD(d));
+    }, 250);
   })();
 })();
 </script>
