@@ -1647,7 +1647,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Bar widths", gBw); trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step59 banner · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step61 riding menu · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3482,8 +3482,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var map = group("Map", rows("Street map"));
     menuSens.append(btnForget);
     themeSec.remove();
+    menuSens.style.cssText = "background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;";
+    menuSens.style.setProperty("background", "transparent", "important");
+    menuSens.classList.add("noCard"); document.head.append(el("style", "", "section.noCard::before{display:none}"));
+    var riding = group("Riding", new Array(menuSens, exFat));
     var more = group("More", Array.from(themeSec.children).filter(function(x) { return x !== night && x.tagName !== "H2"; }));
-    menuExp.before(night, menuSens, group("Rider profile", new Array(baseSec)), alerts, look, map, more);
+    menuExp.before(night, riding, group("Rider profile", new Array(baseSec)), alerts, look, map, more);
   })();
   /* STEP 53: turn strip on outdoor pages, flashing at 500, 200 and 30 m */
   (function() {
@@ -3510,7 +3514,20 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     document.head.append(el("style", "", ".outT .live-tile>.text-xs:first-child{font-size:calc(17px * var(--fs)) !important}"));
     workSec.classList.add("wkFit"); wC.box.classList.add("wkCad"); winBox.querySelectorAll(".live-tile").forEach(function(t) { t.classList.add("wkCad"); });
     document.head.append(el("style", "", "section.wkFit.outT{padding-top:2px !important;padding-bottom:2px !important}section.wkFit.outT>*+*{margin-top:3px !important}.wkFit.outT .live-tile{padding-top:1px !important;padding-bottom:1px !important}.wkFit.outT .live-tile>.font-extrabold{font-size:calc(34px * var(--fs)) !important}.wkFit.outT .wkCad{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px}.wkFit.outT .wkCad>:first-child,.wkFit.outT .wkCad>:nth-child(n+4){width:100%}"));
+    function freeText(out) {
+      var free = out && state.mode === "free";
+      new Array(mainSec, allSec, workSec, climbSec, extrasSec).forEach(function(sec) {
+        if (sec) sec.querySelectorAll("div,span").forEach(function(n) {
+          if (n.children.length) return;
+          var t = n.textContent, hit = t.indexOf("Load a route to see the next turn") === 0 || (sec === workSec && /^(Free ride|free ride, no target|free)$/.test(t));
+          if (free && hit) { n.style.visibility = "hidden"; n.dataset.blank = "1"; }
+          else if (n.dataset.blank) { n.style.visibility = ""; delete n.dataset.blank; }
+        });
+      });
+      bnA.style.visibility = bnB.style.visibility = free ? "hidden" : "";
+    }
     function banner(out) {
+      freeText(out);
       var sec = mainSec.offsetParent ? mainSec : allSec.offsetParent ? allSec : workSec.offsetParent ? workSec : climbSec.offsetParent ? climbSec : extrasSec.offsetParent ? extrasSec : null;
       new Array(mainSec, allSec, workSec, climbSec, extrasSec).forEach(function(x) { if (x) x.classList.toggle("outT", out); });
       if (!out) { bn.style.display = "none"; return; }
