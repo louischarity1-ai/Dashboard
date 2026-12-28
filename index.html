@@ -1647,7 +1647,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step63 clean ride pages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step64 free ride pages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2069,7 +2069,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var np = npUpd(); routeWatch(); zoneNoise();
     if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "all") updAll(np); else if (rideName === "extras") { if (state.env === "Outdoor") { updMain(np); updTurn(); } else updNow(); updExtras(); }
   }
-  function scrList() { return state.env === "Outdoor" ? ["main", "workout", "climb", "all", "extras"] : ["live", "extras"]; }
+  function freeBare() { return state.env === "Outdoor" && state.mode === "free" && !route; }
+  function scrList() { if (freeBare()) return new Array("extras", "main", "climb", "all"); return state.env === "Outdoor" ? ["main", "workout", "climb", "all", "extras"] : ["live", "extras"]; }
   prRow = el("div", "space-y-1"); var prB = new Array();
   var prBtns = el("div", "flex gap-1.5"); prRow.append(prBtns);
   function syncPr() { prB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === primary); }); }
@@ -3635,6 +3636,47 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       }
       place(page, !!on);
     }, 250);
+  })();
+  /* STEP 64: outdoor free ride with no route */
+  (function() {
+    var box = el("div", ""), spd = mkTile("Speed (km/h)", 30), mid = el("div", "wsep"), key = "", was = false;
+    box.style.cssText = "display:none;flex-direction:column;";
+    var tiles = new Array(spd, zP, zH, cC, cN);
+    mid.style.gridColumn = "1 / -1";
+    function rows() {
+      box.textContent = "";
+      tiles.forEach(function(t, i) {
+        if (i) box.append(el("div", "wsep"));
+        t.box.style.flex = "1 0 auto"; t.box.style.display = "flex"; t.box.style.flexDirection = "column"; t.box.style.justifyContent = "center";
+        box.append(t.box);
+      });
+    }
+    function layout(on) {
+      var line = zRow.nextSibling;
+      if (on) {
+        rows(); climbSec.prepend(box); box.style.display = "flex";
+        aRow.style.gridTemplateColumns = "repeat(2,minmax(0,1fr))"; aRow.insertBefore(mid, aT.at(2).box);
+      } else {
+        box.style.display = "none"; box.remove(); mid.remove();
+        new Array(zP, zH, cC, cN).forEach(function(t) { t.box.style.flex = t.box.style.display = t.box.style.flexDirection = t.box.style.justifyContent = ""; });
+        zRow.append(zP.box, zH.box); cR2.append(cC.box, cN.box);
+        aRow.style.gridTemplateColumns = "repeat(4,1fr)";
+      }
+      zRow.style.display = on ? "none" : "grid"; cR2.style.display = on ? "none" : "grid";
+      if (line) line.style.display = on ? "none" : "";
+    }
+    function tick() {
+      var on = freeBare(), k = scrList().join();
+      if (on !== was) { was = on; layout(on); }
+      if (k !== key) { key = k; showScreen(0); }
+      if (!on) return;
+      var g = gpsVals(); spd.v.textContent = g.sp; spd.s.textContent = g.dist + " km";
+      if (rideName === "climb") {
+        var nav = document.getElementById("bottomnav"), h = Math.floor(nav.getBoundingClientRect().top - 30 - box.getBoundingClientRect().top - window.scrollY);
+        if (h > 200) box.style.minHeight = h + "px";
+      }
+    }
+    tick(); setInterval(tick, 250);
   })();
 })();
 </script>
