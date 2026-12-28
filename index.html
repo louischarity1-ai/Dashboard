@@ -1283,13 +1283,13 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var now = Date.now(); if (!force && now - lastSave < 10000) return; lastSave = now;
     var old = readSaved();
     if (old && old.start !== live.start && !putSlot(old)) { if (fullWarned !== live.start) { fullWarned = live.start; say("Save slots full. Old ride kept, this one is not autosaved: hold Pause to save it."); } return; }
-    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify(snapshot())); } catch (e) {}
+    try { localStorage.setItem("cyc_ride_auto_v1", JSON.stringify(snapshot())); } catch (e) { if (autoWarned !== live.start) { autoWarned = live.start; say("Autosave failed: phone storage is full. Export this ride before closing the app."); } }
   }
   function snapshot() {
     var w = getWorkout();
     return { v: 1, start: live.start, env: state.env, catId: state.catId, idx: state.workoutIdx, elapsed: state.elapsedSec, title: w.title, mode: state.mode, zk: state.zk, zn: state.zn, custom: state.custom || null, rec: live.rec, laps: live.laps };
   }
-  var fullWarned = 0;
+  var fullWarned = 0, autoWarned = 0;
   function getSlots() { try { var a = JSON.parse(localStorage.getItem("cyc_ride_slots_v1")); return Array.isArray(a) ? a : new Array(); } catch (e) { return new Array(); } }
   function setSlots(a) { try { localStorage.setItem("cyc_ride_slots_v1", JSON.stringify(a)); return true; } catch (e) { return false; } }
   function putSlot(o, at) {
@@ -1307,36 +1307,39 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function iso(ms) { return new Date(ms).toISOString(); }
   function xmlEsc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function stepNameAt(i) { var w = getWorkout(), st = w.steps.at(Math.min(i, w.steps.length - 1)); return st ? st.name : ""; }
-  function buildTcx() {
-    var w = getWorkout(), n = live.rec.length, t0 = live.start || Date.now(), laps = live.laps.length ? live.laps : new Array(0), out = "", prevD = 0;
+  function recT(rec, i) { var r = rec.at(i); return r.length > 5 ? r.at(5) : i + 1; }
+  function buildTcx(q) {
+    var src = q || live, rec = src.rec, title = q ? q.title : getWorkout().title, env = q ? q.env : state.env;
+    var n = rec.length, t0 = src.start || Date.now(), laps = (src.laps && src.laps.length) ? src.laps : new Array(0), out = "", prevD = 0;
+    if (q && !laps.length) laps = Array.of(0);
     laps.forEach(function(a, k) {
       var b = k + 1 < laps.length ? laps[k + 1] : n, lastD = prevD, sumP = 0, sumH = 0, cntH = 0, maxH = 0, tp = new Array();
       if (b <= a) return;
       for (var i = a; i < b; i++) {
-        var r = live.rec[i], p = r[0], h = r[1], c = r[2]; if (p) sumP += p;
-        var g = r[4], x = "<Trackpoint><Time>" + iso(t0 + i * 1000) + "</Time>";
+        var r = rec.at(i), p = r.at(0), h = r.at(1), c = r.at(2); if (p) sumP += p;
+        var g = r[4], x = "<Trackpoint><Time>" + iso(t0 + (recT(rec, i) - 1) * 1000) + "</Time>";
         if (g) { lastD = g[3]; x += "<Position><LatitudeDegrees>" + g[0] + "</LatitudeDegrees><LongitudeDegrees>" + g[1] + "</LongitudeDegrees></Position>" + (g[2] !== null ? "<AltitudeMeters>" + g[2] + "</AltitudeMeters>" : "") + "<DistanceMeters>" + g[3] + "</DistanceMeters>"; }
         if (h && h > 0) { x += "<HeartRateBpm><Value>" + h + "</Value></HeartRateBpm>"; sumH += h; cntH++; if (h > maxH) maxH = h; }
         if (c !== null && c >= 0) x += "<Cadence>" + Math.min(255, c) + "</Cadence>";
         if (p !== null) x += "<Extensions><ns3:TPX><ns3:Watts>" + p + "</ns3:Watts></ns3:TPX></Extensions>";
         tp.push(x + "</Trackpoint>");
       }
-      out += "<Lap StartTime=\"" + iso(t0 + a * 1000) + "\"><TotalTimeSeconds>" + (b - a) + "</TotalTimeSeconds><DistanceMeters>" + Math.round(lastD - prevD) + "</DistanceMeters><Calories>" + Math.round(sumP / 1000) + "</Calories>";
+      out += "<Lap StartTime=\"" + iso(t0 + (recT(rec, a) - 1) * 1000) + "\"><TotalTimeSeconds>" + (b - a) + "</TotalTimeSeconds><DistanceMeters>" + Math.round(lastD - prevD) + "</DistanceMeters><Calories>" + Math.round(sumP / 1000) + "</Calories>";
       if (cntH) out += "<AverageHeartRateBpm><Value>" + Math.round(sumH / cntH) + "</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>" + maxH + "</Value></MaximumHeartRateBpm>";
       prevD = lastD; out += "<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>" + tp.join("") + "</Track></Lap>";
     });
-    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\" xmlns:ns3=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\"><Activities><Activity Sport=\"Biking\"><Id>" + iso(t0) + "</Id>" + out + "<Notes>" + xmlEsc(state.env + " " + w.title) + "</Notes></Activity></Activities></TrainingCenterDatabase>";
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<TrainingCenterDatabase xmlns=\"http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2\" xmlns:ns3=\"http://www.garmin.com/xmlschemas/ActivityExtension/v2\"><Activities><Activity Sport=\"Biking\"><Id>" + iso(t0) + "</Id>" + out + "<Notes>" + xmlEsc(env + " " + title) + "</Notes></Activity></Activities></TrainingCenterDatabase>";
   }
   function buildCsv() {
     var t0 = live.start || Date.now(), rows = new Array("time_s,iso_time,power_w,hr_bpm,cadence_rpm,step,lat,lon,alt_m,dist_m");
     live.rec.forEach(function(r, i) {
-      rows.push([i + 1, iso(t0 + i * 1000), r.at(0) === null ? "" : r.at(0), r.at(1) === null ? "" : r.at(1), r.at(2) === null ? "" : r.at(2), '"' + stepNameAt(r.at(3)).replace(/"/g, '""') + '"'].concat(r.at(4) ? [r.at(4).at(0), r.at(4).at(1), r.at(4).at(2) === null ? "" : r.at(4).at(2), r.at(4).at(3)] : ["", "", "", ""]).join(","));
+      rows.push([i + 1, iso(t0 + (recT(live.rec, i) - 1) * 1000), r.at(0) === null ? "" : r.at(0), r.at(1) === null ? "" : r.at(1), r.at(2) === null ? "" : r.at(2), '"' + stepNameAt(r.at(3)).replace(/"/g, '""') + '"'].concat(r.at(4) ? [r.at(4).at(0), r.at(4).at(1), r.at(4).at(2) === null ? "" : r.at(4).at(2), r.at(4).at(3)] : ["", "", "", ""]).join(","));
     });
     return rows.join("\n");
   }
   function buildJson() {
     var w = getWorkout(), t0 = live.start || Date.now();
-    return JSON.stringify({ app: "cycling-dashboard", type: "ride", version: 1, start: iso(t0), protocol: { env: state.env, category: state.catId, index: state.workoutIdx, title: w.title }, settings: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, samples: live.rec.map(function(r, i) { return { t: i + 1, p: r.at(0), h: r.at(1), c: r.at(2), step: stepNameAt(r.at(3)), gps: r.at(4) || null }; }) }, null, 1);
+    return JSON.stringify({ app: "cycling-dashboard", type: "ride", version: 1, start: iso(t0), protocol: { env: state.env, category: state.catId, index: state.workoutIdx, title: w.title }, settings: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, samples: live.rec.map(function(r, i) { return { t: recT(live.rec, i), p: r.at(0), h: r.at(1), c: r.at(2), step: stepNameAt(r.at(3)), gps: r.at(4) || null }; }) }, null, 1);
   }
   function stamp() { var d = new Date(); return d.toISOString().slice(0, 10) + "-" + String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0"); }
   function saveFile(name, mime, text) {
@@ -1349,10 +1352,10 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     } catch (e) { if (e && e.name === "AbortError") return true; }
     return false;
   }
-  function needRide() { if (!live.rec.length) { recMsg.textContent = "Nothing recorded yet. Connect a sensor and press Start."; return true; } recMsg.textContent = ""; return false; }
+  function needRide() { if (!live.rec.length) { recMsg.textContent = "Nothing recorded yet. Press Start outdoors, or connect a sensor."; return true; } recMsg.textContent = ""; return false; }
 
   var recSec = el("section", "space-y-3 rec-sec");
-  var recInfo = el("div", "text-xs text-slate-400", "No ride recorded yet. Connect a sensor and press Start.");
+  var recInfo = el("div", "text-xs text-slate-400", "No ride recorded yet. Press Start outdoors, or connect a sensor.");
   var recFound = el("div", "space-y-2"); recFound.style.display = "none";
   var recFoundTxt = el("div", "text-sm font-bold", "");
   var recFoundBtns = el("div", ""); recFoundBtns.style.cssText = "display:flex;gap:6px;";
@@ -1376,10 +1379,10 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (!ok) { recMsg.textContent = "Sharing files is not available here, so the file was downloaded instead."; saveFile("ride-" + stamp() + ".tcx", "application/vnd.garmin.tcx+xml", buildTcx()); }
   });
   bBackup.addEventListener("click", function() {
-    var data = { app: "cycling-dashboard", type: "backup", version: 1, exported: iso(Date.now()), baselines: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, logs: state.logs, theme: null };
+    var data = { app: "cycling-dashboard", type: "backup", version: 1, exported: iso(Date.now()), baselines: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, logs: state.logs, theme: null, rides: getSlots(), unfinished: readSaved() };
     try { data.theme = JSON.parse(localStorage.getItem("cycTheme")); } catch (e) {}
     saveFile("cycling-backup-" + stamp() + ".json", "application/json", JSON.stringify(data, null, 1));
-    recMsg.textContent = "Backup saved with your baselines, ride log and appearance settings.";
+    recMsg.textContent = "Backup saved with your baselines, ride log, saved rides and appearance settings.";
   });
   var discardArmed = 0;
   bDiscard.addEventListener("click", function() {
@@ -1447,16 +1450,22 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
         if (live.rec.length) { say("Save or discard the current ride first."); return; }
         var o = readSaved(); resumeRide(o && o.start === q.start && o.rec.length > q.rec.length ? o : q);
       });
+      var ex = el("button", "", "Export");
+      ex.addEventListener("click", async function() {
+        var d = new Date(q.start), name = "ride-" + d.toISOString().slice(0, 10) + "-" + String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0") + ".tcx";
+        var type = "application/vnd.garmin.tcx+xml", text = buildTcx(q);
+        if (!(await shareFile(name, type, text))) { saveFile(name, type, text); say("Sharing is not available here, so the file was downloaded."); }
+      });
       lg.addEventListener("click", function() { logRide(q); });
       del.addEventListener("click", function() {
         if (Date.now() - armed > 4000) { armed = Date.now(); del.textContent = "Tap again"; return; }
         setSlots(getSlots().filter(function(z) { return z.start !== q.start; })); dropAuto(q.start); checkSaved();
       });
-      var box = el("div", ""); box.append(info, rowOf(new Array(go, lg, del))); slotBox.append(box);
+      var box = el("div", ""); box.append(info, rowOf(new Array(go, ex, lg, del))); slotBox.append(box);
     });
   }
   function saveAndFinish(at) {
-    if (!live.rec.length) { say("Nothing recorded yet. Recording needs power or heart rate."); return; }
+    if (!live.rec.length) { say("Nothing recorded yet. Press Start and wait for GPS, or connect a sensor."); return; }
     var o = snapshot(), a = getSlots();
     if (at === undefined && a.length >= 3 && !a.some(function(q) { return q.start === o.start; })) { chooseSlot(a); return; }
     if (!putSlot(o, at)) { say("Could not save: phone storage is full. Ride not cleared."); return; }
@@ -1505,7 +1514,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function recordSec(p, idx) {
     live.sec++;
     if (!live.start) live.start = Date.now() - 1000;
-    live.rec.push(new Array(live.hasP ? p : null, live.hasH ? live.hr : null, live.hasP ? live.cad : null, idx, gpsRec()));
+    live.rec.push(new Array(live.hasP ? p : null, live.hasH ? live.hr : null, live.hasP ? live.cad : null, idx, gpsRec(), Math.max(live.rec.length ? recT(live.rec, live.rec.length - 1) + 1 : 1, Math.round((Date.now() - live.start) / 1000))));
     if (live.hasP) live.rideP.push(p);
     if (live.hasH && live.hr > 0) live.rideH.push(live.hr);
     if (live.hasP && live.hasH && p > 0 && live.hr > 0) live.pairs.push({ s: live.sec, p: p, h: live.hr });
@@ -1557,7 +1566,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     recSpan.textContent = fmtTime(live.sec);
   }
   btnUse.addEventListener("click", function() {
-    if (!live.sec) { expMsg.textContent = "No ride data yet. Connect a sensor, then press Start on the tracker."; return; }
+    if (!live.sec) { expMsg.textContent = "No ride data yet. Press Start outdoors, or connect a sensor."; return; }
     var w = getWorkout(), sum = function(a) { return a.reduce(function(s, x) { return s + x; }, 0); };
     inDate.value = new Date().toISOString().slice(0, 10);
     inEnv.value = w.env; inCat.value = w.cat.name; inName.value = w.title;
@@ -1573,10 +1582,10 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var w = getWorkout(), info = stepAt(w, state.elapsedSec), p = pow3();
     if (Date.now() - live.lastCrankSeen > 2500) live.cad = 0;
     if (!state.isRunning && state.elapsedSec === 0) resetRide();
-    if (state.isRunning && (live.hasP || live.hasH)) recordSec(p, info.index);
+    if (state.isRunning && (live.hasP || live.hasH || gpsRec() || (state.env === "Outdoor" && live.rec.length))) recordSec(p, info.index);
     renderLive(w, info, p);
     saveRide(false);
-    recInfo.textContent = live.rec.length ? "Recorded " + fmtTime(live.rec.length) + " · " + live.rec.length + " samples" : "No ride recorded yet. Connect a sensor and press Start.";
+    recInfo.textContent = live.rec.length ? "Recorded " + fmtTime(live.rec.length) + " · " + live.rec.length + " samples" : "No ride recorded yet. Press Start outdoors, or connect a sensor.";
     if (state.isRunning && !wakeSentinel && ("wakeLock" in navigator) && Date.now() - lastWakeTry > 8000) acquireWake();
   }, 1000);
 
@@ -1647,7 +1656,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step64 free ride pages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step66 saved rides · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3220,6 +3229,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   setInterval(function() {
     if (!state.isRunning) return;
     var w = getWorkout();
+    if (state.elapsedSec >= w.totalSec && live.rec.length) return;
     var p = stepAt(w, state.elapsedSec);
     state.elapsedSec++;
     var n = stepAt(w, state.elapsedSec);
@@ -3228,8 +3238,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (state.elapsedSec === 1) speak("Starting. " + sayStep(w.steps.at(0)));
     if (n.rem === 10 && n.index < w.steps.length - 1 && w.steps.at(n.index).durationSec > 10) speak("Next: " + sayStep(w.steps.at(n.index + 1)));
     if (state.elapsedSec >= w.totalSec) {
-      state.elapsedSec = w.totalSec; state.isRunning = false; gpsOff();
-      btnPlay.innerHTML = ICON.play; playBeep(1174, 0.35); speak("Session complete."); setTimeout(stopSilent, 4000);
+      state.elapsedSec = w.totalSec; playBeep(1174, 0.35);
+      if (live.rec.length) { lkUnlock(); speak("Session complete. Still recording."); say("Session complete. Still recording. Pause when you finish."); }
+      else { state.isRunning = false; gpsOff(); btnPlay.innerHTML = ICON.play; speak("Session complete."); setTimeout(stopSilent, 4000); }
     }
     renderTracker();
   }, 1000);
