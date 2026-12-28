@@ -1647,7 +1647,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step62 session bars · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step63 clean ride pages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3573,7 +3573,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
           else if (n.dataset.blank) { n.style.visibility = ""; delete n.dataset.blank; }
         });
       });
-      bnA.style.visibility = bnB.style.visibility = free ? "hidden" : "";
+      turnBox.style.display = chBox.style.display = route ? "" : "none";
+      var ln = chBox.nextSibling;
+      if (chBox.parentNode === climbSec && ln && ln !== cR2) ln.style.display = route ? "" : "none";
     }
     function banner(out) {
       freeText(out);
@@ -3581,10 +3583,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       new Array(mainSec, allSec, workSec, climbSec, extrasSec).forEach(function(x) { if (x) x.classList.toggle("outT", out); });
       if (!out) { bn.style.display = "none"; return; }
       inNow.style.display = wNext.style.display = wSepNext.style.display = "none"; if (exOut.step) exOut.step.style.display = "none";
+      if (state.mode === "free") { bn.style.display = "none"; return; }
       if (!sec) return;
       updExtras(); var two = sec === workSec, a = "Now: " + xNow.textContent, b = xNext.textContent;
       if (bnA.textContent !== a) bnA.textContent = a; if (bnB.textContent !== b) bnB.textContent = b;
-      bnA.style.display = two ? "none" : ""; bn.style.display = two && !b ? "none" : "";
+      var zone = state.mode === "zone";
+      bnA.style.display = two && !zone ? "none" : ""; bnB.style.display = zone ? "none" : "";
+      bn.style.display = two && !zone && !b ? "none" : "";
+      bn.style.borderTop = route ? "1px solid var(--line)" : "none";
       if (sec === mainSec || sec === allSec) { if (nxBar.nextSibling !== bn) nxBar.after(bn); }
       else if (sec === extrasSec) { if (turnBox.nextSibling !== bn) turnBox.after(bn); }
       else if (ov.nextSibling !== bn) ov.after(bn);
