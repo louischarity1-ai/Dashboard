@@ -234,6 +234,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
 </style>
 <style>html body .tf1, html body .tf1 * { background:#000 !important; color:#fff !important; } html body .tf2, html body .tf2 * { background:#fff !important; color:#000 !important; }</style>
 <style>html body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button){background:#fff !important;color:#000 !important;border:1px solid var(--line) !important}html body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button) *{color:inherit !important}html body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button).pal-on{background:#000 !important;color:#fff !important;border-color:#000 !important}.oneline{flex-wrap:nowrap !important}.oneline button{flex:1 1 auto;white-space:nowrap;padding-left:4px !important;padding-right:4px !important;font-size:13px !important}</style>
+<style>html[data-mode="night"] body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button).pal-on{border-color:#fff !important}</style>
 <style>.holdable{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.holding::after{content:"";position:absolute;left:0;bottom:0;height:7px;width:100%;background:#F97401;transform-origin:left;animation:holdfill 2s linear forwards}@keyframes holdfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}</style>
 </head>
 <body>
@@ -1657,7 +1658,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step67 build page and buttons · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step69 climb fit · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2081,7 +2082,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "all") updAll(np); else if (rideName === "extras") { if (state.env === "Outdoor") { updMain(np); updTurn(); } else updNow(); updExtras(); }
   }
   function freeBare() { return state.env === "Outdoor" && state.mode === "free" && !route; }
-  function scrList() { if (freeBare()) return new Array("extras", "main", "climb", "all"); return state.env === "Outdoor" ? ["main", "workout", "climb", "all", "extras"] : ["live", "extras"]; }
+  function scrList() { if (freeBare()) return new Array("extras", "main", "climb", "all"); if (state.mode === "free") return state.env === "Outdoor" ? new Array("main", "climb", "all", "extras") : new Array("live"); return state.env === "Outdoor" ? ["main", "workout", "climb", "all", "extras"] : ["live", "extras"]; }
   prRow = el("div", "space-y-1"); var prB = new Array();
   var prBtns = el("div", "flex gap-1.5"); prRow.append(prBtns);
   function syncPr() { prB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === primary); }); }
@@ -2169,7 +2170,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   mapBtn("Fit", 90, function() { mapAuto = false; mapZ = 4; });
   mapBtn("Auto", 132, function() { mapAuto = true; }); mapBtn("Head", 174, function() { mapHead = !mapHead; keep("cyc_head_v1", mapHead ? "1" : "0"); }); syncMapBtns();
   var bMap = el("button", "ctl-sec", "Map"); bMap.style.cssText = "position:absolute;right:8px;top:6px;width:50px;height:34px;padding:0;border-radius:10px;font-size:15px;"; mWrap.append(bMap);
-  function mapH() { var all = rideName === "all", sec = all ? allSec : mainSec, r = mCan.getBoundingClientRect(), below = Math.max(0, sec.getBoundingClientRect().bottom - r.bottom), avail = window.innerHeight - bottomnav.offsetHeight - (r.top + window.scrollY) - below - 30; return Math.round(Math.max(all ? 180 : 150, Math.min(all ? 440 : 340, avail))); }
+  function mapH() { var all = rideName === "all", sec = all ? allSec : mainSec, r = mCan.getBoundingClientRect(), below = Math.max(0, sec.getBoundingClientRect().bottom - r.bottom), avail = window.innerHeight - bottomnav.offsetHeight - (r.top + window.scrollY) - below - 30; return Math.round(Math.max(all ? 96 : 150, Math.min(all ? 440 : 340, avail))); }
   var mapTiles = false; try { mapTiles = localStorage.getItem("cyc_maptiles_v1") === "on"; } catch (e) {}
   var tileC = new Map(), tileWait = false, stSeg = null;
   bMap.addEventListener("click", function() { mapTiles = !mapTiles; keep("cyc_maptiles_v1", mapTiles ? "on" : "off"); if (stSeg) stSeg.sync(); mapDraw(); });
@@ -2273,7 +2274,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function mapDraw() {
     var W = mCan.clientWidth || 340, dpr = 2, H = mapH();
     if (mCan.width !== W * dpr || mCan.height !== H * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; } mCan.style.height = H + "px";
-    var bs = Math.min(40, (H - 6) / 5); mBtns.forEach(function(b, i) { b.style.top = (4 + i * bs) + "px"; b.style.height = (bs - 4) + "px"; });
+    var two = H < 180, bs = Math.min(40, (H - 6) / (two ? 3 : 5)); mBtns.forEach(function(b, i) { var r = two && i > 2; b.style.left = r ? "62px" : "8px"; b.style.top = (4 + (r ? i - 3 : i) * bs) + "px"; b.style.height = (bs - 4) + "px"; });
     bMap.style.height = (bs - 4) + "px"; bMap.style.top = "4px"; bMap.classList.toggle("pal-on", mapTiles);
     var x = mCan.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null, tp = trk[trk.length - 1];
@@ -2538,11 +2539,26 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function cxx(d) { return PL + (d - chX0) / (chX1 - chX0) * PWd; }
   function cyy(e) { return PT + PH - (e - emin) / (emax - emin) * PH; }
   function gcol(g) { return g < -1 ? "#80BEE0" : g < 3 ? "#8DC188" : g < 6 ? "#E3B341" : g < 9 ? "#F97401" : "#B3402A"; }
+  var fitCut = 0, fitKey = "", tightCss = document.createElement("style");
+  tightCss.textContent = ".tight{padding-top:2px !important;padding-bottom:0 !important}.tight>*{margin-top:1px !important;margin-bottom:0 !important;padding-top:1px !important;padding-bottom:1px !important}.tight .space-y-2>*{margin-top:1px !important}.tight button:not(.ctl-sec){padding-top:3px !important;padding-bottom:3px !important;min-height:0 !important}.tight input[type=range]{height:18px !important;margin:0 !important}.tight div{row-gap:1px !important;line-height:1.15 !important}";
+  document.head.append(tightCss);
+  function fitClimb() {
+    var sec = rideName === "climb" ? climbSec : rideName === "all" ? allSec : null;
+    if (!sec || !route || state.env !== "Outdoor" || !sec.offsetParent) return;
+    var key = rideName + window.innerWidth + "x" + window.innerHeight + state.mode;
+    if (key !== fitKey) { fitKey = key; fitCut = 0; chKey = ""; climbSec.classList.remove("tight"); allSec.classList.remove("tight"); return; }
+    var low = 0; sec.querySelectorAll("*").forEach(function(n) { if (n.children.length || !n.textContent.trim() || !n.offsetParent) return; low = Math.max(low, n.getBoundingClientRect().bottom); });
+    var over = Math.ceil(low - (bottomnav.getBoundingClientRect().top - 24));
+    if (over <= 0) return;
+    if (!sec.classList.contains("tight")) sec.classList.add("tight"); else if (fitCut < 320) fitCut += over; else return;
+    chKey = "";
+  }
+  setInterval(fitClimb, 1300);
   function chH() {
     var all = rideName === "all", sec = climbSec;
-    if (all) return Math.round(Math.max(80, Math.min(92, window.innerHeight * 0.115)));
+    if (all) return Math.round(Math.max(56, Math.min(92, window.innerHeight * 0.115) - fitCut));
     var top = chHost.getBoundingClientRect().top + window.scrollY, after = chBox.getBoundingClientRect().bottom - chHost.getBoundingClientRect().bottom, extra = sec.getBoundingClientRect().bottom - chBox.getBoundingClientRect().bottom;
-    return Math.round(Math.max(70, Math.min(380, window.innerHeight - bottomnav.offsetHeight - top - after - extra - 30)));
+    return Math.round(Math.max(52, Math.min(380, window.innerHeight - bottomnav.offsetHeight - top - after - extra - 30) - fitCut));
   }
   function chartBuild() {
     var R = route; if (!R || !R.el) { chHost.textContent = R ? "This route file has no elevation. Import a GPX that includes elevation." : "Import a GPX route in Plan to see the climb profile."; chHost.style.color = "var(--muted)"; return false; }
@@ -2919,7 +2935,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     trackerSec.style.display = lv;
     mainSec.style.display = rideName === "main" ? "" : "none"; workSec.style.display = rideName === "workout" ? "" : "none"; climbSec.style.display = rideName === "climb" ? "" : "none"; extrasSec.style.display = rideName === "extras" && !in2 ? "" : "none";
     if (rideName === "workout") chartHolder.append(tChartWrap); else trackerSec.insertBefore(tChartWrap, in2 ? inNow : liveSec);
-    dotEls.forEach(function(d, k) { d.style.display = k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
+    dotEls.forEach(function(d, k) { d.style.display = L.length > 1 && k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
     if (tabs.ride.style.display !== "none") window.scrollTo(0, 0); updBell();
     placeRows(); renderTracker(); updScreens();
   }
