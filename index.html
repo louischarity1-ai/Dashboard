@@ -1658,7 +1658,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step71 segment bar · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step72 bar fix · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2924,6 +2924,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     else { var n = el("div", "text-xs text-center", dirOff ? "Directions paused. Turn on in Menu, Map." : route ? "Next turn shows once GPS has a fix" : "Load a route to see the next turn"); n.style.cssText = "color:var(--muted);padding:14px 8px;"; turnBox.append(n); }
   }
   var PG = { mine: new Array(), hide: {} }; try { PG = JSON.parse(localStorage.getItem("cyc_pages_v1")) || PG; } catch (e) {}
+  if (!PG || typeof PG !== "object" || Array.isArray(PG)) PG = { old: PG };
+  if (!Array.isArray(PG.mine)) { if (PG.mine) PG.oldMine = PG.mine; PG.mine = new Array(); }
+  PG.mine = PG.mine.filter(function(m) { var ok = m && Array.isArray(m.cells) && Array.isArray(m.types) && Array.isArray(m.where); if (!ok) PG.old = m; return ok; });
+  if (!PG.hide || typeof PG.hide !== "object") PG.hide = {};
+  if (PG.seg && (!PG.seg.sel || !PG.seg.best)) { PG.seg.sel = PG.seg.sel || {}; PG.seg.best = PG.seg.best || {}; }
   function pgSave() { try { localStorage.setItem("cyc_pages_v1", JSON.stringify(PG)); } catch (e) { say("Could not save: storage is full."); } }
   var TYPES = "Free ride,Zone ride,Sessions,Build your own".split(","), WHERE = "Indoor,Outdoor".split(",");
   var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
@@ -2931,7 +2936,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var TPL = { "Trainer": "tphc", "Trainer Steps": "tphc", "Map": "phcsdg", "Targets": "tphc", "Climb": "phcg", "All-in-one": "phcd", "Numbers": "phcsdg", "Big Numbers": "sphc" };
   function pgName(id) { return id === "extras" ? (state.env === "Outdoor" ? "Numbers" : "Trainer Steps") : NAMES[id]; }
   function pgType() { return state.mode === "free" ? TYPES[0] : state.mode === "zone" ? TYPES[1] : /bld|build|own|custom/.test(state.mode) ? TYPES[3] : TYPES[2]; }
-  function pgFits(r) { return !!r && r.types.indexOf(pgType()) >= 0 && r.where.indexOf(state.env) >= 0; }
+  function pgFits(r) { return !!r && !!r.types && !!r.where && r.types.indexOf(pgType()) >= 0 && r.where.indexOf(state.env) >= 0; }
   function scrList() {
     var L = Array.from(baseList()).filter(function(id) { return !pgFits(PG.hide[pgName(id)]); });
     PG.mine.slice().reverse().forEach(function(m) { if (pgFits(m)) L.unshift("my:" + m.id); });
@@ -3036,7 +3041,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   var segBar = el("div", ""), segFill = el("div", ""), segTxt = el("div", ""), segGap = el("div", "");
   var segRun = null, segPrev = null, segLost = 0, segCues = {};
-  segBar.id = "segBar"; segBar.style.cssText = "position:relative;height:45px;margin:-6px -10px 0;background:#000;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;overflow:hidden;font-weight:800;font-size:15px;white-space:nowrap;";
+  segBar.id = "segBar"; segBar.style.cssText = "position:relative;height:45px;margin:-6px -10px 0;background:#fff;color:#000;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;overflow:hidden;font-weight:500;font-size:14px;white-space:nowrap;";
   segFill.style.cssText = "position:absolute;left:0;bottom:0;height:7px;width:0;background:#F97401;";
   segTxt.style.cssText = "overflow:hidden;text-overflow:ellipsis;min-width:0;";
   segBar.append(segFill, segTxt, segGap);
@@ -3075,18 +3080,22 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function segShow(text, pct, gap) {
     segTxt.textContent = text; segFill.style.width = (pct || 0) + "%";
     segGap.textContent = gap === undefined || gap === null ? "" : typeof gap === "string" ? gap : (gap <= 0 ? "▲ " + Math.round(-gap) + " s ahead" : "▼ " + Math.round(gap) + " s behind");
-    segGap.style.color = typeof gap === "number" ? (gap <= 0 ? "#35D06A" : "#FF4D4D") : "#fff";
+    segGap.style.color = typeof gap === "number" ? (gap <= 0 ? "#0A7D33" : "#C62828") : "#000";
   }
   function segTick() {
     if (bottomnav.firstChild !== segBar) bottomnav.prepend(segBar);
-    var c = segCfg();
+    var c = segCfg(), age = Math.floor((Date.now() - segBorn) / 1000), live2 = c.on && !!route && state.isRunning;
+    segBar.style.background = "#fff"; segBar.style.color = "#000";
+    if (!live2 && age < 10) return segShow("Segment setup", 0, String(10 - age));
+    if (!live2 && age < 15) return segShow("Set up in Menu > Riding > Pages");
+    if (!live2) { segRun = null; segPrev = null; segBar.style.background = "var(--bg,#fff)"; return segShow(""); }
     if (!c.on) { segRun = null; return segShow("Segments off · tap to set up"); }
     if (!route) { segRun = null; return segShow("Segments: load a GPX route"); }
     var g = gpsRec(), L = segList();
-    if (!L.length) return segShow("No climbs found · tap to add a target");
+    if (!L.length) return segShow("No climbs found · add a target in Menu");
     if (!state.isRunning || !g) { segRun = null; segPrev = null; return segShow(L.length + " segments ready · press Start"); }
     var at = segAlong(g[0], g[1]), now = Date.now(), d = at.d;
-    segLost = at.off > 40 ? segLost + 1 : 0;
+    segLost = at.off > 40 ? segLost + 0.5 : 0;
     if (segRun && (segLost > 10 || d < segRun.g.s - 80)) segRun = null;
     if (at.off > 40) return segRun ? null : segShow("Off route · segments waiting");
     if (segRun && !segRun.done && d >= segRun.g.e - 10) {
@@ -3114,7 +3123,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var pr = up.pr || c.best[segKey(up)];
     segShow(up.n + " in " + (up.s - d < 1000 ? Math.round(up.s - d) + " m" : ((up.s - d) / 1000).toFixed(1) + " km"), 0, pr ? "PR " + mmss(pr) : "No PR yet");
   }
-  setInterval(segTick, 1000);
+  var segBorn = Date.now(); setInterval(segTick, 500);
   function segSetup() {
     var c = segCfg(); pgHead("Segments", function() { pgOv.style.display = "none"; });
     pgOv.append(pgRow(pgBtn(c.on ? "Segments on" : "Segments off", function() { c.on = !c.on; segCues = {}; pgSave(); segSetup(); }, c.on)));
@@ -3137,8 +3146,6 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     a.type = b.type = "number"; a.placeholder = "Start km"; b.placeholder = "End km"; a.style.width = b.style.width = "110px";
     pgOv.append(el("h3", "font-bold mt-2", "Add a sprint or your own stretch"), pgRow(a, b, pgBtn("Add", function() { var s = a.value * 1000, e = b.value * 1000; if (a.value === "" || e - s < 100 || e > route.len) { say("Enter a start and end on the route, at least 100 m apart."); return; } add({ n: "Target", s: s, e: e }); })));
   }
-  segBar.addEventListener("click", function() { if (state.isRunning && speedNow() > 1) { say("Stop before setting up segments."); return; } segSetup(); });
-  function speedNow() { return Number(spd) || 0; }
   function showScreen(i) {
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
     var in2 = rideName === "extras" && state.env !== "Outdoor";
