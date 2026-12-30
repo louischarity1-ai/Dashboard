@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step75 page builder · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step76 add row · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3139,10 +3139,10 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       pgOv.textContent = ""; pgOv.style.display = "block";
       var left = 24 - used(), box = el("div", "");
       box.style.height = (sel ? 240 : H) + "px";
-      pgOv.append(pgRow(pgBtn("Back", pgList), pgBtn("Undo", revert), pgBtn("Preview", preview), pgBtn("Save", save)), el("div", "text-xs font-bold", used() / 3 + "/8 used" + (left ? " · " + (HT[left] || left / 3 + "/8") + " left" : "")), box);
+      pgOv.append(pgRow(pgBtn("Back", pgList), pgBtn("Undo", revert), pgBtn("Preview", preview), pgBtn("Save", save), pgBtn("+ Row", function() { if (24 - used() < 3) { say("The page is full."); return; } change(function() { m.rows.push({ h: 3, c: new Array({ w: 1, v: "" }) }); sel = { i: m.rows.length - 1, j: 0 }; }); })), el("div", "text-xs font-bold", used() / 3 + "/8 used" + (left ? " · " + (HT[left] || left / 3 + "/8") + " left" : "")), box);
       pgDraw(box, m, true, sel ? 240 : H, function(i, j) { sel = { i: i, j: j }; draw(); }, null, sel ? sel.i : -1);
       if (!sel) {
-        pgOv.append(pgRow(pgBtn("+ Row", function() { if (left < 3) { say("The page is full."); return; } change(function() { m.rows.push({ h: 3, c: new Array({ w: 1, v: "" }) }); sel = { i: m.rows.length - 1, j: 0 }; }); })), el("div", "text-xs", "Tap a box to set its row and fill it."));
+        pgOv.append(el("div", "text-xs", "Tap a box to set its row and fill it."));
         return;
       }
       var r = m.rows[sel.i], c = r.c[sel.j];
