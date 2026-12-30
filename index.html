@@ -1381,7 +1381,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (!ok) { recMsg.textContent = "Sharing files is not available here, so the file was downloaded instead."; saveFile("ride-" + stamp() + ".tcx", "application/vnd.garmin.tcx+xml", buildTcx()); }
   });
   bBackup.addEventListener("click", function() {
-    var data = { app: "cycling-dashboard", type: "backup", version: 1, exported: iso(Date.now()), baselines: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, logs: state.logs, theme: null, rides: getSlots(), unfinished: readSaved() };
+    var data = { app: "cycling-dashboard", type: "backup", version: 1, exported: iso(Date.now()), baselines: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, logs: state.logs, theme: null, rides: getSlots(), unfinished: readSaved(), pages: PG };
     try { data.theme = JSON.parse(localStorage.getItem("cycTheme")); } catch (e) {}
     saveFile("cycling-backup-" + stamp() + ".json", "application/json", JSON.stringify(data, null, 1));
     recMsg.textContent = "Backup saved with your baselines, ride log, saved rides and appearance settings.";
@@ -1658,7 +1658,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step70 ride pages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step71 segment bar · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2082,84 +2082,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (rideName === "main") updMain(np); else if (rideName === "workout") updWork(); else if (rideName === "climb") updClimb(np); else if (rideName === "all") updAll(np); else if (rideName === "extras") { if (state.env === "Outdoor") { updMain(np); updTurn(); } else updNow(); updExtras(); }
   }
   function freeBare() { return state.env === "Outdoor" && state.mode === "free" && !route; }
-  /* STEP 70: choose, remove and reorder ride pages (saved in cyc_pages_v1) */
-  var pgCache;
-  function pgAll() {
-    if (!pgCache) { try { pgCache = JSON.parse(localStorage.getItem("cyc_pages_v1")) || {}; } catch (e) { pgCache = {}; } }
-    return pgCache;
-  }
-  function pgBase(env, type, noRoute) {
-    var out = env === "Outdoor";
-    if (type === "free") { if (!out) return new Array("live"); return noRoute ? new Array("extras", "main", "climb", "all") : new Array("main", "climb", "all", "extras"); }
-    return out ? new Array("main", "workout", "climb", "all", "extras") : new Array("live", "extras");
-  }
-  function pgKey(env, type, noRoute) { return env + "_" + type + (type === "free" && env === "Outdoor" && noRoute ? "_noroute" : ""); }
-  function pgPrefs(env, type, noRoute) {
-    var base = pgBase(env, type, noRoute), v = Reflect.get(pgAll(), pgKey(env, type, noRoute)) || {};
-    var order = (v.order || new Array()).filter(function(id) { return base.includes(id); });
-    base.forEach(function(id) { if (!order.includes(id)) order.push(id); });
-    var off = (v.off || new Array()).filter(function(id) { return base.includes(id); });
-    if (off.length >= order.length) off = new Array();
-    return { order: order, off: off };
-  }
-  function pgType() { return state.mode === "session" ? (state.custom ? "bld" : "session") : state.mode; }
-  function pgName(id, env, type, noRoute) {
-    if (id === "live") return "Trainer";
-    if (id === "extras") return env === "Outdoor" ? "Numbers" : "Trainer Steps";
-    if (id === "climb") return type === "free" && noRoute ? "Big Numbers" : "Climb";
-    if (id === "main") return "Map";
-    return id === "workout" ? "Targets" : "All-in-one";
-  }
-  function scrList() {
-    var p = pgPrefs(state.env, pgType(), !route);
-    return p.order.filter(function(id) { return !p.off.includes(id); });
-  }
-  function mkPages() {
-    var card = el("div", "space-y-2"), types = el("div", "flex flex-wrap gap-1"), envs = el("div", "flex gap-1"), routes = el("div", "flex gap-1"), list = el("div", "space-y-1"), msg = el("div", "text-xs", "");
-    var pick = null, sig = "";
-    card.append(el("div", "text-sm font-bold", "Ride pages"), types, envs, routes, list, msg);
-    function now() { return pick || { env: state.env, type: pgType(), noRoute: !route }; }
-    function btn(text, on, fn) { var b = el("button", "pal-btn px-3 py-2 rounded-md text-xs font-bold" + (on ? " pal-on" : ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
-    function choose(k, v) { var c = now(); pick = { env: c.env, type: c.type, noRoute: c.noRoute }; Reflect.set(pick, k, v); msg.textContent = ""; draw(); }
-    function save(c, p) {
-      if (state.isRunning) { msg.textContent = "Pause the timer to change pages."; return; }
-      msg.textContent = "";
-      Reflect.set(pgAll(), pgKey(c.env, c.type, c.noRoute), p); keep("cyc_pages_v1", JSON.stringify(pgAll()));
-      var L = scrList(); showScreen(Math.max(0, L.indexOf(rideName))); draw();
-    }
-    function draw() {
-      var c = now(); sig = JSON.stringify(c);
-      types.textContent = envs.textContent = routes.textContent = list.textContent = "";
-      new Array(new Array("free", "Free ride"), new Array("zone", "Zone ride"), new Array("session", "Sessions"), new Array("bld", "Build your own")).forEach(function(o) { types.append(btn(o.at(1), c.type === o.at(0), function() { choose("type", o.at(0)); })); });
-      new Array("Indoor", "Outdoor").forEach(function(n) { envs.append(btn(n, c.env === n, function() { choose("env", n); })); });
-      var split = c.type === "free" && c.env === "Outdoor";
-      routes.style.display = split ? "" : "none";
-      if (split) new Array(new Array(false, "With route"), new Array(true, "No route")).forEach(function(o) { routes.append(btn(o.at(1), c.noRoute === o.at(0), function() { choose("noRoute", o.at(0)); })); });
-      var p = pgPrefs(c.env, c.type, c.noRoute);
-      p.order.forEach(function(id, i) {
-        var on = !p.off.includes(id), line = el("div", "flex items-center gap-1");
-        var name = el("div", "text-sm font-bold", pgName(id, c.env, c.type, c.noRoute)); name.style.cssText = "flex:1;min-width:0;";
-        var show = btn(on ? "Shown" : "Hidden", on, function() {
-          if (on && p.order.length - p.off.length < 2) { msg.textContent = "Keep at least one page."; return; }
-          save(c, { order: p.order, off: on ? p.off.concat(id) : p.off.filter(function(x) { return x !== id; }) });
-        });
-        show.style.minWidth = "72px";
-        function move(d) { var o = p.order.slice(); o.splice(i, 1); o.splice(i + d, 0, id); save(c, { order: o, off: p.off }); }
-        var up = btn("\u2191", false, function() { move(-1); }), down = btn("\u2193", false, function() { move(1); });
-        up.setAttribute("aria-label", "Move " + name.textContent + " up"); down.setAttribute("aria-label", "Move " + name.textContent + " down");
-        up.style.minWidth = down.style.minWidth = "44px";
-        up.disabled = i === 0; down.disabled = i === p.order.length - 1;
-        up.style.opacity = up.disabled ? ".35" : ""; down.style.opacity = down.disabled ? ".35" : "";
-        line.append(name, show, up, down); list.append(line);
-      });
-    }
-    setInterval(function() {
-      if (!card.offsetParent) { pick = null; sig = ""; return; }
-      if (JSON.stringify(now()) !== sig) draw();
-    }, 400);
-    draw();
-    return card;
-  }
+  function baseList() { if (freeBare()) return new Array("extras", "main", "climb", "all"); if (state.mode === "free") return state.env === "Outdoor" ? new Array("main", "climb", "all", "extras") : new Array("live"); return state.env === "Outdoor" ? ["main", "workout", "climb", "all", "extras"] : ["live", "extras"]; }
   prRow = el("div", "space-y-1"); var prB = new Array();
   var prBtns = el("div", "flex gap-1.5"); prRow.append(prBtns);
   function syncPr() { prB.forEach(function(x) { x.b.classList.toggle("pal-on", x.v === primary); }); }
@@ -3000,6 +2923,222 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (nxBar.style.display !== "none") turnBox.append(nxBar.cloneNode(true));
     else { var n = el("div", "text-xs text-center", dirOff ? "Directions paused. Turn on in Menu, Map." : route ? "Next turn shows once GPS has a fix" : "Load a route to see the next turn"); n.style.cssText = "color:var(--muted);padding:14px 8px;"; turnBox.append(n); }
   }
+  var PG = { mine: new Array(), hide: {} }; try { PG = JSON.parse(localStorage.getItem("cyc_pages_v1")) || PG; } catch (e) {}
+  function pgSave() { try { localStorage.setItem("cyc_pages_v1", JSON.stringify(PG)); } catch (e) { say("Could not save: storage is full."); } }
+  var TYPES = "Free ride,Zone ride,Sessions,Build your own".split(","), WHERE = "Indoor,Outdoor".split(",");
+  var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
+  var VAL = { p: "3 s power", h: "Heart rate", c: "Cadence", t: "Time", d: "Distance km", s: "Speed km/h", g: "Climb m" };
+  var TPL = { "Trainer": "tphc", "Trainer Steps": "tphc", "Map": "phcsdg", "Targets": "tphc", "Climb": "phcg", "All-in-one": "phcd", "Numbers": "phcsdg", "Big Numbers": "sphc" };
+  function pgName(id) { return id === "extras" ? (state.env === "Outdoor" ? "Numbers" : "Trainer Steps") : NAMES[id]; }
+  function pgType() { return state.mode === "free" ? TYPES[0] : state.mode === "zone" ? TYPES[1] : /bld|build|own|custom/.test(state.mode) ? TYPES[3] : TYPES[2]; }
+  function pgFits(r) { return !!r && r.types.indexOf(pgType()) >= 0 && r.where.indexOf(state.env) >= 0; }
+  function scrList() {
+    var L = Array.from(baseList()).filter(function(id) { return !pgFits(PG.hide[pgName(id)]); });
+    PG.mine.slice().reverse().forEach(function(m) { if (pgFits(m)) L.unshift("my:" + m.id); });
+    return L.length ? L : baseList();
+  }
+  var myOv = el("div", ""), pgOv = el("div", ""), lastD = 0, lastT = 0, spd = null;
+  myOv.style.cssText = "position:fixed;left:0;right:0;z-index:20;background:var(--bg,#fff);display:none;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:1px;padding:6px;";
+  pgOv.style.cssText = "position:fixed;inset:0;z-index:80;background:#fff;color:#000;overflow:auto;display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 40px;";
+  document.body.append(myOv, pgOv);
+  myOv.addEventListener("touchstart", function(e) { swX = e.touches[0].clientX; e.stopPropagation(); });
+  myOv.addEventListener("touchend", function(e) { var d = e.changedTouches[0].clientX - swX; e.stopPropagation(); if (Math.abs(d) > 50) showScreen(rideScr + (d < 0 ? 1 : -1)); });
+  function pgVal(v, demo) {
+    if (demo) return { p: "250", h: "145", c: "90", t: "1:05:20", d: "32.4", s: "31.5", g: "420" }[v];
+    var g = gpsRec(), x = { p: live.hasP ? Math.round(pow3()) : null, h: live.hasH ? live.hr : null, c: live.cad, t: new Date(state.elapsedSec * 1000).toISOString().slice(11, 19), d: g ? (g[3] / 1000).toFixed(2) : null, s: spd, g: g ? Math.round(g[4]) : null }[v];
+    return x === null || x === undefined || x === "" || (v === "c" && !live.hasP) ? "--" : x;
+  }
+  function pgCells(box, m, demo, tap) {
+    box.textContent = "";
+    m.cells.forEach(function(c, i) {
+      var d = el("div", ""), n = el("div", "", c.v ? pgVal(c.v, demo) : "");
+      d.style.cssText = "grid-column:span " + c.w + ";border:1px solid #bbb;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:60px;overflow:hidden;";
+      n.style.cssText = "font-weight:800;font-size:" + (c.w === 2 ? 56 : 36) + "px;line-height:1.1;";
+      d.append(el("div", "text-xs font-bold", VAL[c.v] || "Tap to fill"), n);
+      if (tap) d.addEventListener("click", function() { tap(i); });
+      box.append(d);
+    });
+  }
+  setInterval(function() {
+    var g = gpsRec(), now = Date.now(); if (g && now - lastT >= 3000) { spd = lastT ? Math.max(0, (g[3] - lastD) / ((now - lastT) / 1000) * 3.6).toFixed(1) : null; lastD = g[3]; lastT = now; }
+    var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }), tab = bottomnav.querySelector("button.on");
+    if (!m || !tab || tab.textContent.trim() !== "Ride") { myOv.style.display = "none"; return; }
+    myOv.style.display = "grid"; myOv.style.top = document.querySelector("#topbar").getBoundingClientRect().bottom + "px"; myOv.style.bottom = (window.innerHeight - bottomnav.getBoundingClientRect().top + 24) + "px";
+    pgCells(myOv, m, false);
+  }, 500);
+  function pgBtn(t, fn, on) { var b = el("button", "px-3 py-2 rounded-md text-xs font-bold" + (on ? " pal-on" : ""), t); b.addEventListener("click", fn); return b; }
+  function pgRow() { var r = el("div", "flex flex-wrap gap-2 my-2"); r.append.apply(r, arguments); return r; }
+  function pgTicks(rec, done) {
+    var box = el("div", "");
+    function draw() {
+      box.textContent = "";
+      new Array(new Array("types", TYPES, "All"), new Array("where", WHERE, "Both")).forEach(function(q) {
+        var k = q[0], all = q[1], full = rec[k].length === all.length;
+        var bs = all.map(function(n) { return pgBtn(n, function() { var j = rec[k].indexOf(n); if (j < 0) rec[k].push(n); else rec[k].splice(j, 1); draw(); }, rec[k].indexOf(n) >= 0); });
+        bs.unshift(pgBtn(q[2], function() { rec[k] = full ? new Array() : all.slice(); draw(); }, full));
+        box.append(pgRow.apply(null, bs));
+      });
+      box.append(pgRow(pgBtn("Done", done)));
+    }
+    draw(); return box;
+  }
+  function pgThumb(codes, w) {
+    var t = el("div", ""), m = codes.split("");
+    t.style.cssText = "width:" + w + "px;height:" + w * 1.6 + "px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;border:2px solid #000;flex:none;font-weight:800;font-size:" + w / 7 + "px;";
+    m.forEach(function(x, i) { var c = el("div", "", String(i + 1)); c.style.cssText = (x === "t" ? "grid-column:span 2;" : "") + "border:1px solid #000;display:flex;align-items:center;justify-content:center;"; t.append(c); });
+    return t;
+  }
+  function pgHead(t, back) { pgOv.textContent = ""; pgOv.style.display = "block"; var r = pgRow(pgBtn("Close", back)); pgOv.append(el("h2", "text-base font-bold", t), r); }
+  function pgEdit(m) {
+    pgHead("Edit page", pgList);
+    var nm = el("input", "w-full p-2 rounded-md border"), grid = el("div", ""), pick = el("div", "");
+    nm.value = m.name; nm.addEventListener("input", function() { m.name = nm.value; });
+    grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:80px;gap:2px;margin:8px 0;";
+    function draw() {
+      pgCells(grid, m, true, function(i) {
+        var c = m.cells[i], bs = Object.keys(VAL).map(function(v) { return pgBtn(VAL[v], function() { c.v = v; draw(); }, c.v === v); });
+        bs.push(pgBtn(c.w === 2 ? "Half width" : "Full width", function() { c.w = 3 - c.w; draw(); }), pgBtn("Remove window", function() { m.cells.splice(i, 1); pick.textContent = ""; draw(); }));
+        pick.textContent = ""; pick.append(pgRow.apply(null, bs));
+      });
+    }
+    var save = pgBtn("Save page", function() {
+      if (!m.cells.length) { say("Add a window first."); return; }
+      pgHead("Show this page on", pgList);
+      pgOv.append(pgTicks(m, function() {
+        if (!m.types.length || !m.where.length) { say("Tick a ride type and indoor or outdoor."); return; }
+        var j = PG.mine.findIndex(function(x) { return x.id === m.id; }); if (j < 0) PG.mine.push(m); else PG.mine[j] = m;
+        pgSave(); pgList();
+      }));
+    });
+    draw(); pgOv.append(nm, el("div", "text-xs my-2", "Sample numbers. Tap a window to change it."), grid, pgRow(pgBtn("Add window", function() { if (m.cells.length < 12) { m.cells.push({ v: "", w: 1 }); draw(); } else say("12 windows is the most that fits."); }), save), pick);
+  }
+  function pgItem(name, codes, buttons) {
+    var row = el("div", "flex justify-between gap-3 py-3"), left = el("div", ""), th = pgThumb(codes, 95);
+    left.append(el("div", "font-bold", name));
+    codes.split("").forEach(function(v, i) { left.append(el("div", "text-xs", (i + 1) + ". " + (VAL[v] || "Empty"))); });
+    left.append(pgRow.apply(null, buttons));
+    th.addEventListener("click", function() { var z = el("div", ""); z.style.cssText = "position:fixed;inset:0;z-index:90;background:#fff;display:flex;align-items:center;justify-content:center;"; z.append(pgThumb(codes, Math.min(window.innerWidth - 40, 340))); z.addEventListener("click", function() { z.remove(); }); document.body.append(z); });
+    row.append(left, th); return row;
+  }
+  function pgList() {
+    pgHead("Pages", function() { pgOv.style.display = "none"; if (dotEls.length) showScreen(0); });
+    pgOv.append(pgRow(pgBtn("Segments", segSetup, segCfg().on)), el("h3", "font-bold", "My pages"));
+    PG.mine.forEach(function(m) {
+      pgOv.append(pgItem(m.name, m.cells.map(function(c) { return c.v || "-"; }).join(""), new Array(pgBtn("Edit or rename", function() { pgEdit(JSON.parse(JSON.stringify(m))); }), pgBtn("Delete", function(e) { if (e.target.textContent === "Delete") { e.target.textContent = "Tap again"; return; } PG.mine.splice(PG.mine.indexOf(m), 1); pgSave(); pgList(); }))));
+    });
+    if (!PG.mine.length) pgOv.append(el("div", "text-xs", "None yet. Copy an Étape page below."));
+    pgOv.append(el("h3", "font-bold mt-4", "Étape pages"));
+    Object.keys(TPL).forEach(function(n) {
+      var bs = new Array(pgBtn("Copy", function() { pgEdit({ id: String(Date.now()), name: "My " + n, types: new Array(), where: new Array(), cells: TPL[n].split("").map(function(v) { return { v: v, w: v === "t" ? 2 : 1 }; }) }); }));
+      if (n !== "Big Numbers") bs.push(PG.hide[n] ? pgBtn("Unhide", function() { delete PG.hide[n]; pgSave(); pgList(); }, true) : pgBtn("Hide", function() { var rec = { types: new Array(), where: new Array() }; pgHead("Hide " + n + " on", pgList); pgOv.append(pgThumb(TPL[n], 95), pgTicks(rec, function() { if (rec.types.length && rec.where.length) { PG.hide[n] = rec; pgSave(); } pgList(); })); }));
+      pgOv.append(pgItem(n, TPL[n], bs));
+    });
+  }
+  var segBar = el("div", ""), segFill = el("div", ""), segTxt = el("div", ""), segGap = el("div", "");
+  var segRun = null, segPrev = null, segLost = 0, segCues = {};
+  segBar.id = "segBar"; segBar.style.cssText = "position:relative;height:45px;margin:-6px -10px 0;background:#000;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;overflow:hidden;font-weight:800;font-size:15px;white-space:nowrap;";
+  segFill.style.cssText = "position:absolute;left:0;bottom:0;height:7px;width:0;background:#F97401;";
+  segTxt.style.cssText = "overflow:hidden;text-overflow:ellipsis;min-width:0;";
+  segBar.append(segFill, segTxt, segGap);
+  var segCss = document.createElement("style");
+  segCss.textContent = "#bottomnav #dock button,#bottomnav #dock button#dkGo{height:42px !important}#dock{min-height:44px !important}#dkSlot{width:46px !important;height:46px !important}#tabrow button{min-height:0 !important;padding-top:4px !important;padding-bottom:4px !important}";
+  document.head.append(segCss);
+  function segCfg() { if (!PG.seg) PG.seg = { on: false, sel: {}, best: {} }; return PG.seg; }
+  function segKey(g) { return route.name + "|" + Math.round(g.s) + "|" + Math.round(g.e); }
+  function mmss(t) { t = Math.round(t); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+  function segEle(d) { var i = 1, c = route.cum; while (i < c.length - 1 && c[i] < d) i++; var f = Math.max(0, Math.min(1, (d - c[i - 1]) / (c[i] - c[i - 1] || 1))); return route.pts[i - 1][2] + f * (route.pts[i][2] - route.pts[i - 1][2]); }
+  function segClimbs() {
+    var out = new Array(), s = null, d;
+    for (d = 0; d <= route.len + 100; d += 100) {
+      var up = d + 100 <= route.len && (segEle(d + 100) - segEle(d)) / 100 >= 0.04;
+      if (up && s === null) s = d;
+      if (!up && s !== null) { if (d - s >= 400) out.push({ n: "Climb " + (out.length + 1), s: s, e: d }); s = null; }
+    }
+    return out;
+  }
+  function segList() { var mine = segCfg().sel[route.name]; return mine && mine.length ? mine : segClimbs(); }
+  function segAlong(lat, lon) {
+    var best = null, kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+    for (var i = 1; i < route.pts.length; i++) {
+      var a = route.pts[i - 1], b = route.pts[i], ax = (a[1] - lon) * kx, ay = (a[0] - lat) * ky, dx = (b[1] - a[1]) * kx, dy = (b[0] - a[0]) * ky;
+      var f = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), off = Math.hypot(ax + f * dx, ay + f * dy), d = route.cum[i - 1] + f * (route.cum[i] - route.cum[i - 1]);
+      var score = off + (segPrev !== null && Math.abs(d - segPrev) > 500 ? 30 : 0);
+      if (!best || score < best.score) best = { d: d, off: off, score: score };
+    }
+    return best;
+  }
+  function segCue(kind, id) {
+    var k = kind + id; if (segCues[k]) return; segCues[k] = 1;
+    var T = { approach: new Array(660, 660), start: new Array(1174), half: new Array(880), change: new Array(880, 1174), end: new Array(784, 523) }[kind];
+    T.forEach(function(f, i) { setTimeout(function() { playBeep(f, kind === "start" ? 0.3 : 0.15); }, i * 220); });
+  }
+  function segShow(text, pct, gap) {
+    segTxt.textContent = text; segFill.style.width = (pct || 0) + "%";
+    segGap.textContent = gap === undefined || gap === null ? "" : typeof gap === "string" ? gap : (gap <= 0 ? "▲ " + Math.round(-gap) + " s ahead" : "▼ " + Math.round(gap) + " s behind");
+    segGap.style.color = typeof gap === "number" ? (gap <= 0 ? "#35D06A" : "#FF4D4D") : "#fff";
+  }
+  function segTick() {
+    if (bottomnav.firstChild !== segBar) bottomnav.prepend(segBar);
+    var c = segCfg();
+    if (!c.on) { segRun = null; return segShow("Segments off · tap to set up"); }
+    if (!route) { segRun = null; return segShow("Segments: load a GPX route"); }
+    var g = gpsRec(), L = segList();
+    if (!L.length) return segShow("No climbs found · tap to add a target");
+    if (!state.isRunning || !g) { segRun = null; segPrev = null; return segShow(L.length + " segments ready · press Start"); }
+    var at = segAlong(g[0], g[1]), now = Date.now(), d = at.d;
+    segLost = at.off > 40 ? segLost + 1 : 0;
+    if (segRun && (segLost > 10 || d < segRun.g.s - 80)) segRun = null;
+    if (at.off > 40) return segRun ? null : segShow("Off route · segments waiting");
+    if (segRun && !segRun.done && d >= segRun.g.e - 10) {
+      var k = segKey(segRun.g), t = (now - segRun.t0) / 1000, ref = segRun.ref;
+      if (!c.best[k] || t < c.best[k]) { c.best[k] = t; pgSave(); }
+      var next = L.find(function(x) { return x !== segRun.g && x.s >= segRun.g.e - 10 && x.s - segRun.g.e <= 40; });
+      segCue(next ? "change" : "end", k); if (next) segCues["start" + segKey(next)] = 1;
+      segRun = { done: now + 8000, text: segRun.g.n + " done " + mmss(t), gap: ref ? t - ref : "First time saved", g: segRun.g };
+      segPrev = d; return;
+    }
+    if (segRun && segRun.done) { if (now < segRun.done) return segShow(segRun.text, 100, segRun.gap); segRun = null; }
+    if (!segRun) {
+      var hit = L.find(function(x) { return segPrev !== null && segPrev < x.s + 5 && d >= x.s && d <= x.s + 40; });
+      if (hit) { segRun = { g: hit, t0: now, ref: hit.pr || c.best[segKey(hit)] }; segCue("start", segKey(hit)); }
+    }
+    segPrev = d;
+    if (segRun) {
+      var gg = segRun.g, f = Math.max(0, Math.min(1, (d - gg.s) / (gg.e - gg.s))), el2 = (now - segRun.t0) / 1000;
+      if (f >= 0.5) segCue("half", segKey(gg));
+      return segShow(gg.n + " · " + Math.round(gg.e - d) + " m · " + mmss(el2), f * 100, segRun.ref ? el2 - segRun.ref * f : "No PR yet");
+    }
+    var up = L.filter(function(x) { return x.s > d; }).sort(function(a, b) { return a.s - b.s; })[0];
+    if (!up) return segShow("No more segments");
+    if (up.s - d <= 200) segCue("approach", segKey(up));
+    var pr = up.pr || c.best[segKey(up)];
+    segShow(up.n + " in " + (up.s - d < 1000 ? Math.round(up.s - d) + " m" : ((up.s - d) / 1000).toFixed(1) + " km"), 0, pr ? "PR " + mmss(pr) : "No PR yet");
+  }
+  setInterval(segTick, 1000);
+  function segSetup() {
+    var c = segCfg(); pgHead("Segments", function() { pgOv.style.display = "none"; });
+    pgOv.append(pgRow(pgBtn(c.on ? "Segments on" : "Segments off", function() { c.on = !c.on; segCues = {}; pgSave(); segSetup(); }, c.on)));
+    if (!route) { pgOv.append(el("div", "text-xs", "Load a GPX route to see segments.")); return; }
+    var mine = c.sel[route.name] || new Array();
+    function add(x) { if (mine.length >= 2) { say("Two targets at most. Remove one first."); return; } mine.push(x); c.sel[route.name] = mine; pgSave(); segSetup(); }
+    pgOv.append(el("h3", "font-bold", "My targets (none = every climb)"));
+    mine.forEach(function(x, i) {
+      pgOv.append(el("div", "text-xs font-bold", x.n + " · km " + (x.s / 1000).toFixed(2) + " to " + (x.e / 1000).toFixed(2) + (x.pr ? " · PR " + mmss(x.pr) : "")));
+      var bs = new Array(pgBtn("Remove", function() { mine.splice(i, 1); c.sel[route.name] = mine; pgSave(); segSetup(); }));
+      var rides = new Array({ rec: live.rec, laps: live.laps }).concat(Array.from(getSlots()));
+      rides.forEach(function(r, ri) { (r.laps || new Array()).forEach(function(a, li) { var secs = (li + 1 < r.laps.length ? r.laps[li + 1] : r.rec.length) - a; if (secs >= 30 && bs.length < 12) bs.push(pgBtn("Use " + (ri ? "saved " + ri : "this ride") + " lap " + (li + 1) + " " + mmss(secs), function() { x.pr = secs; pgSave(); segSetup(); })); }); });
+      pgOv.append(pgRow.apply(null, bs));
+    });
+    pgOv.append(el("h3", "font-bold mt-2", "Climbs found (4% or more, 400 m or more)"));
+    var found = segClimbs();
+    found.forEach(function(x) { pgOv.append(pgRow(pgBtn("Target " + x.n + " · km " + (x.s / 1000).toFixed(1) + " · " + Math.round(x.e - x.s) + " m", function() { add({ n: x.n, s: x.s, e: x.e }); }))); });
+    if (!found.length) pgOv.append(el("div", "text-xs", "None on this route."));
+    var a = el("input", "p-2 rounded-md border"), b = el("input", "p-2 rounded-md border");
+    a.type = b.type = "number"; a.placeholder = "Start km"; b.placeholder = "End km"; a.style.width = b.style.width = "110px";
+    pgOv.append(el("h3", "font-bold mt-2", "Add a sprint or your own stretch"), pgRow(a, b, pgBtn("Add", function() { var s = a.value * 1000, e = b.value * 1000; if (a.value === "" || e - s < 100 || e > route.len) { say("Enter a start and end on the route, at least 100 m apart."); return; } add({ n: "Target", s: s, e: e }); })));
+  }
+  segBar.addEventListener("click", function() { if (state.isRunning && speedNow() > 1) { say("Stop before setting up segments."); return; } segSetup(); });
+  function speedNow() { return Number(spd) || 0; }
   function showScreen(i) {
     var L = scrList(); i = Math.max(0, Math.min(L.length - 1, i)); rideScr = i; rideName = L[i];
     var in2 = rideName === "extras" && state.env !== "Outdoor";
@@ -3057,7 +3196,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   topbar.append(pillsBox); topbar.style.flexDirection = "column"; topbar.style.gap = "4px"; pillsBox.style.position = "static"; pillsBox.style.transform = "none"; pillsBox.style.justifyContent = "center"; var tbRow1 = el("div", ""); tbRow1.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px;"; tbRow1.append(brand, tools); topbar.append(tbRow1, pillsBox); updatePills(); document.body.insertBefore(topbar, app); document.body.append(bottomnav);
   app.append(tabs.plan, tabs.ride, tabs.data);
   dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
-  new Array(0, 1, 2, 3, 4).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
+  Array.from(Array(16).keys()).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
   document.body.append(dotsBox);
   tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target) && !chBox.contains(e.target); }, { passive: true });
   tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(rideScr + (dx < 0 ? 1 : -1)); }, { passive: true });
@@ -3642,7 +3781,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     menuSens.style.cssText = "background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;";
     menuSens.style.setProperty("background", "transparent", "important");
     menuSens.classList.add("noCard"); document.head.append(el("style", "", "section.noCard::before{display:none}"));
-    var riding = group("Riding", new Array(menuSens, exFat, row("Session bars"), mkPages()));
+    var riding = group("Riding", new Array(menuSens, exFat, row("Session bars"), pgBtn("Pages", function() { if (state.isRunning) say("Pause the timer first."); else pgList(); })));
     var more = group("More", Array.from(themeSec.children).filter(function(x) { return x !== night && x.tagName !== "H2"; }));
     menuExp.before(night, riding, group("Rider profile", new Array(baseSec)), alerts, look, map, more);
   })();
