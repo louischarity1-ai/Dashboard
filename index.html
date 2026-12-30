@@ -150,6 +150,73 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .bar-cad { color: var(--cd); }
 .bar-item div { font-size: 11px; line-height: 1.15; white-space: nowrap; }
 </style>
+<script>(function(){
+  var J="cyc_base_v3 cyc_logs_v3 cyc_sensors_v1 cyc_ride_slots_v1 cyc_ride_auto_v1 cyc_pick_v1 cyc_custom_v1 cyc_route_v1 cyc_mode_v1 cyc_pages_v1 cycTheme".split(" ");
+  var LIST={cyc_logs_v3:1,cyc_ride_slots_v1:1,cyc_custom_v1:1};
+  function obj(x){return !!x&&typeof x==="object"}
+  J.forEach(function(k){
+    try{
+      var raw=localStorage.getItem(k); if(raw===null)return;
+      var v, fix; try{v=JSON.parse(raw)}catch(e){v=undefined}
+      if(v===null)return;
+      if(v===undefined) fix=null;
+      else if(LIST[k]){ if(!Array.isArray(v)) fix=null; else { var g=v.filter(function(x){return obj(x)&&(k!=="cyc_ride_slots_v1"||Array.isArray(x.rec))}); if(g.length!==v.length) fix=g; } }
+      else if((k==="cyc_route_v1"&&!(obj(v)&&Array.isArray(v.pts)))||(k==="cyc_ride_auto_v1"&&!(obj(v)&&Array.isArray(v.rec)))) fix=null;
+      if(fix===undefined)return;
+      localStorage.setItem("bad_"+k,raw);
+      if(fix===null)localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(fix));
+      window.cycRepaired=true;
+    }catch(e){}
+  });
+  function el(t,s){var d=document.createElement(t);d.textContent=s||"";return d}
+  function sheet(text,buttons){
+    var o=el("div"),p=el("div",text);o.style.cssText="position:fixed;inset:0;z-index:200;background:#fff;color:#000;padding:80px 16px;font:700 16px sans-serif;overflow:auto";o.append(p);
+    buttons.forEach(function(b){var x=el("button",b[0]);x.style.cssText="display:block;width:100%;margin-top:14px;padding:14px;border:1px solid #000;border-radius:12px;background:#fff;color:#000;font-weight:700";x.onclick=function(){o.remove();if(b[1])b[1]()};o.append(x)});
+    document.body.append(o);
+  }
+  function parse(s){try{return JSON.parse(s)}catch(e){return undefined}}
+  function fromBackup(d){
+    var s={}; if(d.store){Object.keys(d.store).forEach(function(k){if(/^cyc/.test(k)&&typeof d.store[k]==="string")s[k]=d.store[k]});return s}
+    var m={cyc_base_v3:d.baselines,cyc_logs_v3:d.logs,cyc_ride_slots_v1:d.rides,cyc_pages_v1:d.pages,cycTheme:d.theme};
+    Object.keys(m).forEach(function(k){if(obj(m[k]))s[k]=JSON.stringify(m[k])}); return s;
+  }
+  function merge(s){
+    var added=0,left=0,writes={};
+    Object.keys(s).forEach(function(k){
+      var cur=localStorage.getItem(k);
+      if(cur===null){writes[k]=s[k];added++;return}
+      var a=parse(cur),b=parse(s[k]),n=0;
+      if(LIST[k]&&Array.isArray(a)&&Array.isArray(b)){
+        var id=function(x){return String(obj(x)&&(x.id||x.start||x.name&&x.name+x.date)||JSON.stringify(x))},have=a.map(id);
+        b.forEach(function(x){if(!obj(x)||have.indexOf(id(x))>=0)return;if(k==="cyc_ride_slots_v1"&&(a.length>=3||!Array.isArray(x.rec))){left++;return}a.push(x);n++});
+      } else if(k==="cyc_pages_v1"&&obj(a)&&obj(b)){
+        a.mine=Array.isArray(a.mine)?a.mine:[];var ids=a.mine.map(function(x){return x.id});
+        (b.mine||[]).forEach(function(x){if(x&&ids.indexOf(x.id)<0){a.mine.push(x);n++}});
+        var fill=function(t,f){Object.keys(f||{}).forEach(function(q){if(!(q in t)){t[q]=f[q];n++}})};
+        a.hide=a.hide||{};fill(a.hide,b.hide);
+        if(b.seg){if(!a.seg){a.seg=b.seg;n++}else{a.seg.sel=a.seg.sel||{};a.seg.best=a.seg.best||{};fill(a.seg.sel,b.seg.sel);fill(a.seg.best,b.seg.best)}}
+      }
+      if(n){writes[k]=JSON.stringify(a);added+=n}
+    });
+    return {added:added,left:left,writes:writes};
+  }
+  window.cycRestore=function(){
+    var i=document.createElement("input");i.type="file";i.id="restoreFile";i.accept=".json,application/json";i.style.display="none";document.body.append(i);
+    i.onchange=function(){var f=i.files[0];i.remove();if(!f)return;f.text().then(function(t){
+      var d=parse(t); if(!obj(d)||d.app!=="cycling-dashboard"||d.type!=="backup"){sheet("That file is not an Étape backup. Nothing changed.",[["OK"]]);return}
+      var r=merge(fromBackup(d)), note=r.left?" "+r.left+" saved ride(s) will not fit (3 places).":"";
+      if(!r.added){sheet("Nothing to add. Your phone already has this."+note,[["OK"]]);return}
+      sheet("Add "+r.added+" missing item(s)? What is on your phone stays."+note,[["Add them",function(){
+        var done=[];
+        try{Object.keys(r.writes).forEach(function(k){done.push([k,localStorage.getItem(k)]);localStorage.setItem(k,r.writes[k])})}
+        catch(e){done.forEach(function(p){try{if(p[1]===null)localStorage.removeItem(p[0]);else localStorage.setItem(p[0],p[1])}catch(x){}});sheet("Not enough storage. Nothing was restored.",[["OK"]]);return}
+        Storage.prototype.setItem=function(){};location.reload();
+      }],["Cancel"]]);
+    })};
+    i.click();
+  };
+  addEventListener("load",function(){if(window.cycRepaired)sheet("Some saved data was damaged. It has been set aside, not deleted.",[["OK"]])});
+})();</script>
 <script>try{var t=JSON.parse(localStorage.getItem("cycTheme")||"{}");var h=document.documentElement,c=1;h.dataset.pal="etape";h.dataset.bg="plain";h.dataset.fs=t.fs||"n";h.dataset.bw=t.bw==="equal"||t.bw==="fill"?t.bw:"scale";h.dataset.voice=t.voice==="off"?"off":"on";h.dataset.silent=t.silent==="off"?"off":"on";h.style.setProperty("--co",c);h.style.setProperty("--cod",Math.min(1,c+0.23));h.dataset.mode=t.mode||(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day")}catch(e){document.documentElement.dataset.pal="etape";document.documentElement.dataset.mode="day"}</script>
 <style id="skin">
 html[data-pal="etape"][data-mode="day"]{--ink:#2B2B2B;--muted:#6B665C;--page:#FFFFFF;--paper-g:#FFFFFF;--card:#FFFFFF;--cardsolid:#FFFFFF;--line:#E4DFD4;--field:#FBF9F5;--dark:#FFFFFF;--dk-line:#E4DFD4;--on-dark:#2B2B2B;--dk-muted:#6B665C;--btn:#2B2B2B;--btn-ink:#FFFFFF;--tile:transparent;--cgrid:#E4DFD4;--cmuted:#6B665C;--c-w:#C35D04;--c-hr:#B3402A;--c-rpe:#6B665C;--c-out:#2E7D32;--c-ind:#1F6FA8;--edge:none;--a1:#C35D04;--a2:#C35D04;--a3:#C35D04;--hl:#FCBA80;--in:#2E7D32;--hi:#B45309;--lo:#1F6FA8;--glc:195,93,4;--pw:#8A4A12;--hrc:#B3402A;--cd:#2E7D32;--dr:#B45309;--ln:#F97401;--b-rest:#D6D1C7;--b-book:#FCBA80;--b-z2:#8DC188;--b-tempo:#80BEE0;--b-thr:#F97401;--b-vo2:#C35D04}
@@ -1380,8 +1447,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var ok = await shareFile("ride-" + stamp() + ".tcx", "application/vnd.garmin.tcx+xml", buildTcx());
     if (!ok) { recMsg.textContent = "Sharing files is not available here, so the file was downloaded instead."; saveFile("ride-" + stamp() + ".tcx", "application/vnd.garmin.tcx+xml", buildTcx()); }
   });
+  var bRestore = el("button", "", "Restore from backup");
+  bRestore.addEventListener("click", function() { if (state.isRunning || live.rec.length) say("Finish or discard your ride first."); else window.cycRestore(); });
+  setTimeout(function() { bRestore.className = bBackup.className; bBackup.after(bRestore); }, 0);
   bBackup.addEventListener("click", function() {
-    var data = { app: "cycling-dashboard", type: "backup", version: 1, exported: iso(Date.now()), baselines: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, logs: state.logs, theme: null, rides: getSlots(), unfinished: readSaved(), pages: PG };
+    var data = { app: "cycling-dashboard", type: "backup", version: 1, exported: iso(Date.now()), baselines: { ftp: state.ftp, lthr: state.lthr, maxhr: state.maxhr }, logs: state.logs, theme: null, rides: getSlots(), unfinished: readSaved(), pages: PG, store: Object.keys(localStorage).filter(function(k) { return /^cyc/.test(k); }).reduce(function(o, k) { o[k] = localStorage.getItem(k); return o; }, {}) };
     try { data.theme = JSON.parse(localStorage.getItem("cycTheme")); } catch (e) {}
     saveFile("cycling-backup-" + stamp() + ".json", "application/json", JSON.stringify(data, null, 1));
     recMsg.textContent = "Backup saved with your baselines, ride log, saved rides and appearance settings.";
@@ -1658,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step72 bar fix · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step75 page builder · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2926,14 +2996,18 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var PG = { mine: new Array(), hide: {} }; try { PG = JSON.parse(localStorage.getItem("cyc_pages_v1")) || PG; } catch (e) {}
   if (!PG || typeof PG !== "object" || Array.isArray(PG)) PG = { old: PG };
   if (!Array.isArray(PG.mine)) { if (PG.mine) PG.oldMine = PG.mine; PG.mine = new Array(); }
-  PG.mine = PG.mine.filter(function(m) { var ok = m && Array.isArray(m.cells) && Array.isArray(m.types) && Array.isArray(m.where); if (!ok) PG.old = m; return ok; });
+  PG.mine = PG.mine.filter(function(m) { var ok = m && (Array.isArray(m.cells) || Array.isArray(m.rows)) && Array.isArray(m.types) && Array.isArray(m.where); if (!ok) PG.old = m; return ok; });
   if (!PG.hide || typeof PG.hide !== "object") PG.hide = {};
   if (PG.seg && (!PG.seg.sel || !PG.seg.best)) { PG.seg.sel = PG.seg.sel || {}; PG.seg.best = PG.seg.best || {}; }
   function pgSave() { try { localStorage.setItem("cyc_pages_v1", JSON.stringify(PG)); } catch (e) { say("Could not save: storage is full."); } }
   var TYPES = "Free ride,Zone ride,Sessions,Build your own".split(","), WHERE = "Indoor,Outdoor".split(",");
   var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
-  var VAL = { p: "3 s power", h: "Heart rate", c: "Cadence", t: "Time", d: "Distance km", s: "Speed km/h", g: "Climb m" };
-  var TPL = { "Trainer": "tphc", "Trainer Steps": "tphc", "Map": "phcsdg", "Targets": "tphc", "Climb": "phcg", "All-in-one": "phcd", "Numbers": "phcsdg", "Big Numbers": "sphc" };
+  var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile", sb: "Session bars" };
+  var NEED = { map: 9, pr: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
+  var COLS = { "Full": "1", "½ + ½": "1,1", "⅓ + ⅔": "1,2", "⅔ + ⅓": "2,1", "¼ + ¾": "1,3", "¾ + ¼": "3,1", "¼ + ½ + ¼": "1,2,1" };
+  var TPL = { "Trainer": "3:t,md|6:pb|6:hb|3:c,ia,dr", "Trainer Steps": "3:t,md|3:nn|6:pb|6:hb|3:c", "Map": "9:map|3:p,np|3:h,c|3:s,g", "Targets": "3:tn|6:t|6:p|6:h|3:c", "Climb": "3:tn|3:p,z|9:pr|3:g|3:c,np", "All-in-one": "9:map|3:p,h,c,np|12:pr", "Numbers": "6:p,np|6:h,c|6:s,g|6:d,el", "Big Numbers": "6:s|6:p|6:z|6:c,np" };
+  function tplRows(n) { return TPL[n].split("|").map(function(r) { var a = r.split(":"); return { h: Number(a[0]), c: a[1].split(",").map(function(v) { return { w: 1, v: v }; }) }; }); }
+  function pgRows(m) { if (!m.rows) { m.rows = (m.cells || new Array()).map(function(x) { return { h: 3, c: new Array({ w: 1, v: x.v }) }; }); delete m.cells; } return m.rows; }
   function pgName(id) { return id === "extras" ? (state.env === "Outdoor" ? "Numbers" : "Trainer Steps") : NAMES[id]; }
   function pgType() { return state.mode === "free" ? TYPES[0] : state.mode === "zone" ? TYPES[1] : /bld|build|own|custom/.test(state.mode) ? TYPES[3] : TYPES[2]; }
   function pgFits(r) { return !!r && !!r.types && !!r.where && r.types.indexOf(pgType()) >= 0 && r.where.indexOf(state.env) >= 0; }
@@ -2943,34 +3017,76 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     return L.length ? L : baseList();
   }
   var myOv = el("div", ""), pgOv = el("div", ""), lastD = 0, lastT = 0, spd = null;
-  myOv.style.cssText = "position:fixed;left:0;right:0;z-index:20;background:var(--bg,#fff);display:none;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:1px;padding:6px;";
+  myOv.style.cssText = "position:fixed;left:0;right:0;z-index:20;background:var(--bg,#fff);display:none;flex-direction:column;padding:0 6px;";
   pgOv.style.cssText = "position:fixed;inset:0;z-index:80;background:#fff;color:#000;overflow:auto;display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 40px;";
   document.body.append(myOv, pgOv);
   myOv.addEventListener("touchstart", function(e) { swX = e.touches[0].clientX; e.stopPropagation(); });
   myOv.addEventListener("touchend", function(e) { var d = e.changedTouches[0].clientX - swX; e.stopPropagation(); if (Math.abs(d) > 50) showScreen(rideScr + (d < 0 ? 1 : -1)); });
-  function pgVal(v, demo) {
-    if (demo) return { p: "250", h: "145", c: "90", t: "1:05:20", d: "32.4", s: "31.5", g: "420" }[v];
-    var g = gpsRec(), x = { p: live.hasP ? Math.round(pow3()) : null, h: live.hasH ? live.hr : null, c: live.cad, t: new Date(state.elapsedSec * 1000).toISOString().slice(11, 19), d: g ? (g[3] / 1000).toFixed(2) : null, s: spd, g: g ? Math.round(g[4]) : null }[v];
-    return x === null || x === undefined || x === "" || (v === "c" && !live.hasP) ? "--" : x;
+  function pgHas(v) { if (v === "map" || v === "pr") return !!route; if (v === "tn") return !!route && state.env === "Outdoor"; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
+  function avg(a, i) { var n = 0, s = 0; a.forEach(function(r) { var x = r.at(i); if (x !== null) { s += x; n++; } }); return n ? s / n : null; }
+  function pgVal(v) {
+    var g = gpsRec(), w = getWorkout(), p = stepAt(w, state.elapsedSec), pw = live.hasP ? Math.round(pow3()) : null, hr = live.hasH ? live.hr : null, x = null, i, q = 0, n = 0, s;
+    if (v === "p" || v === "pb") x = pw;
+    else if (v === "h" || v === "hb") x = hr;
+    else if (v === "z" && hr && state.lthr) { var f = hr / state.lthr; x = "Z" + (f < 0.69 ? 1 : f < 0.84 ? 2 : f < 0.95 ? 3 : f < 1.06 ? 4 : 5); }
+    else if (v === "c" && live.hasP) x = live.cad;
+    else if (v === "np" && live.rec.length >= 30) { for (i = 29; i < live.rec.length; i++) { s = avg(live.rec.slice(i - 29, i + 1), 0) || 0; q += Math.pow(s, 4); n++; } x = Math.round(Math.pow(q / n, 0.25)); }
+    else if (v === "ia") { s = avg(live.rec.slice(-Math.max(1, p.step.durationSec - p.rem)), 0); if (s !== null && live.rec.length) x = Math.round(s); }
+    else if (v === "dr" && live.rec.length >= 600) { var a = live.rec.slice(0, live.rec.length >> 1), b = live.rec.slice(live.rec.length >> 1), r1 = avg(a, 0) / avg(a, 1), r2 = avg(b, 0) / avg(b, 1); if (isFinite(r1 / r2)) x = ((r1 / r2 - 1) * 100).toFixed(1) + "%"; }
+    else if (v === "s") x = spd;
+    else if (v === "g" && route && g) { var at = segAlong(g[0], g[1]).d; x = (segEle(Math.min(route.len, at + 50)) - segEle(Math.max(0, at - 50))).toFixed(1) + "%"; }
+    else if (v === "d" && g) x = (g[3] / 1000).toFixed(2);
+    else if (v === "el" && g) x = Math.round(g[4]);
+    else if (v === "t") x = new Date(state.elapsedSec * 1000).toISOString().slice(11, 19);
+    else if (v === "md") x = state.mode === "free" ? "Free" : state.mode === "zone" ? "Zone" : "Session";
+    else if (v === "nn") x = p.step.name + " " + mmss(p.rem) + (w.steps[p.index + 1] ? " › " + w.steps[p.index + 1].name : "");
+    else if (v === "tn") x = nxT1.textContent;
+    return x === null || x === undefined || x === "" ? "--" : x;
   }
-  function pgCells(box, m, demo, tap) {
-    box.textContent = "";
-    m.cells.forEach(function(c, i) {
-      var d = el("div", ""), n = el("div", "", c.v ? pgVal(c.v, demo) : "");
-      d.style.cssText = "grid-column:span " + c.w + ";border:1px solid #bbb;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:60px;overflow:hidden;";
-      n.style.cssText = "font-weight:800;font-size:" + (c.w === 2 ? 56 : 36) + "px;line-height:1.1;";
-      d.append(el("div", "text-xs font-bold", VAL[c.v] || "Tap to fill"), n);
-      if (tap) d.addEventListener("click", function() { tap(i); });
-      box.append(d);
+  var SMP = { p: "250", pb: "250", h: "145", hb: "145", z: "Z2", c: "90", np: "238", ia: "241", dr: "3.1%", s: "31.5", g: "4.2%", d: "32.40", el: "420", t: "1:05:20", md: "Free", nn: "Zone 2 0:10 › Zone 4", tn: "Right in 200 m" };
+  function pgSvg(v) {
+    var g = gpsRec(), w = getWorkout(), body = "", vb = "0 0 100 100", fit = "none", ln = function(d, c, t) { return "<path d='" + d + "' fill='none' stroke='" + c + "' stroke-width='" + t + "' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"; };
+    if (v === "sb") { var tot = w.totalSec, x = 0; w.steps.forEach(function(st) { var bw = st.durationSec / tot * 100, bh = Math.min(100, (st.ftpPct || 50) / 1.5); body += "<rect x='" + x + "' y='" + (100 - bh) + "' width='" + bw + "' height='" + bh + "' fill='#F97401' stroke='#fff' stroke-width='.3'/>"; x += bw; }); body += ln("M" + Math.min(100, state.elapsedSec / tot * 100) + " 0V100", "#000", 2); }
+    else if (route) {
+      var at = g ? segAlong(g[0], g[1]).d : null;
+      if (v === "map") { var k = Math.cos(route.pts.at(0)[0] * Math.PI / 180), P = route.pts.map(function(q) { return new Array(q[1] * k * 1e5, -q[0] * 1e5); }), xs = P.map(function(q) { return q[0]; }), ys = P.map(function(q) { return q[1]; }), x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys); vb = (x0 - 50) + " " + (y0 - 50) + " " + (Math.max.apply(null, xs) - x0 + 100) + " " + (Math.max.apply(null, ys) - y0 + 100); fit = "xMidYMid meet"; body = ln("M" + P.join("L"), "#2B4BD1", 4) + (g ? ln("M" + g[1] * k * 1e5 + " " + -g[0] * 1e5 + "h0", "#F97401", 12) : ""); }
+      else { var e = route.pts.map(function(q) { return q[2] || 0; }), lo = Math.min.apply(null, e), span = Math.max(20, Math.max.apply(null, e) - lo); body = ln("M" + e.map(function(z, i) { return (route.cum[i] / route.len * 100) + " " + (95 - (z - lo) / span * 90); }).join("L"), "#3F8F4F", 3) + (at !== null ? ln("M" + at / route.len * 100 + " 0V100", "#F97401", 3) : ""); }
+    }
+    var d = el("div", ""); d.style.cssText = "width:100%;height:100%;"; d.innerHTML = "<svg viewBox='" + vb + "' preserveAspectRatio='" + fit + "' style='width:100%;height:100%;display:block'>" + body + "</svg>"; return d;
+  }
+  function pgCell(c, wpx, hpx, demo) {
+    var d = el("div", "");
+    d.style.cssText = "flex:" + c.w + " 1 0;min-width:0;border:1px solid #bbb;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;";
+    var lb = Math.max(11, Math.min(25, hpx * 0.14, wpx * 0.13));
+    if (NEED[c.v]) { if (!demo || route || c.v === "sb") d.append(pgSvg(c.v)); else d.textContent = VAL[c.v]; return d; }
+    var val = c.v ? String(demo ? SMP[c.v] : pgVal(c.v)) : "+";
+    var lab = el("div", "", VAL[c.v] || "Fill"), num = el("div", "", val), fs = Math.max(12, Math.min(81, (hpx - lb - 8) * 0.8, (wpx - 8) / (Math.max(3, val.length) * 0.6)));
+    lab.style.cssText = "font-weight:700;white-space:nowrap;font-size:" + lb + "px;"; num.style.cssText = "font-weight:800;line-height:1;text-align:center;font-size:" + fs + "px;";
+    d.append(lab, num);
+    if (c.v === "pb" || c.v === "hb") { var bar = el("div", ""), pct = Math.min(100, (Number(val) || 0) / ((c.v === "pb" ? state.ftp * 1.5 : state.lthr * 1.15) || 1) * 100); bar.style.cssText = "width:90%;height:6px;flex:none;background:linear-gradient(90deg,#F97401 " + pct + "%,#ddd " + pct + "%);"; d.append(bar); }
+    return d;
+  }
+  function pgDraw(box, m, demo, H, tapCell, tapRow, sel) {
+    var W = box.clientWidth || window.innerWidth - 24, used = 0; box.textContent = "";
+    box.style.display = "flex"; box.style.flexDirection = "column";
+    pgRows(m).forEach(function(r, i) {
+      var cells = r.c.map(function(c, j) { return { c: c, j: j }; }).filter(function(o) { return demo || pgHas(o.c.v); });
+      used += r.h; if (!cells.length) return;
+      var row = el("div", ""), sum = cells.reduce(function(a, o) { return a + o.c.w; }, 0);
+      row.style.cssText = "display:flex;min-height:0;flex:" + r.h + " 1 0;border-bottom:2px solid #000;" + (sel === i ? "background:#ddd;" : "");
+      cells.forEach(function(o) { var d = pgCell(o.c, W * o.c.w / sum, H * r.h / 24, demo); if (tapCell) d.addEventListener("click", function() { tapCell(i, o.j); }); row.append(d); });
+      box.append(row);
     });
+    if (used < 24 && !m.fill) { var gap = el("div", ""); gap.style.flex = (24 - used) + " 1 0"; box.append(gap); }
   }
   setInterval(function() {
     var g = gpsRec(), now = Date.now(); if (g && now - lastT >= 3000) { spd = lastT ? Math.max(0, (g[3] - lastD) / ((now - lastT) / 1000) * 3.6).toFixed(1) : null; lastD = g[3]; lastT = now; }
     var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }), tab = bottomnav.querySelector("button.on");
     if (!m || !tab || tab.textContent.trim() !== "Ride") { myOv.style.display = "none"; return; }
-    myOv.style.display = "grid"; myOv.style.top = document.querySelector("#topbar").getBoundingClientRect().bottom + "px"; myOv.style.bottom = (window.innerHeight - bottomnav.getBoundingClientRect().top + 24) + "px";
-    pgCells(myOv, m, false);
-  }, 500);
+    var top = document.querySelector("#topbar").getBoundingClientRect().bottom, low = window.innerHeight - bottomnav.getBoundingClientRect().top + 24;
+    myOv.style.display = "flex"; myOv.style.top = top + "px"; myOv.style.bottom = low + "px";
+    pgDraw(myOv, m, false, window.innerHeight - top - low);
+  }, 1000);
   function pgBtn(t, fn, on) { var b = el("button", "px-3 py-2 rounded-md text-xs font-bold" + (on ? " pal-on" : ""), t); b.addEventListener("click", fn); return b; }
   function pgRow() { var r = el("div", "flex flex-wrap gap-2 my-2"); r.append.apply(r, arguments); return r; }
   function pgTicks(rec, done) {
@@ -2987,56 +3103,85 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     }
     draw(); return box;
   }
-  function pgThumb(codes, w) {
-    var t = el("div", ""), m = codes.split("");
-    t.style.cssText = "width:" + w + "px;height:" + w * 1.6 + "px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;border:2px solid #000;flex:none;font-weight:800;font-size:" + w / 7 + "px;";
-    m.forEach(function(x, i) { var c = el("div", "", String(i + 1)); c.style.cssText = (x === "t" ? "grid-column:span 2;" : "") + "border:1px solid #000;display:flex;align-items:center;justify-content:center;"; t.append(c); });
+  function pgHead(t, back) { pgOv.textContent = ""; pgOv.style.display = "block"; pgOv.append(el("h2", "text-base font-bold", t), pgRow(pgBtn("Close", back))); }
+  function pgAsk(text, a, fa, b, fb) { var o = el("div", ""), c = el("div", "font-bold", text); o.style.cssText = "position:fixed;left:12px;right:12px;top:30%;z-index:95;background:#fff;color:#000;border:2px solid #000;border-radius:14px;padding:14px;"; o.append(c, pgRow(pgBtn(a, function() { o.remove(); fa(); }), pgBtn(b, function() { o.remove(); fb(); }))); document.body.append(o); }
+  function pgEdit(m) {
+    var H = Math.max(360, window.innerHeight - 260), undo = new Array(), sel = null;
+    pgRows(m);
+    function used() { return m.rows.reduce(function(a, r) { return a + r.h; }, 0); }
+    function has(v) { return m.rows.some(function(r) { return r.c.some(function(c) { return c.v === v; }); }); }
+    function revert() { if (undo.length) m.rows = JSON.parse(undo.pop()); sel = null; draw(); }
+    function change(fn) {
+      var before = 24 - used(); undo.push(JSON.stringify(m.rows)); fn();
+      var lost = null;
+      m.rows.forEach(function(r) { r.c.forEach(function(c) { if (NEED[c.v] && (r.c.length > 1 || r.h < NEED[c.v])) { lost = c.v; } }); });
+      var left = 24 - used(), msg = null;
+      if (lost) msg = (lost === "map" ? "Maps" : VAL[lost]) + " will not fit in areas less than " + HT[NEED[lost]] + " of the screen height and full width.";
+      else if (before >= 9 && left < 9 && !has("map")) msg = "Maps will not fit in areas less than ⅜ of the screen height and full width.";
+      else if (before >= 6 && left < 6 && !has("pr") && !has("sb")) msg = "Climb profile and session bars will not fit in areas less than ¼ of the screen height and full width.";
+      draw();
+      if (msg) pgAsk(msg, "OK", function() { m.rows.forEach(function(r) { r.c.forEach(function(c) { if (NEED[c.v] && (r.c.length > 1 || r.h < NEED[c.v])) c.v = ""; }); }); draw(); }, "Undo", revert);
+    }
+    function save() {
+      var nm = el("input", "w-full p-2 rounded-md border"); nm.value = m.name; nm.addEventListener("input", function() { m.name = nm.value; });
+      function ticks() {
+        pgHead("Show this page on", draw); pgOv.append(el("div", "text-xs", "Name"), nm, pgTicks(m, function() {
+          if (!m.types.length || !m.where.length) { say("Tick a ride type and indoor or outdoor."); return; }
+          var j = PG.mine.findIndex(function(x) { return x.id === m.id; }); if (j < 0) PG.mine.push(m); else PG.mine[j] = m;
+          pgSave(); pgList();
+        }));
+      }
+      if (!m.rows.length) { say("Add a row first."); return; }
+      if (used() < 24) pgAsk("Fill the empty space?", "Fill it (others grow)", function() { m.fill = true; ticks(); }, "Leave it", function() { m.fill = false; ticks(); }); else ticks();
+    }
+    function preview() { pgHead("Preview · sample numbers", draw); var box = el("div", ""); box.style.height = H + "px"; pgOv.append(box, pgRow(pgBtn("Back to edit", draw), pgBtn("Save", save))); pgDraw(box, m, true, H); }
+    function draw() {
+      pgOv.textContent = ""; pgOv.style.display = "block";
+      var left = 24 - used(), box = el("div", "");
+      box.style.height = (sel ? 240 : H) + "px";
+      pgOv.append(pgRow(pgBtn("Back", pgList), pgBtn("Undo", revert), pgBtn("Preview", preview), pgBtn("Save", save)), el("div", "text-xs font-bold", used() / 3 + "/8 used" + (left ? " · " + (HT[left] || left / 3 + "/8") + " left" : "")), box);
+      pgDraw(box, m, true, sel ? 240 : H, function(i, j) { sel = { i: i, j: j }; draw(); }, null, sel ? sel.i : -1);
+      if (!sel) {
+        pgOv.append(pgRow(pgBtn("+ Row", function() { if (left < 3) { say("The page is full."); return; } change(function() { m.rows.push({ h: 3, c: new Array({ w: 1, v: "" }) }); sel = { i: m.rows.length - 1, j: 0 }; }); })), el("div", "text-xs", "Tap a box to set its row and fill it."));
+        return;
+      }
+      var r = m.rows[sel.i], c = r.c[sel.j];
+      var hs = Object.keys(HT).map(Number).filter(function(h) { return h <= r.h + left; }).map(function(h) { return pgBtn(HT[h], function() { change(function() { r.h = h; }); }, r.h === h); });
+      var cs = Object.keys(COLS).map(function(k) { var w = COLS[k].split(",").map(Number); return pgBtn(k, function() { change(function() { r.c = w.map(function(x, n) { return { w: x, v: r.c[n] ? r.c[n].v : "" }; }); sel.j = 0; }); }, r.c.map(function(x) { return x.w; }).join() === COLS[k]); });
+      var vs = Object.keys(VAL).filter(function(v) { return !NEED[v] || (r.c.length === 1 && r.h >= NEED[v]); }).map(function(v) { return pgBtn(VAL[v], function() { change(function() { c.v = v; }); }, c.v === v); });
+      function move(d) { var k = sel.i + d; if (k < 0 || k >= m.rows.length) return; change(function() { m.rows.splice(k, 0, m.rows.splice(sel.i, 1)[0]); sel.i = k; }); }
+      pgOv.append(el("div", "text-xs font-bold mt-2", "Height (only what fits)"), pgRow.apply(null, hs), el("div", "text-xs font-bold", "Columns"), pgRow.apply(null, cs), el("div", "text-xs font-bold", "Fill box " + (sel.j + 1)), pgRow.apply(null, vs),
+        pgRow(pgBtn("Next box", function() { sel.j = (sel.j + 1) % r.c.length; draw(); }), pgBtn("Clear", function() { change(function() { c.v = ""; }); }), pgBtn("Move up", function() { move(-1); }), pgBtn("Move down", function() { move(1); }), pgBtn("Delete row", function() { change(function() { m.rows.splice(sel.i, 1); sel = null; }); }), pgBtn("Done", function() { sel = null; draw(); })));
+    }
+    draw();
+  }
+  function pgThumb(rows, w) {
+    var t = el("div", ""), n = 0;
+    t.style.cssText = "width:" + w + "px;height:" + w * 1.6 + "px;display:flex;flex-direction:column;border:2px solid #000;flex:none;font-weight:800;font-size:" + Math.max(9, w / 16) + "px;";
+    rows.forEach(function(r) { var row = el("div", ""); row.style.cssText = "display:flex;flex:" + r.h + " 1 0;"; r.c.forEach(function(c) { var d = el("div", "", String(++n)); d.style.cssText = "flex:" + c.w + " 1 0;border:1px solid #000;display:flex;align-items:center;justify-content:center;overflow:hidden;"; row.append(d); }); t.append(row); });
     return t;
   }
-  function pgHead(t, back) { pgOv.textContent = ""; pgOv.style.display = "block"; var r = pgRow(pgBtn("Close", back)); pgOv.append(el("h2", "text-base font-bold", t), r); }
-  function pgEdit(m) {
-    pgHead("Edit page", pgList);
-    var nm = el("input", "w-full p-2 rounded-md border"), grid = el("div", ""), pick = el("div", "");
-    nm.value = m.name; nm.addEventListener("input", function() { m.name = nm.value; });
-    grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:80px;gap:2px;margin:8px 0;";
-    function draw() {
-      pgCells(grid, m, true, function(i) {
-        var c = m.cells[i], bs = Object.keys(VAL).map(function(v) { return pgBtn(VAL[v], function() { c.v = v; draw(); }, c.v === v); });
-        bs.push(pgBtn(c.w === 2 ? "Half width" : "Full width", function() { c.w = 3 - c.w; draw(); }), pgBtn("Remove window", function() { m.cells.splice(i, 1); pick.textContent = ""; draw(); }));
-        pick.textContent = ""; pick.append(pgRow.apply(null, bs));
-      });
-    }
-    var save = pgBtn("Save page", function() {
-      if (!m.cells.length) { say("Add a window first."); return; }
-      pgHead("Show this page on", pgList);
-      pgOv.append(pgTicks(m, function() {
-        if (!m.types.length || !m.where.length) { say("Tick a ride type and indoor or outdoor."); return; }
-        var j = PG.mine.findIndex(function(x) { return x.id === m.id; }); if (j < 0) PG.mine.push(m); else PG.mine[j] = m;
-        pgSave(); pgList();
-      }));
-    });
-    draw(); pgOv.append(nm, el("div", "text-xs my-2", "Sample numbers. Tap a window to change it."), grid, pgRow(pgBtn("Add window", function() { if (m.cells.length < 12) { m.cells.push({ v: "", w: 1 }); draw(); } else say("12 windows is the most that fits."); }), save), pick);
-  }
-  function pgItem(name, codes, buttons) {
-    var row = el("div", "flex justify-between gap-3 py-3"), left = el("div", ""), th = pgThumb(codes, 95);
+  function pgItem(name, rows, buttons) {
+    var row = el("div", "flex justify-between gap-3 py-3"), left = el("div", ""), th = pgThumb(rows, 95), n = 0;
     left.append(el("div", "font-bold", name));
-    codes.split("").forEach(function(v, i) { left.append(el("div", "text-xs", (i + 1) + ". " + (VAL[v] || "Empty"))); });
+    rows.forEach(function(r) { r.c.forEach(function(c) { left.append(el("div", "text-xs", ++n + ". " + (VAL[c.v] || "Empty"))); }); });
     left.append(pgRow.apply(null, buttons));
-    th.addEventListener("click", function() { var z = el("div", ""); z.style.cssText = "position:fixed;inset:0;z-index:90;background:#fff;display:flex;align-items:center;justify-content:center;"; z.append(pgThumb(codes, Math.min(window.innerWidth - 40, 340))); z.addEventListener("click", function() { z.remove(); }); document.body.append(z); });
+    th.addEventListener("click", function() { var z = el("div", ""); z.style.cssText = "position:fixed;inset:0;z-index:90;background:#fff;display:flex;align-items:center;justify-content:center;"; z.append(pgThumb(rows, Math.min(window.innerWidth - 40, 340))); z.addEventListener("click", function() { z.remove(); }); document.body.append(z); });
     row.append(left, th); return row;
   }
+  function pgNew(name, rows) { pgEdit({ id: String(Date.now()), name: name, types: new Array(), where: new Array(), rows: rows }); }
   function pgList() {
     pgHead("Pages", function() { pgOv.style.display = "none"; if (dotEls.length) showScreen(0); });
-    pgOv.append(pgRow(pgBtn("Segments", segSetup, segCfg().on)), el("h3", "font-bold", "My pages"));
+    pgOv.append(pgRow(pgBtn("Blank page", function() { pgNew("My page", new Array()); }), pgBtn("Segments", segSetup, segCfg().on)), el("h3", "font-bold", "My pages"));
     PG.mine.forEach(function(m) {
-      pgOv.append(pgItem(m.name, m.cells.map(function(c) { return c.v || "-"; }).join(""), new Array(pgBtn("Edit or rename", function() { pgEdit(JSON.parse(JSON.stringify(m))); }), pgBtn("Delete", function(e) { if (e.target.textContent === "Delete") { e.target.textContent = "Tap again"; return; } PG.mine.splice(PG.mine.indexOf(m), 1); pgSave(); pgList(); }))));
+      pgOv.append(pgItem(m.name, pgRows(m), new Array(pgBtn("Edit or rename", function() { pgEdit(JSON.parse(JSON.stringify(m))); }), pgBtn("Delete", function(e) { if (e.target.textContent === "Delete") { e.target.textContent = "Tap again"; return; } PG.mine.splice(PG.mine.indexOf(m), 1); pgSave(); pgList(); }))));
     });
-    if (!PG.mine.length) pgOv.append(el("div", "text-xs", "None yet. Copy an Étape page below."));
+    if (!PG.mine.length) pgOv.append(el("div", "text-xs", "None yet. Copy an Étape page or start blank."));
     pgOv.append(el("h3", "font-bold mt-4", "Étape pages"));
     Object.keys(TPL).forEach(function(n) {
-      var bs = new Array(pgBtn("Copy", function() { pgEdit({ id: String(Date.now()), name: "My " + n, types: new Array(), where: new Array(), cells: TPL[n].split("").map(function(v) { return { v: v, w: v === "t" ? 2 : 1 }; }) }); }));
-      if (n !== "Big Numbers") bs.push(PG.hide[n] ? pgBtn("Unhide", function() { delete PG.hide[n]; pgSave(); pgList(); }, true) : pgBtn("Hide", function() { var rec = { types: new Array(), where: new Array() }; pgHead("Hide " + n + " on", pgList); pgOv.append(pgThumb(TPL[n], 95), pgTicks(rec, function() { if (rec.types.length && rec.where.length) { PG.hide[n] = rec; pgSave(); } pgList(); })); }));
-      pgOv.append(pgItem(n, TPL[n], bs));
+      var bs = new Array(pgBtn("Copy", function() { pgNew("My " + n, tplRows(n)); }));
+      if (n !== "Big Numbers") bs.push(PG.hide[n] ? pgBtn("Unhide", function() { delete PG.hide[n]; pgSave(); pgList(); }, true) : pgBtn("Hide", function() { var rec = { types: new Array(), where: new Array() }; pgHead("Hide " + n + " on", pgList); pgOv.append(pgThumb(tplRows(n), 95), pgTicks(rec, function() { if (rec.types.length && rec.where.length) { PG.hide[n] = rec; pgSave(); } pgList(); })); }));
+      pgOv.append(pgItem(n, tplRows(n), bs));
     });
   }
   var segBar = el("div", ""), segFill = el("div", ""), segTxt = el("div", ""), segGap = el("div", "");
@@ -3084,11 +3229,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   function segTick() {
     if (bottomnav.firstChild !== segBar) bottomnav.prepend(segBar);
-    var c = segCfg(), age = Math.floor((Date.now() - segBorn) / 1000), live2 = c.on && !!route && state.isRunning;
-    segBar.style.background = "#fff"; segBar.style.color = "#000";
-    if (!live2 && age < 10) return segShow("Segment setup", 0, String(10 - age));
-    if (!live2 && age < 15) return segShow("Set up in Menu > Riding > Pages");
-    if (!live2) { segRun = null; segPrev = null; segBar.style.background = "var(--bg,#fff)"; return segShow(""); }
+    var c = segCfg(), age = (Date.now() - segBorn) / 1000, off = !c.on && age >= 15;
+    if (off !== segGone) {
+      segGone = off; segBar.style.display = off ? "none" : "flex";
+      bottomnav.style.boxShadow = off ? "none" : ""; bottomnav.style.borderTopColor = off ? "transparent" : "";
+      fitKey = ""; window.dispatchEvent(new Event("resize"));
+    }
+    if (off) { segRun = null; segPrev = null; return; }
+    if (!c.on) { segRun = null; return age < 10 ? segShow("Segment setup", 0, String(Math.ceil(10 - age))) : segShow("Set up in Menu > Riding > Pages"); }
     if (!c.on) { segRun = null; return segShow("Segments off · tap to set up"); }
     if (!route) { segRun = null; return segShow("Segments: load a GPX route"); }
     var g = gpsRec(), L = segList();
@@ -3123,7 +3271,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var pr = up.pr || c.best[segKey(up)];
     segShow(up.n + " in " + (up.s - d < 1000 ? Math.round(up.s - d) + " m" : ((up.s - d) / 1000).toFixed(1) + " km"), 0, pr ? "PR " + mmss(pr) : "No PR yet");
   }
-  var segBorn = Date.now(); setInterval(segTick, 500);
+  var segBorn = Date.now(), segGone = false; setInterval(segTick, 500);
   function segSetup() {
     var c = segCfg(); pgHead("Segments", function() { pgOv.style.display = "none"; });
     pgOv.append(pgRow(pgBtn(c.on ? "Segments on" : "Segments off", function() { c.on = !c.on; segCues = {}; pgSave(); segSetup(); }, c.on)));
