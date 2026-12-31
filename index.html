@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step83 climb box · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step84 sheet tabs · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2733,8 +2733,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   pf_Ex.style.cssText = "position:absolute;left:8px;bottom:2px;right:48px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;";
   pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:13px;font-weight:700;pointer-events:none;";
   pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "position:absolute;right:0;bottom:0;width:44px;height:44px;padding:26px 0 0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:11px;letter-spacing:1px;z-index:2;"; pf_Tab.textContent = "\u2022\u2022\u2022";
-  pf_Dr.style.cssText = "position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 44px;box-sizing:border-box;font-size:14px;";
-  pf_Dr.append(pf_Rows, pf_List);
+  pf_Dr.style.cssText = "position:fixed;left:0;right:0;z-index:60;box-shadow:0 0 12px rgba(0,0,0,.25);color:var(--ink);overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 16px;box-sizing:border-box;font-size:14px;";
+  pf_Dr.append(pf_Rows, pf_List); pf_Rows.style.cssText = "display:grid;grid-template-columns:1fr 1fr;column-gap:8px;";
+  function pf_Place() {
+    if (pf_Dr.style.display === "none") return;
+    var r = pf_Host.getBoundingClientRect(), below = window.innerHeight - r.bottom - 2;
+    if (below >= 220) { pf_Dr.style.top = (r.bottom + 2) + "px"; pf_Dr.style.bottom = "0"; pf_Dr.style.maxHeight = below + "px"; }
+    else { pf_Dr.style.top = "auto"; pf_Dr.style.bottom = (window.innerHeight - r.top + 2) + "px"; pf_Dr.style.maxHeight = Math.max(120, r.top - 4) + "px"; }
+  }
   new Array("touchstart", "touchend").forEach(function(t) { pf_Dr.addEventListener(t, function(e) { e.stopPropagation(); }, { passive: true }); });
   function pf_Data() {
     var R = route, p = rw.prog, gv = gpsVals(), g = parseFloat(gv.gr), cl = (R && R.climbs) || new Array();
@@ -2768,20 +2774,20 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       pf_Rows.append(pf_Row((has ? "\u2611 " : "\u2610 ") + x[1], x[2], function() { PG.prx = has ? on.filter(function(k) { return k !== x[0]; }) : on.concat(x[0]); pgSave(); pf_Paint(); }));
     });
     if (d.cur) pf_Rows.append(pf_Row("Climb left", fmtD(d.cur.d1 - d.p), function() {}));
-    pf_Rows.append(pf_Row("Upcoming climbs", pf_ListOn ? "\u25BE" : "\u203A", function() { pf_ListOn = !pf_ListOn; pf_Paint(); }));
+    var up = pf_Row("Upcoming climbs", pf_ListOn ? "\u25BE" : "\u203A", function() { pf_ListOn = !pf_ListOn; pf_Paint(); }); up.style.gridColumn = "1 / -1"; pf_Rows.append(up);
     if (!pf_ListOn) return;
     d.cl.forEach(function(c, i) {
       if (d.p !== null && c.d1 < d.p) return;
       pf_List.append(pf_Row((chPick === c ? "\u25CF " : "") + "Climb " + (i + 1) + " \u00B7 " + (c.len / 1000).toFixed(1) + " km \u00B7 " + c.avg.toFixed(1) + "%", d.p === null || c.d0 <= d.p ? "" : "in " + fmtD(c.d0 - d.p), function() {
-        chPick = c; chZoom = 1; chSl.value = "100"; chKey = ""; pf_Dr.style.display = "none"; updClimb(npUpd()); pf_Show(climbText(c));
+        chPick = c; chZoom = 1; chSl.value = "100"; chKey = ""; updClimb(npUpd()); pf_Show(climbText(c));
       }));
     });
   }
   function pf_Show(t) { clearTimeout(pf_Hide); pf_Tip.textContent = t; pf_Tip.style.display = "block"; pf_Paint(); pf_Hide = setTimeout(function() { pf_Tip.style.display = "none"; pf_Paint(); }, 5000); }
-  pf_Tab.addEventListener("click", function() { pf_Dr.style.display = pf_Dr.style.display === "none" ? "block" : "none"; pf_Rows.dataset.k = ""; pf_Paint(); });
-  document.addEventListener("pointerdown", function(e) { if (pf_H && pf_Dr.style.display !== "none" && !pf_Dr.contains(e.target) && !pf_Tab.contains(e.target)) pf_Dr.style.display = "none"; }, true);
+  pf_Tab.addEventListener("click", function() { pf_Dr.style.display = pf_Dr.style.display === "none" ? "block" : "none"; pf_Rows.dataset.k = ""; pf_Paint(); pf_Place(); });
+  document.addEventListener("pointerdown", function(e) { if (pf_H && pf_Dr.style.display !== "none" && !pf_Dr.contains(e.target) && !pf_Host.contains(e.target)) pf_Dr.style.display = "none"; }, true);
   new Array("pointerdown", "pointermove", "pointerup").forEach(function(t) { chHost.addEventListener(t, function(e) { if (pf_H && (t !== "pointermove" || e.buttons)) pf_Show(chRead.textContent); }); });
-  pf_Host.append(pf_L, pf_Rt, pf_Ex, pf_Tip, pf_Tab, pf_Dr);
+  pf_Host.append(pf_L, pf_Rt, pf_Ex, pf_Tip, pf_Tab); document.body.append(pf_Dr);
   function pf_Sync() {
     var list = myOv.style.display === "none" ? new Array() : Array.from(myOv.querySelectorAll("[data-pr]")), ph = list.at(0);
     list.slice(1).forEach(function(x) { x.textContent = "One profile per page"; });
@@ -2796,7 +2802,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var ch = Math.max(48, h - (tall ? 56 : 18));
     chHost.style.marginTop = (tall ? 36 : 0) + "px"; chHost.style.minHeight = "0";
     if (ch !== pf_H || w !== pf_W) { pf_H = ch; pf_W = w; chKey = ""; }
-    updClimb(npUpd()); pf_Paint();
+    updClimb(npUpd()); pf_Paint(); pf_Place();
   }
   setInterval(pf_Sync, 400);
   function climbLine() {
@@ -3626,7 +3632,13 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   dkLap.addEventListener("click", function() { if (state.isRunning) { doLap(); dkSync(); } });
   bLock.style.cssText = bReset.style.cssText = ""; bLock.append(el("span", "", "LOCK")); bReset.append(el("span", "", "RESET"));
   Array.from(bottomnav.children).forEach(function(b) { b.style.flexDirection = "row"; b.style.justifyContent = "center"; b.style.gap = "6px"; tabrow.append(b); });
-  dock.append(dkGo, dkLap, bLock, bReset, dkSlot); bottomnav.append(dock, tabrow);
+  var dkTabs = el("button", ""), tabsOpen = false, tabsT = null, dkRun = false;
+  dkTabs.id = "dkTabs"; dkTabs.textContent = "\u2022\u2022\u2022"; dkTabs.setAttribute("aria-label", "Plan, Ride and Data"); dkTabs.style.cssText = "flex:0 0 44px;padding:0;letter-spacing:1px;";
+  dock.append(dkGo, dkLap, bLock, bReset, dkTabs, dkSlot); bottomnav.append(dock, tabrow);
+  document.head.append(el("style", "", "#tabrow.pop{position:absolute;left:0;right:0;bottom:100%;padding:6px 10px;background:#F97401}html[data-banner='white'] #tabrow.pop{background:#fff;box-shadow:0 -1px 8px rgba(0,0,0,.15)}"));
+  function tabsSet(on) { tabsOpen = on; clearTimeout(tabsT); if (on) tabsT = setTimeout(function() { tabsSet(false); }, 5000); dkSync(); }
+  dkTabs.addEventListener("click", function() { tabsSet(!tabsOpen); });
+  tabrow.addEventListener("click", function() { tabsSet(false); });
   var lapPop = el("div", ""); lapPop.id = "lapPop"; lapPop.style.display = "none"; document.body.append(lapPop);
   function hms(s) { var p = function(n) { return (n < 10 ? "0" : "") + n; }; return p(Math.floor(s / 3600)) + ":" + p(Math.floor(s / 60) % 60) + ":" + p(s % 60); }
   function lapRow(a) { var d = el("div", ""); a.forEach(function(t) { d.append(el("span", "", t)); }); return d; }
@@ -3639,13 +3651,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var dkKey = "", dkH = 0, dkSec = -1;
   function dkSync() {
     var run = state.isRunning, begun = state.elapsedSec > 0, onRide = tabs.ride.style.display !== "none";
-    if (run && !onRide) { showTab("ride"); onRide = true; }
-    var key = [run, begun, onRide, state.soundOn, state.env].join();
+    if (run && !dkRun && !onRide) { showTab("ride"); onRide = true; }
+    dkRun = run;
+    var key = [run, begun, onRide, state.soundOn, state.env, tabsOpen].join();
     if (key !== dkKey) {
       dkKey = key;
       dkGo.innerHTML = "<span style='display:flex;align-items:center;gap:5px'>" + (run ? ICON.pause : ICON.play) + (run ? "PAUSE" : begun ? "RESUME" : "START") + "</span>" + (run || begun ? "<small style='font-size:11px;font-weight:600;white-space:nowrap'>Hold to finish</small>" : ""); dkGo.style.flexDirection = "column"; dkGo.style.gap = "1px"; if (!run && !begun) hideSave();
       tbSnd.innerHTML = state.soundOn ? ICON.on : ICON.off;
-      dock.style.display = onRide ? "flex" : "none"; tabrow.style.display = run ? "none" : "flex";
+      dock.style.display = onRide ? "flex" : "none"; tabrow.style.display = !onRide || tabsOpen ? "flex" : "none"; tabrow.classList.toggle("pop", onRide); dock.style.marginBottom = onRide ? "10px" : "0";
       bLock.style.display = (run || !begun) ? "flex" : "none"; bLock.style.visibility = run ? "visible" : "hidden";
       bReset.style.display = (!run && begun) ? "flex" : "none"; dkLap.style.opacity = run ? "1" : ".45"; updBell();
     }
