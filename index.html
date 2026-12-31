@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step80 map box · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step82 map row · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2242,15 +2242,15 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   mapBtn("Auto", 132, function() { mapAuto = true; }); mapBtn("Head", 174, function() { mapHead = !mapHead; keep("cyc_head_v1", mapHead ? "1" : "0"); }); syncMapBtns();
   var bMap = el("button", "ctl-sec", "Map"); bMap.style.cssText = "position:absolute;right:8px;top:6px;width:50px;height:34px;padding:0;border-radius:10px;font-size:15px;"; mWrap.append(bMap);
   var mTab = el("button", ""), mShut = null, mHost = el("div", ""), mHome = document.createComment("map"), mDrag = null;
-  mTab.setAttribute("aria-label", "Map buttons"); mTab.style.cssText = "position:absolute;right:0;top:50%;margin-top:-22px;width:44px;height:44px;padding:0;border:0;background:none;display:none;";
-  var mDot = el("span", "", "\u2022\u2022\u2022"); mDot.style.cssText = "display:inline-block;width:26px;height:26px;line-height:26px;border-radius:8px;background:#111;color:#fff !important;font-size:9px;letter-spacing:1px;text-align:center;opacity:.8;"; mTab.append(mDot); mWrap.append(mTab);
+  mTab.setAttribute("aria-label", "Map buttons"); mTab.style.cssText = "position:absolute;right:0;bottom:0;width:44px;height:44px;padding:0;border:0 !important;background:none !important;box-shadow:none !important;"; mCan.style.touchAction = "none";
+  var mDot = el("span", "", "\u2022\u2022\u2022"); mDot.style.cssText = "display:inline-block;color:#666 !important;font-size:11px;letter-spacing:1px;"; mTab.append(mDot); mWrap.append(mTab);
   mHost.style.cssText = "position:fixed;z-index:21;display:none;overflow:hidden;background:#fff;touch-action:none;";
   function mKeep() { clearTimeout(mShut); mShut = setTimeout(function() { mOpen = false; mapDraw(); }, 5000); }
   mTab.addEventListener("click", function() { mOpen = !mOpen; if (mOpen) mKeep(); mapDraw(); });
   mWrap.addEventListener("click", function(e) { if (mOpen && e.target.closest("button") !== mTab) mKeep(); });
-  mCan.addEventListener("pointerdown", function(e) { if (!boxH) return; mDrag = new Array(e.clientX, e.clientY); try { mCan.setPointerCapture(e.pointerId); } catch (x) {} });
+  mCan.addEventListener("pointerdown", function(e) { mDrag = new Array(e.clientX, e.clientY); try { mCan.setPointerCapture(e.pointerId); } catch (x) {} });
   mCan.addEventListener("pointermove", function(e) {
-    if (!mDrag || !boxH) return;
+    if (!mDrag) return;
     var dx = e.clientX - mDrag[0], dy = e.clientY - mDrag[1]; if (Math.abs(dx) + Math.abs(dy) < 4) return;
     mDrag = new Array(e.clientX, e.clientY);
     if (mapAuto) { mapAuto = false; mapZ = mView.fit ? 4 : mView.hw <= 150 ? 0 : 2; syncMapBtns(); }
@@ -2263,11 +2263,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var list = myOv.style.display === "none" ? new Array() : Array.from(myOv.querySelectorAll("[data-map]")), ph = list.at(0);
     list.slice(1).forEach(function(x) { x.textContent = "One map per page"; });
     if (!ph) {
-      if (boxH) { boxH = 0; mOpen = false; mPan = { e: 0, n: 0 }; mHost.style.display = "none"; mTab.style.display = "none"; mHome.replaceWith(mWrap); mapDraw(); }
+      if (boxH) { boxH = 0; mOpen = false; mPan = { e: 0, n: 0 }; mHost.style.display = "none"; mHome.replaceWith(mWrap); mapDraw(); }
       return;
     }
     var r = ph.getBoundingClientRect(), w = Math.round(r.width - 2), h = Math.round(r.height - 2), changed = h !== boxH || w !== mCan.clientWidth;
-    if (!boxH) { mWrap.replaceWith(mHome); mHost.append(mWrap); mTab.style.display = ""; }
+    if (!boxH) { mWrap.replaceWith(mHome); mHost.append(mWrap); }
     if (!mHost.parentNode) document.body.append(mHost);
     mHost.style.display = "block"; mHost.style.left = (r.left + 1) + "px"; mHost.style.top = (r.top + 1) + "px"; mHost.style.width = w + "px"; mHost.style.height = h + "px";
     boxH = h; if (changed) mapDraw();
@@ -2379,12 +2379,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (mCan.width !== W * dpr || mCan.height !== H * dpr) { mCan.width = W * dpr; mCan.height = H * dpr; } mCan.style.height = H + "px";
     var two = H < 180, bs = Math.min(40, (H - 6) / (two ? 3 : 5)); mBtns.forEach(function(b, i) { var r = two && i > 2; b.style.left = r ? "62px" : "8px"; b.style.top = (4 + (r ? i - 3 : i) * bs) + "px"; b.style.height = (bs - 4) + "px"; });
     bMap.style.height = (bs - 4) + "px"; bMap.style.top = "4px"; bMap.classList.toggle("pal-on", mapTiles);
-    var rows = Math.max(1, Math.floor((H - 4) / 48));
-    mBtns.concat(bMap).forEach(function(b, i) {
-      b.style.display = boxH && !mOpen ? "none" : "";
-      b.style.width = "50px";
-      if (boxH) { b.style.left = "auto"; b.style.right = (46 + Math.floor(i / rows) * 54) + "px"; b.style.top = (2 + (i % rows) * 48) + "px"; b.style.height = "44px"; }
-      else { b.style.right = b === bMap ? "8px" : "auto"; if (b === bMap) b.style.left = "auto"; }
+    var all = mBtns.concat(bMap), cols = Math.max(1, Math.floor(((mCan.clientWidth || 340) - 46) / 50)), n = Math.min(all.length, cols * Math.max(1, Math.floor((H - 4) / 48))), rows = Math.ceil(n / cols);
+    all.forEach(function(b, i) {
+      var r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols);
+      b.style.display = mOpen && i < n ? "" : "none"; b.style.width = "46px"; b.style.height = "44px"; b.style.opacity = "0.85";
+      b.style.left = "auto"; b.style.top = "auto"; b.style.right = (46 + (inRow - 1 - i % cols) * 50) + "px"; b.style.bottom = (2 + (rows - 1 - r) * 48) + "px";
     });
     var x = mCan.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     var cur = (gps.last && Date.now() - gps.last.rx < 30000) ? gps.last : null, tp = trk[trk.length - 1];
@@ -2400,7 +2399,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var a = 1e9, b = -1e9, c = 1e9, d = -1e9; set.forEach(function(p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); });
       clat = (a + b) / 2; clon = (c + d) / 2; sc = Math.min((W - 80) / Math.max(50, (d - c) * kx), (H - 30) / Math.max(50, (b - a) * ky));
     }
-    if (boxH) { clat += mPan.n / ky; clon += mPan.e / kx; }
+    clat += mPan.n / ky; clon += mPan.e / kx;
     var hu = mapHead && !fit && gps.hd !== null, hr = hu ? gps.hd * Math.PI / 180 : 0, ch = Math.cos(hr), sh = Math.sin(hr), cxs = W / 2, cys = hu ? H * 0.68 : H / 2;
     mView = { sc: sc, c: ch, s: sh, fit: fit, hw: hw };
     function P(p) { var e = (p[1] - clon) * kx * sc, n = (p[0] - clat) * ky * sc; var dx = e * ch - n * sh, up = e * sh + n * ch;
@@ -2411,7 +2410,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var crumb = !mapTiles;
     if (crumb && roads) roadDraw(x, W, H, P, clat, clon, kx, ky, hw, sc);
     else if (crumb) { x.strokeStyle = cv("--line"); x.lineWidth = 1; x.beginPath(); for (var gx = (W / 2) % 40; gx < W; gx += 40) { x.moveTo(gx, 0); x.lineTo(gx, H); } for (var gy = (H / 2) % 40; gy < H; gy += 40) { x.moveTo(0, gy); x.lineTo(W, gy); } x.stroke(); }
-    if (hu && !boxH) bMap.style.top = "54px";
+    
     if (route) {
       var ahead = mapProg > 0 ? route.pts.slice(mapProg) : route.pts, rc = crumb && !roads ? "#2B4BD0" : "#F97401";
       if (crumb) line(route.pts, "#fff", 12);
@@ -2453,9 +2452,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     }
     if (hu) { x.strokeStyle = cv("--muted"); x.lineWidth = 1.5; x.beginPath(); x.arc(W - 30, 30, 18, 0, 6.3); x.stroke(); x.fillStyle = "#B3402A"; x.textAlign = "center"; x.fillText("N", W - 30 - 15 * sh, 30 - 15 * ch + 4); x.fillStyle = cv("--muted"); }
     x.fillStyle = cv("--muted"); x.textAlign = "right"; var cap = (hu ? "Heading up" : "N up") + " \u00B7 " + (fit ? "whole view" : fmtD(hw * 2) + " across") + (mapAuto ? " \u00B7 auto" : "");
-    if (shown) { x.fillStyle = cv("--page"); x.globalAlpha = 0.85; x.fillRect(W - x.measureText(cap).width - 14, H - 24, x.measureText(cap).width + 14, 24); x.fillRect(0, H - 24, x.measureText("\u00A9 OpenStreetMap").width + 14, 24); x.globalAlpha = 1; x.fillStyle = cv("--ink"); x.textAlign = "left"; x.fillText("\u00A9 OpenStreetMap", 6, H - 8); x.textAlign = "right"; }
-    x.fillText(crumb ? (hu ? "Heading up" : "N up") + (mapAuto ? " \u00B7 auto" : "") : cap, W - 8, H - 8);
-    if (crumb) {
+    if (shown) { x.fillStyle = cv("--page"); x.globalAlpha = 0.85; x.fillRect(W - (hu ? 54 : 0) - x.measureText(cap).width - 14, 0, x.measureText(cap).width + 14, 24); x.fillRect(0, H - 24, x.measureText("\u00A9 OpenStreetMap").width + 14, 24); x.globalAlpha = 1; x.fillStyle = cv("--ink"); x.textAlign = "left"; x.fillText("\u00A9 OpenStreetMap", 6, H - 8); x.textAlign = "right"; }
+    x.fillText(crumb ? (hu ? "Heading up" : "N up") + (mapAuto ? " \u00B7 auto" : "") : cap, W - (hu ? 54 : 8), 17);
+    if (crumb && !mOpen) {
       var L = 20; new Array(50, 100, 200, 500, 1000, 2000, 5000, 10000).forEach(function(v) { if (v * sc <= 90) L = v; });
       x.strokeStyle = cv("--ink"); x.lineWidth = 2; x.beginPath(); x.moveTo(66, H - 16); x.lineTo(66, H - 8); x.lineTo(66 + L * sc, H - 8); x.lineTo(66 + L * sc, H - 16); x.stroke();
       x.fillStyle = cv("--ink"); x.textAlign = "left"; x.fillText(fmtD(L), 71, H - 13);
@@ -3503,7 +3502,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
   Array.from(Array(16).keys()).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
   document.body.append(dotsBox);
-  tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target) && !chBox.contains(e.target); }, { passive: true });
+  tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target) && !chBox.contains(e.target) && !mWrap.contains(e.target); }, { passive: true });
   tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(rideScr + (dx < 0 ? 1 : -1)); }, { passive: true });
   /* ===== STEP 34: top bar, ride dock, one menu, lap list ===== */
   var css34 = document.createElement("style");
