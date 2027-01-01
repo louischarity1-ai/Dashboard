@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step86 page style, hold to change · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step89 grouped fields, larger tile zone text · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2635,14 +2635,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var cLap = el("button", "ctl-sec", ""); cLap.append(cLapN, cLapT, cLapS); cLap.style.cssText = "padding:4px 6px;text-align:center;border-radius:14px;min-width:0;"; cLap.addEventListener("click", doLap);
   var cR2 = grid(3); cLap.style.display = "none"; cR2.style.gridTemplateColumns = "repeat(2,minmax(0,1fr))"; cR2.append(cC.box, cN.box);
   var chView = "whole", chX0 = 0, chX1 = 1, chKey = "", chBuilt = false, VW = 340, VH = 150, PL = 36, PR = 8, PT = 8, PB = 18, PWd = VW - PL - PR, PH = VH - PT - PB, emin = 0, emax = 1;
-  var chHost = el("div", ""), chRead = el("div", "text-xs font-bold", ""), chInfo = el("div", "text-xs", ""), chBox = el("div", "space-y-2"), chTop = el("div", "flex items-center justify-between gap-2"), chBtns = el("div", "flex gap-1"), chB = new Array();
+  var chHost = el("div", ""), chRead = el("div", "text-xs font-bold", ""), chBox = el("div", "space-y-2"), chTop = el("div", "flex items-center justify-between gap-2"), chBtns = el("div", "flex gap-1"), chB = new Array();
   chHost.style.cssText = "touch-action:none;min-height:60px;"; chBox.style.cssText = "padding:4px 0;";
   var chZoom = 0, chSl = el("input", ""), chSlRow = el("div", ""), chLab = el("div", "");
   chSl.type = "range"; chSl.min = "0"; chSl.max = "100"; chSl.step = "1"; chSl.value = "0"; chSl.style.cssText = "width:100%;margin:6px 0 0;";
   chSl.addEventListener("input", function() { chPick = null; chZoom = parseInt(chSl.value, 10) / 100; chKey = ""; updClimb(npUpd()); });
   chLab.style.cssText = "display:flex;justify-content:space-between;color:var(--muted);font-size:calc(12px * var(--fs));"; chLab.append(el("span", "", "Whole ride"), el("span", "", "Current climb")); chSlRow.append(chSl, chLab);
-  var ttl = el("div", "text-xs", "Climb profile"); ttl.style.cssText = "font-weight:400;color:var(--muted);"; chTop.append(ttl); chRead.textContent = "Climb profile"; chBox.className = ""; chBox.append(chRead, chHost, chSlRow, chInfo);
-  chRead.style.cssText = "font-size:calc(17px * var(--fs));font-weight:700;line-height:1.3;min-height:2.6em;display:flex;align-items:center;color:var(--ink);"; chInfo.style.cssText = "color:var(--ink);font-weight:700;line-height:1.3;border-top:1px solid var(--line);padding-top:4px;";
+  var ttl = el("div", "text-xs", "Climb profile"); ttl.style.cssText = "font-weight:400;color:var(--muted);"; chTop.append(ttl); chRead.textContent = "Climb profile"; chBox.className = ""; chBox.append(chRead, chHost, chSlRow);
+  chRead.style.cssText = "font-size:calc(17px * var(--fs));font-weight:700;line-height:1.3;min-height:2.6em;display:flex;align-items:center;color:var(--ink);";
   var pf_H = 0, chPick = null;
   function chTarget(R) {
     if (chPick && R.climbs.indexOf(chPick) >= 0) return new Array(Math.max(0, chPick.d0 - 150), Math.min(R.len, chPick.d1 + 150));
@@ -2673,14 +2673,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   setInterval(fitClimb, 1300);
   function chH() {
     if (pf_H) return pf_H;
-    var all = rideName === "all", sec = climbSec;
-    if (all) return Math.round(Math.max(56, Math.min(92, window.innerHeight * 0.115) - fitCut));
-    var top = chHost.getBoundingClientRect().top + window.scrollY, after = chBox.getBoundingClientRect().bottom - chHost.getBoundingClientRect().bottom, extra = sec.getBoundingClientRect().bottom - chBox.getBoundingClientRect().bottom;
-    return Math.round(Math.max(52, Math.min(380, window.innerHeight - bottomnav.offsetHeight - top - after - extra - 30) - fitCut));
+    return 120;
   }
   function chartBuild() {
     var R = route; if (!R || !R.el) { chHost.textContent = R ? "This route file has no elevation. Import a GPX that includes elevation." : "Import a GPX route in Plan to see the climb profile."; chHost.style.color = "var(--muted)"; return false; }
-    chHost.style.color = ""; VW = Math.max(200, chHost.clientWidth || 314); VH = chH(); PWd = VW - PL - PR; PH = VH - PT - PB;
+    chHost.style.color = ""; VW = Math.max(200, chHost.clientWidth || 314); VH = chH(); PT = pf_On ? 30 : 8; PWd = VW - PL - PR; PH = VH - PT - PB;
     var tg2 = chTarget(R); chX0 = tg2[0] * chZoom; chX1 = R.len + (tg2[1] - R.len) * chZoom; if (chX1 - chX0 < 500) chX1 = Math.min(R.len, chX0 + 500);
     var n = R.pts.length, i0 = 0, i1 = n - 1, i, lo = 1e9, hi = -1e9;
     while (i0 < i1 && R.cum[i0 + 1] < chX0) i0++; while (i1 > i0 && R.cum[i1 - 1] > chX1) i1--;
@@ -2727,12 +2724,17 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   chHost.addEventListener("pointercancel", function() { chDrag = false; });
   var pf_Host = el("div", ""), pf_Home = document.createComment("chart"), pf_SlHome = document.createComment("slider");
   var pf_L = el("div", ""), pf_Rt = el("div", ""), pf_Ex = el("div", ""), pf_Tip = el("div", ""), pf_Tab = el("button", ""), pf_Dr = el("div", ""), pf_Rows = el("div", ""), pf_List = el("div", ""), pf_Hide = null, pf_ListOn = false, pf_W = 0;
-  pf_Host.style.cssText = "position:fixed;z-index:21;display:none;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
-  pf_L.style.cssText = "position:absolute;left:8px;top:2px;line-height:1.1;pointer-events:none;";
-  pf_Rt.style.cssText = "position:absolute;right:8px;top:2px;line-height:1.1;text-align:right;pointer-events:none;";
-  pf_Ex.style.cssText = "position:absolute;left:8px;bottom:2px;right:48px;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;";
+  var pf_On = 0, pf_Var = "pr", pf_Top = el("div", ""), pf_G = el("div", ""), pf_Bot = el("div", ""), pf_Foot = el("div", ""), pf_Ret = el("button", "", "Return to climb");
+  var pf_Base = "z-index:21;flex-direction:column;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
+  pf_Host.style.cssText = pf_Base + "display:none;";
+  pf_Top.style.cssText = pf_Bot.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;text-align:center;";
+  pf_G.style.cssText = "position:relative;flex:1;min-height:0;overflow:hidden;";
+  pf_Foot.style.cssText = "display:flex;justify-content:flex-end;align-items:center;gap:4px;height:34px;flex:none;";
+  pf_L.style.cssText = "position:absolute;left:6px;top:0;font-size:26px;font-weight:700;line-height:1.1;pointer-events:none;";
   pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:16px;font-weight:700;pointer-events:none;";
-  pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "position:absolute;right:0;bottom:0;width:44px;height:44px;padding:26px 0 0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:11px;letter-spacing:1px;z-index:2;"; pf_Tab.textContent = "\u2022\u2022\u2022";
+  pf_Ret.style.cssText = "height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:14px;font-weight:700;";
+  pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "width:44px;height:34px;padding:0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:14px;letter-spacing:1px;"; pf_Tab.textContent = "\u2022\u2022\u2022";
+  pf_Ret.addEventListener("click", function() { chPick = null; chZoom = 1; chSl.value = "100"; chKey = ""; pf_Tip.style.display = "none"; updClimb(npUpd()); pf_Paint(); });
   pf_Dr.style.cssText = "position:fixed;left:0;right:0;z-index:60;box-shadow:0 0 12px rgba(0,0,0,.25);color:var(--ink);overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 16px;box-sizing:border-box;font-size:14px;";
   pf_Dr.append(pf_Rows, pf_List); pf_Rows.style.cssText = "display:grid;grid-template-columns:1fr 1fr;column-gap:8px;";
   function pf_Place() {
@@ -2742,38 +2744,49 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     else { pf_Dr.style.top = "auto"; pf_Dr.style.bottom = (window.innerHeight - r.top + 2) + "px"; pf_Dr.style.maxHeight = Math.max(120, r.top - 4) + "px"; }
   }
   new Array("touchstart", "touchend").forEach(function(t) { pf_Dr.addEventListener(t, function(e) { e.stopPropagation(); }, { passive: true }); });
-  function pf_Data() {
-    var R = route, p = rw.prog, gv = gpsVals(), g = parseFloat(gv.gr), cl = (R && R.climbs) || new Array();
-    var cur = p === null ? null : cl.find(function(c) { return p >= c.d0 && p <= c.d1; }), nx = p === null ? null : cl.find(function(c) { return c.d0 > p; }), c = cur || nx;
-    return { g: isNaN(g) ? "--" : g.toFixed(1) + "%", cur: cur, cl: cl, p: p,
-      togo: cur ? Math.round(Math.max(0, elAt(cur.d1) - elAt(p))) + " m" : nx ? fmtD(nx.d0 - p) : "--",
-      lab: cur ? "vertical to go" : nx ? "to next climb" : "no climb ahead",
-      f: new Array(
-        new Array("avg", "Average grade", c ? c.avg.toFixed(1) + "%" : "--"),
-        new Array("top", "Distance to top", c ? fmtD(c.d1 - p) : "--"),
-        new Array("num", "Climb number", c ? (cl.indexOf(c) + 1) + " of " + cl.length : "--"),
-        new Array("gain", "Metres gained", String(gv.gain) === "--" ? "--" : gv.gain + " m"),
-        new Array("next", "Next climb in", nx ? fmtD(nx.d0 - p) : "--")) };
+  function pf_Up(R, p) {
+    var sum = 0, base = elAt(p), i, e;
+    for (i = idxAt(p); i < R.el.length; i++) { if (R.cum.at(i) < p) continue; e = R.el.at(i); if (e - base >= 2) { sum += e - base; base = e; } else if (e < base) base = e; }
+    return Math.round(sum);
   }
+  function pf_Data() {
+    var R = route, p = rw.prog, gv = gpsVals(), g = parseFloat(gv.gr), cl = (R && R.climbs) || new Array(), ok = !!(R && R.el) && p !== null;
+    var cur = ok ? cl.find(function(c) { return p >= c.d0 && p <= c.d1; }) : null, nx = ok ? cl.find(function(c) { return c.d0 > p; }) : null, c = cur || nx;
+    return { g: isNaN(g) ? "--" : g.toFixed(1) + "%", cl: cl, p: p,
+      f: new Array(
+        new Array("top", "To top", c ? fmtD(c.d1 - p) : "--"),
+        new Array("avg", "Average grade", c ? c.avg.toFixed(1) + "%" : "--"),
+        new Array("left", "Vertical left", c ? Math.round(cur ? Math.max(0, elAt(c.d1) - elAt(p)) : c.gain) + " m" : "--"),
+        new Array("climb", "To climb", ok ? pf_Up(R, p) + " m" : "--"),
+        new Array("gain", "Gained", String(gv.gain) === "--" ? "--" : gv.gain + " m"),
+        new Array("next", "Next climb", nx ? fmtD(nx.d0 - p) : "--")) };
+  }
+  function pf_Ticks() { return PG.pr6 || new Array("top", "avg", "left", "climb", "gain", "next"); }
   function pf_Row(a, b, fn) {
     var r = el("button", ""), x = el("span", "", a), y = el("span", "", b);
     r.style.cssText = "display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:14px;font-weight:700;padding:0;text-align:left;";
     r.append(x, y); r.addEventListener("click", fn); return r;
   }
+  function pf_Cell(x) {
+    var c = el("div", ""), v = el("div", "", x.at(2)), l = el("div", "", x.at(1));
+    v.style.cssText = "font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap;"; l.style.cssText = "font-size:13px;color:var(--muted);line-height:1.2;white-space:nowrap;";
+    c.append(v, l); return c;
+  }
   function pf_Paint() {
-    if (!pf_H) return;
-    var d = pf_Data(), tall = pf_Host.clientHeight >= 180, on = PG.prx || new Array();
-    function big(box, a, b) { box.textContent = ""; var v = el("div", "", a), l = el("div", "", b); v.style.cssText = "font-size:28px;font-weight:700;"; l.style.cssText = "font-size:14px;color:var(--muted);"; box.append(v, l); box.style.display = tall && pf_Tip.style.display === "none" ? "" : "none"; }
-    big(pf_L, d.g, "grade"); big(pf_Rt, d.togo, d.lab);
-    pf_Ex.textContent = tall ? d.f.filter(function(x) { return on.indexOf(x[0]) >= 0; }).map(function(x) { return x[1] + " " + x[2]; }).join(" \u00B7 ") : "";
+    if (!pf_On) return;
+    var d = pf_Data(), on = pf_Ticks(), show = d.f.filter(function(x) { return on.indexOf(x.at(0)) >= 0; }), ph = pf_Host.clientHeight;
+    pf_L.textContent = d.g; pf_L.style.display = pf_Tip.style.display === "none" ? "" : "none";
+    pf_Top.textContent = ""; pf_Bot.textContent = "";
+    show.forEach(function(x, i) { (i < 3 ? pf_Top : pf_Bot).append(pf_Cell(x)); });
+    pf_Top.style.display = pf_Var !== "pr0" && ph >= 130 && show.length ? "grid" : "none"; pf_Bot.style.display = pf_Var === "pr" && ph >= 170 && show.length > 3 ? "grid" : "none";
+    pf_Ret.style.display = chPick || chZoom < 1 ? "" : "none";
     if (pf_Dr.style.display === "none") return;
     var key = JSON.stringify(new Array(d.f, on, pf_ListOn, d.cl.length, chPick ? d.cl.indexOf(chPick) : -1));
     if (key === pf_Rows.dataset.k) return; pf_Rows.dataset.k = key; pf_Rows.textContent = ""; pf_List.textContent = "";
     d.f.forEach(function(x) {
-      var has = on.indexOf(x[0]) >= 0;
-      pf_Rows.append(pf_Row((has ? "\u2611 " : "\u2610 ") + x[1], x[2], function() { PG.prx = has ? on.filter(function(k) { return k !== x[0]; }) : on.concat(x[0]); pgSave(); pf_Paint(); }));
+      var k = x.at(0), has = on.indexOf(k) >= 0;
+      pf_Rows.append(pf_Row((has ? "\u2611 " : "\u2610 ") + x.at(1), x.at(2), function() { PG.pr6 = has ? on.filter(function(y) { return y !== k; }) : on.concat(k); pgSave(); pf_Paint(); pf_Sync(); }));
     });
-    if (d.cur) pf_Rows.append(pf_Row("Climb left", fmtD(d.cur.d1 - d.p), function() {}));
     var up = pf_Row("Upcoming climbs", pf_ListOn ? "\u25BE" : "\u203A", function() { pf_ListOn = !pf_ListOn; pf_Paint(); }); up.style.gridColumn = "1 / -1"; pf_Rows.append(up);
     if (!pf_ListOn) return;
     d.cl.forEach(function(c, i) {
@@ -2787,38 +2800,39 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   pf_Tab.addEventListener("click", function() { pf_Dr.style.display = pf_Dr.style.display === "none" ? "block" : "none"; pf_Rows.dataset.k = ""; pf_Paint(); pf_Place(); });
   document.addEventListener("pointerdown", function(e) { if (pf_H && pf_Dr.style.display !== "none" && !pf_Dr.contains(e.target) && !pf_Host.contains(e.target)) pf_Dr.style.display = "none"; }, true);
   new Array("pointerdown", "pointermove", "pointerup").forEach(function(t) { chHost.addEventListener(t, function(e) { if (pf_H && (t !== "pointermove" || e.buttons)) pf_Show(chRead.textContent); }); });
-  pf_Host.append(pf_L, pf_Rt, pf_Ex, pf_Tip, pf_Tab); document.body.append(pf_Dr);
+  pf_G.append(pf_L, pf_Tip); pf_Foot.append(pf_Ret, pf_Tab); pf_Host.append(pf_Top, pf_G, pf_Bot, pf_Foot); document.body.append(pf_Dr);
+  function pf_Off() {
+    if (!pf_On) return;
+    pf_On = 0; pf_H = 0; pf_W = 0; chPick = null; pf_Host.style.display = "none"; pf_Dr.style.display = "none"; pf_Tip.style.display = "none"; chHost.style.minHeight = "60px";
+    chRead.style.display = "none"; chBox.style.padding = "0"; if (pf_Host.parentNode === chBox) document.body.append(pf_Host);
+    pf_Home.replaceWith(chHost); pf_SlHome.replaceWith(chSlRow); chKey = ""; updClimb(npUpd());
+  }
   function pf_Sync() {
     var list = myOv.style.display === "none" ? new Array() : Array.from(myOv.querySelectorAll("[data-pr]")), ph = list.at(0);
     list.slice(1).forEach(function(x) { x.textContent = "One profile per page"; });
-    if (!ph) {
-      if (pf_H) { pf_H = 0; pf_W = 0; chPick = null; pf_Host.style.display = "none"; pf_Dr.style.display = "none"; pf_Tip.style.display = "none"; chHost.style.marginTop = ""; chHost.style.minHeight = "60px"; pf_Home.replaceWith(chHost); pf_SlHome.replaceWith(chSlRow); chKey = ""; updClimb(npUpd()); }
-      return;
+    var inAll = chBox.parentNode === allSec, page = !ph && myOv.style.display === "none" && (inAll || chBox.parentNode === climbSec) && !!chBox.offsetParent;
+    pf_Var = ph ? ph.dataset.pr : "pr";
+    if (!ph && !page) { pf_Off(); return; }
+    if (!pf_On) { pf_On = 1; chHost.replaceWith(pf_Home); chSlRow.replaceWith(pf_SlHome); pf_G.prepend(chHost); pf_Dr.prepend(chSlRow); chHost.style.minHeight = "0"; chKey = ""; }
+    var w, h;
+    if (ph) {
+      var r = ph.getBoundingClientRect(); w = Math.round(r.width - 2); h = Math.round(r.height - 2);
+      if (pf_Host.parentNode !== document.body) document.body.append(pf_Host);
+      pf_Host.style.position = "fixed"; pf_Host.style.left = (r.left + 1) + "px"; pf_Host.style.top = (r.top + 1) + "px"; pf_Host.style.width = w + "px"; chRead.style.display = "none";
+    } else {
+      chRead.style.display = "none"; chBox.style.padding = "0";
+      if (pf_Host.parentNode !== chBox) chBox.append(pf_Host);
+      pf_Host.style.position = "relative"; pf_Host.style.left = pf_Host.style.top = "0"; pf_Host.style.width = "100%";
+      var top = chBox.getBoundingClientRect().top + window.scrollY, extra = climbSec.getBoundingClientRect().bottom - chBox.getBoundingClientRect().bottom;
+      h = Math.round(inAll ? Math.max(176, Math.min(240, window.innerHeight * 0.3) - fitCut) : Math.max(210, Math.min(440, window.innerHeight - bottomnav.offsetHeight - top - extra - 4))); w = Math.round(chBox.clientWidth);
     }
-    var r = ph.getBoundingClientRect(), w = Math.round(r.width - 2), h = Math.round(r.height - 2), tall = h >= 180;
-    if (!pf_H) { chHost.replaceWith(pf_Home); chSlRow.replaceWith(pf_SlHome); pf_Host.prepend(chHost); pf_Dr.prepend(chSlRow); }
-    if (!pf_Host.parentNode) document.body.append(pf_Host);
-    pf_Host.style.display = "block"; pf_Host.style.left = (r.left + 1) + "px"; pf_Host.style.top = (r.top + 1) + "px"; pf_Host.style.width = w + "px"; pf_Host.style.height = h + "px";
-    var ch = Math.max(48, h - (tall ? 68 : 18));
-    chHost.style.marginTop = (tall ? 48 : 0) + "px"; chHost.style.minHeight = "0";
+    pf_Host.style.height = h + "px"; pf_Host.style.display = "flex";
+    pf_Paint();
+    var ch = Math.max(48, pf_G.clientHeight);
     if (ch !== pf_H || w !== pf_W) { pf_H = ch; pf_W = w; chKey = ""; }
-    updClimb(npUpd()); pf_Paint(); pf_Place();
+    updClimb(npUpd()); pf_Place();
   }
   setInterval(pf_Sync, 400);
-  function climbLine() {
-    var R = route; if (!R || !R.el) return ""; var gv = gpsVals(), g = parseFloat(gv.gr), p = rw.prog;
-    var head = (isNaN(g) ? "Gradient --" : Math.abs(g) < 0.05 ? "Flat" : "Gradient " + g.toFixed(1) + "%") + " · Gained " + gv.gain + (String(gv.gain) === "--" ? "" : " m");
-    if (p === null) return head;
-    var cur = R.climbs.find(function(c) { return p >= c.d0 && p <= c.d1; });
-    if (cur) return head + "\n" + fmtD(cur.d1 - p) + " of climb left\n" + Math.round(Math.max(0, elAt(cur.d1) - elAt(p))) + " m to climb · average " + cur.avg.toFixed(1) + "%";
-    var nx = R.climbs.find(function(c) { return c.d0 > p; });
-    return head + (nx ? "\nNext climb in " + fmtD(nx.d0 - p) + "\n" + fmtD(nx.len) + " long · average " + nx.avg.toFixed(1) + "%" : "\nNo more climbs");
-  }
-  function showClimbText() {
-    if (!climbSec.classList.contains("climbfit")) { climbSec.classList.add("climbfit"); document.head.append(el("style", "", "section.climbfit{padding-top:4px !important;padding-bottom:4px !important}section.climbfit>*+*{margin-top:4px !important}")); }
-    var t = climbLine().split("\n"); chInfo.textContent = ""; chInfo.style.display = t.at(0) ? "" : "none";
-    t.forEach(function(x, i) { var d = el("div", "", x); d.style.fontSize = "calc(" + (i ? 17 : 20) + "px * var(--fs))"; chInfo.append(d); });
-  }
   function updClimb(np) {
     var p = pow3(), pct = Math.round(p / state.ftp * 100), hp = Math.round(live.hr / state.lthr * 100), cs = stepAt(getWorkout(), state.elapsedSec).step, tgp = tgtP(cs), tgh = tgtH(cs);
     cP.v.textContent = live.hasP ? p + " W" : "--"; cP.s.textContent = live.hasP ? "3 s average" : "no power meter";
@@ -2830,7 +2844,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     cLapN.textContent = "Lap " + n; cLapT.textContent = fmtTime(cur.sec); cLapS.textContent = (cur.w !== null ? "avg " + cur.w + " W" : "avg -- W") + " · NP " + (ln !== null ? ln + " W" : "--"); cLapS2.textContent = cur.h !== null ? cur.h + " bpm avg" : "";
     var tg3 = route && route.el ? chTarget(route) : new Array(0, 0), key = Math.round(chZoom * 100) + ":" + (chZoom > 0 ? Math.round(tg3[0] / 50) + ":" + Math.round(tg3[1] / 50) : 0) + ":" + (route ? route.len : 0) + ":" + chH();
     if (key !== chKey) { chKey = key; chBuilt = chartBuild(); }
-    if (chBuilt) chartMark(); showClimbText();
+    if (chBuilt) chartMark();
   }
   /* ===== STEP 28: zone display styles, free ride, zone ride, zone sounds ===== */
   var zstyle = "area", znOn = false;
@@ -2866,7 +2880,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     tl.style.cssText = "position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);display:none;";
     mk.style.cssText = "position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;border-radius:3px;border:1px solid #fff;display:none;";
     bar.append(base, segs, band, tl, mk); lab.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1em;" + (compact ? "font-size:calc(11px * var(--fs));" : ""); root.append(bar, lab); host.append(root);
-    w.update = function(o) {
+    w.lab = lab; w.update = function(o) {
       var ref = kind === "hr" ? state.lthr : state.ftp, f0 = fr[0], f1 = fr[n];
       function pos(x) { return Math.max(0, Math.min(100, (x / ref - f0) / (f1 - f0) * 100)) + "%"; }
       var st = w.st || zstyle, has = !!o.on, tg = o.lo !== null && o.lo !== undefined, dir = (has && o.judged && tg) ? (o.v > o.hi ? 1 : (o.v < o.lo ? -1 : 0)) : null;
@@ -2881,6 +2895,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       mk.style.display = (has && st !== "tile") ? "block" : "none"; if (has) { mk.style.left = pos(o.v); mk.style.background = dc || ((st === "area" && !tg) ? zc : "var(--ink)"); }
       lab.style.display = (compact && st !== "tile") ? "none" : "";
       lab.textContent = !has ? "" : (dir === null ? "Zone " + zi : (dir === 0 ? "Zone " + zi + " \u00B7 in zone" : (dir > 0 ? "Zone " + zi + " \u00B7 \u25B2 above target" : "Zone " + zi + " \u00B7 \u25BC below target")));
+      if (w.short) lab.textContent = !has ? "" : "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : ""));
       if (st === "tile") {
         var bg = "var(--tile)", fg = "var(--ink)";
         if (has) { if (dir === null) { if (!tg) { bg = ZCOLS[zi - 1]; fg = zi >= 6 ? "#fff" : "#1a1a1a"; } } else if (dir === 0) { bg = "#8DC188"; fg = "#1f3d1c"; } else if (dir < 0) { bg = "#80BEE0"; fg = "#0c3a57"; } else { bg = "#FCBA80"; fg = "#5a3000"; } }
@@ -3136,12 +3151,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function pgSave() { try { localStorage.setItem("cyc_pages_v1", JSON.stringify(PG)); } catch (e) { say("Could not save: storage is full."); } }
   var TYPES = "Free ride,Zone ride,Sessions,Build your own".split(","), WHERE = "Indoor,Outdoor".split(",");
   var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
-  var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile", sb: "Session bars", gp: "Progress bar", sg: "Segment bar" };
-  var NEED = { map: 9, pr: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
+  var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile 6 fields", pr3: "Climb profile 3 fields", pr0: "Climb profile only", sb: "Session bars", gp: "Progress bar", sg: "Segment bar" };
+  var NEED = { map: 9, pr: 9, pr3: 8, pr0: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
   var COLS = { "Full": "1", "½ + ½": "1,1", "⅓ + ⅔": "1,2", "⅔ + ⅓": "2,1", "¼ + ¾": "1,3", "¾ + ¼": "3,1", "¼ + ½ + ¼": "1,2,1" };
   var TPL = { "Trainer": "3:t,md|6:pb|6:hb|3:c,ia,dr", "Trainer Steps": "3:t,md|3:nn|6:pb|6:hb|3:c", "Map": "9:map|3:p,np|3:h,c|3:s,g", "Targets": "3:tn|6:t|6:p|6:h|3:c", "Climb": "3:tn|3:p,z|9:pr|3:g|3:c,np", "All-in-one": "9:map|3:p,h,c,np|12:pr", "Numbers": "6:p,np|6:h,c|6:s,g|6:d,el", "Big Numbers": "6:s|6:p|6:z|6:c,np" };
   function tplRows(n) { return TPL[n].split("|").map(function(r) { var a = r.split(":"); return { h: Number(a[0]), c: a[1].split(",").map(function(v) { return { w: 1, v: v }; }) }; }); }
   function pgRows(m) { if (!m.rows) { m.rows = (m.cells || new Array()).map(function(x) { return { h: 3, c: new Array({ w: 1, v: x.v }) }; }); delete m.cells; } return m.rows; }
+  function isPr(v) { return v === "pr" || v === "pr3" || v === "pr0"; }
+  PG.mine.forEach(function(m) { (m.rows || new Array()).forEach(function(r) { r.c.forEach(function(c) { if (c.v === "pr" && r.h < 9) c.v = r.h >= 8 ? "pr3" : "pr0"; }); }); });
   function pgName(id) { return id === "extras" ? (state.env === "Outdoor" ? "Numbers" : "Trainer Steps") : NAMES[id]; }
   function pgType() { return state.mode === "free" ? TYPES[0] : state.mode === "zone" ? TYPES[1] : /bld|build|own|custom/.test(state.mode) ? TYPES[3] : TYPES[2]; }
   function pgFits(r) { return !!r && !!r.types && !!r.where && r.types.indexOf(pgType()) >= 0 && r.where.indexOf(state.env) >= 0; }
@@ -3156,7 +3173,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   document.body.append(myOv, pgOv);
   myOv.addEventListener("touchstart", function(e) { swX = e.touches[0].clientX; e.stopPropagation(); });
   myOv.addEventListener("touchend", function(e) { var d = e.changedTouches[0].clientX - swX; e.stopPropagation(); if (Math.abs(d) > 50) showScreen(rideScr + (d < 0 ? 1 : -1)); });
-  function pgHas(v) { if (v === "map" || v === "pr") return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
+  function pgHas(v) { if (v === "map" || isPr(v)) return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
   function avg(a, i) { var n = 0, s = 0; a.forEach(function(r) { var x = r.at(i); if (x !== null) { s += x; n++; } }); return n ? s / n : null; }
   function pgVal(v) {
     var g = gpsRec(), w = getWorkout(), p = stepAt(w, state.elapsedSec), pw = live.hasP ? Math.round(pow3()) : null, hr = live.hasH ? live.hr : null, x = null, i, q = 0, n = 0, s;
@@ -3195,11 +3212,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (demo) d.style.border = "1px solid #bbb";
     if (c.v === "gp") return gpCell(d, hpx, demo);
     if (c.v === "sg") return sgCell(d, demo);
-    if (c.v === "pr" && !demo) { d.dataset.pr = "1"; return d; }
+    if (isPr(c.v) && !demo) { d.dataset.pr = c.v; return d; }
     if (c.v === "map" && !demo) { d.dataset.map = "1"; return d; }
     if (!demo && c.v && !NEED[c.v]) return pgLiveCell(d, c, wpx, hpx, m);
     var lb = Math.max(11, Math.min(25, hpx * 0.14, wpx * 0.13));
-    if (NEED[c.v]) { if (!demo || route || c.v === "sb") d.append(pgSvg(c.v)); else d.textContent = VAL[c.v]; return d; }
+    if (NEED[c.v]) { if (!demo || route || c.v === "sb") d.append(pgSvg(isPr(c.v) ? "pr" : c.v)); else d.textContent = VAL[c.v]; return d; }
     var val = c.v ? String(demo ? SMP[c.v] : pgVal(c.v)) : "+";
     var lab = el("div", "", VAL[c.v] || "Fill"), num = el("div", "", val), fs = Math.max(12, Math.min(81, (hpx - lb - 8) * 0.8, (wpx - 8) / (Math.max(3, val.length) * 0.6)));
     lab.style.cssText = "font-weight:700;white-space:nowrap;font-size:" + lb + "px;"; num.style.cssText = "font-weight:800;line-height:1;text-align:center;font-size:" + fs + "px;";
@@ -3218,8 +3235,10 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (c.v === "g") val = val.replace("%", "");
     if (c.v === "d") val += " km";
     if (c.v === "el") val += " m";
+    if (wpx < 150 && name === "3-second power") name = "3 s power";
     var lb = name ? Math.max(11, Math.min(17 * fsv, hpx * 0.28, room / (name.length * 0.46))) : 0;
-    var max = (two ? 20 : 30) * fsv, fs = Math.max(12, Math.min(max, (hpx - lb * 1.2 - (zone ? 16 : 4)) / 1.1, room / (Math.max(2, val.length) * 0.5)));
+    var tile = zone && (c.st || (m && m.zs) || zstyle) === "tile", zt = tile ? Math.max(11, Math.min(20 * fsv, hpx * 0.14, room / 12)) : 11;
+    var max = (two ? 20 : 30) * fsv, fs = Math.max(12, Math.min(max, (hpx - lb * 1.2 - (zone ? 16 : 4) - (zt - 11) * 1.3) / 1.1, room / (Math.max(2, val.length) * 0.5)));
     d.style.alignItems = "stretch"; d.style.padding = "0 " + pad + "px"; d.style.color = "var(--ink)";
     var lab = el("div", "", name), num = el("div", "font-extrabold", val), small = el("div", "text-xs", sub);
     lab.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;line-height:1.2;font-size:" + lb + "px;";
@@ -3230,6 +3249,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (zone) {
       var z = mkZw(power ? "power" : "hr", d, true), st = stepAt(getWorkout(), state.elapsedSec).step, tg = power ? tgtP(st) : tgtH(st), on = power ? live.hasP : live.hasH;
       z.st = c.st || (m && m.zs) || zstyle;
+      if (tile) z.lab.style.fontSize = zt + "px";
+      z.short = wpx < 150;
       z.update({ v: power ? (on ? pow3() : 0) : live.hr, on: on, judged: state.isRunning, lo: tg ? tg.lo : null, hi: tg ? tg.hi : null });
       d.dataset.zf = "1"; d.zfc = c; d.zfs = z.st; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
     }
@@ -3386,7 +3407,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var left = 24 - used(), msg = null;
       if (lost) msg = (lost === "map" ? "Maps" : VAL[lost]) + " will not fit in areas less than " + HT[NEED[lost]] + " of the screen height and full width.";
       else if (before >= 9 && left < 9 && !has("map")) msg = "Maps will not fit in areas less than ⅜ of the screen height and full width.";
-      else if (before >= 6 && left < 6 && !has("pr") && !has("sb")) msg = "Climb profile and session bars will not fit in areas less than ¼ of the screen height and full width.";
+      else if (before >= 6 && left < 6 && !has("pr") && !has("pr3") && !has("pr0") && !has("sb")) msg = "Climb profile and session bars will not fit in areas less than ¼ of the screen height and full width.";
       draw();
       if (msg) pgAsk(msg, "OK", function() { m.rows.forEach(function(r) { r.c.forEach(function(c) { if (NEED[c.v] && (r.c.length > 1 || r.h < NEED[c.v])) c.v = ""; }); }); draw(); }, "Undo", revert);
     }
@@ -3427,9 +3448,17 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var r = m.rows[sel.i], c = r.c[sel.j];
       var hs = Object.keys(HT).map(Number).filter(function(h) { return h <= r.h + left; }).map(function(h) { return pgBtn(HT[h], function() { change(function() { r.h = h; }); }, r.h === h); });
       var cs = Object.keys(COLS).map(function(k) { var w = COLS[k].split(",").map(Number); return pgBtn(k, function() { change(function() { r.c = w.map(function(x, n) { return { w: x, v: r.c[n] ? r.c[n].v : "" }; }); sel.j = 0; }); }, r.c.map(function(x) { return x.w; }).join() === COLS[k]); });
-      var vs = Object.keys(VAL).filter(function(v) { return !NEED[v] || (r.c.length === 1 && r.h >= NEED[v]); }).map(function(v) { return pgBtn(VAL[v], function() { change(function() { c.v = v; }); }, c.v === v); });
+      var grp = el("div", "");
+      new Array(new Array("Power", "p np ia"), new Array("Heart rate", "h dr"), new Array("Ride data", "c s d t g el"), new Array("Climb profile", "pr pr3 pr0"), new Array("Route", "map tn gp sg"), new Array("Session", "nn sb")).forEach(function(q) {
+        var bs = q.at(1).split(" ").filter(function(v) { return !NEED[v] || (r.c.length === 1 && r.h >= NEED[v]); }).map(function(v) { return pgBtn(VAL[v], function() { change(function() { c.v = v; }); }, c.v === v); });
+        var cl = q.at(0) === "Climb profile";
+        if (!bs.length && !cl) return;
+        grp.append(el("div", "text-xs font-bold mt-2", q.at(0)));
+        if (cl) grp.append(el("div", "text-xs", "Full width. Height: 6 fields \u215C, 3 fields \u2153, profile only \u00BC."));
+        if (bs.length) grp.append(pgRow.apply(null, bs));
+      });
       function move(d) { var k = sel.i + d; if (k < 0 || k >= m.rows.length) return; change(function() { m.rows.splice(k, 0, m.rows.splice(sel.i, 1)[0]); sel.i = k; }); }
-      pgOv.append(el("div", "text-xs font-bold mt-2", "Height (only what fits)"), pgRow.apply(null, hs), el("div", "text-xs font-bold", "Columns"), pgRow.apply(null, cs), el("div", "text-xs font-bold", "Fill box " + (sel.j + 1)), pgRow.apply(null, vs),
+      pgOv.append(el("div", "text-xs font-bold mt-2", "Height (only what fits)"), pgRow.apply(null, hs), el("div", "text-xs font-bold", "Columns"), pgRow.apply(null, cs), el("div", "text-xs font-bold", "Fill box " + (sel.j + 1)), grp,
         pgRow(pgBtn("Next box", function() { sel.j = (sel.j + 1) % r.c.length; draw(); }), pgBtn("Clear", function() { change(function() { c.v = ""; }); }), pgBtn("Move up", function() { move(-1); }), pgBtn("Move down", function() { move(1); }), pgBtn("Delete row", function() { change(function() { m.rows.splice(sel.i, 1); sel = null; }); }), pgBtn("Done", function() { sel = null; draw(); })));
     }
     draw();
@@ -3582,6 +3611,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     dotEls.forEach(function(d, k) { d.style.display = L.length > 1 && k < L.length ? "" : "none"; d.style.background = k === i ? "#F97401" : "rgba(60,50,30,.28)"; });
     if (tabs.ride.style.display !== "none") window.scrollTo(0, 0); updBell();
     placeRows(); renderTracker(); updScreens();
+    pf_Sync();
   }
   var swX = 0, swY = 0, swOk = false;
   var drawers = new Array();
