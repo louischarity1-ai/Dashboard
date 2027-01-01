@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step85 climb text, lines · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step86 page style, hold to change · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2869,7 +2869,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     w.update = function(o) {
       var ref = kind === "hr" ? state.lthr : state.ftp, f0 = fr[0], f1 = fr[n];
       function pos(x) { return Math.max(0, Math.min(100, (x / ref - f0) / (f1 - f0) * 100)) + "%"; }
-      var st = zstyle, has = !!o.on, tg = o.lo !== null && o.lo !== undefined, dir = (has && o.judged && tg) ? (o.v > o.hi ? 1 : (o.v < o.lo ? -1 : 0)) : null;
+      var st = w.st || zstyle, has = !!o.on, tg = o.lo !== null && o.lo !== undefined, dir = (has && o.judged && tg) ? (o.v > o.hi ? 1 : (o.v < o.lo ? -1 : 0)) : null;
       var zi = has ? (kind === "hr" ? hz(Math.round(o.v / ref * 100)) : pz(Math.round(o.v / ref * 100))) : 0, zc = zi ? ZCOLS[zi - 1] : "var(--line)";
       var dc = dir === null ? null : (dir > 0 ? "var(--hi)" : (dir < 0 ? "var(--lo)" : "var(--in)"));
       bar.style.display = st === "tile" ? "none" : "block";
@@ -3188,7 +3188,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     }
     var d = el("div", ""); d.style.cssText = "width:100%;height:100%;"; d.innerHTML = "<svg viewBox='" + vb + "' preserveAspectRatio='" + fit + "' style='width:100%;height:100%;display:block'>" + body + "</svg>"; return d;
   }
-  function pgCell(c, wpx, hpx, demo) {
+  function pgCell(c, wpx, hpx, demo, m) {
     var d = el("div", "");
     if (c.v === "tn") d.dataset.tn = "1";
     d.style.cssText = "flex:" + c.w + " 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;";
@@ -3197,6 +3197,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (c.v === "sg") return sgCell(d, demo);
     if (c.v === "pr" && !demo) { d.dataset.pr = "1"; return d; }
     if (c.v === "map" && !demo) { d.dataset.map = "1"; return d; }
+    if (!demo && c.v && !NEED[c.v]) return pgLiveCell(d, c, wpx, hpx, m);
     var lb = Math.max(11, Math.min(25, hpx * 0.14, wpx * 0.13));
     if (NEED[c.v]) { if (!demo || route || c.v === "sb") d.append(pgSvg(c.v)); else d.textContent = VAL[c.v]; return d; }
     var val = c.v ? String(demo ? SMP[c.v] : pgVal(c.v)) : "+";
@@ -3204,6 +3205,34 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     lab.style.cssText = "font-weight:700;white-space:nowrap;font-size:" + lb + "px;"; num.style.cssText = "font-weight:800;line-height:1;text-align:center;font-size:" + fs + "px;";
     d.append(lab, num);
     if (c.v === "pb" || c.v === "hb") { var bar = el("div", ""), pct = Math.min(100, (Number(val) || 0) / ((c.v === "pb" ? state.ftp * 1.5 : state.lthr * 1.15) || 1) * 100); bar.style.cssText = "width:90%;height:6px;flex:none;background:linear-gradient(90deg,#F97401 " + pct + "%,#ddd " + pct + "%);"; d.append(bar); }
+    return d;
+  }
+  var ZKEYS = new Array("line", "area", "zones", "tile"), ZNAMES = new Array("Scale + line", "Target area", "Colour zones", "Colour tile");
+  var LIVE = { p: "3-second power", pb: "3-second power", h: "Heart rate", hb: "Heart rate", np: "Normalized power", s: "Speed (km/h)", g: "Gradient (%)", el: "Elevation gained" };
+  function pgLiveCell(d, c, wpx, hpx, m) {
+    var fsv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs")) || 1, pad = wpx < 150 ? 6 : 16, room = wpx - pad * 2;
+    var power = c.v === "p" || c.v === "pb", zone = power || c.v === "h" || c.v === "hb", two = c.v === "tn" || c.v === "nn";
+    var name = c.v === "tn" ? "" : LIVE[c.v] || VAL[c.v], val = String(pgVal(c.v)), sub = "";
+    if (c.v === "tn") sub = nxT2.textContent;
+    if (c.v === "nn") { var part = val.split(" \u203A "); val = part.at(0); sub = part.length > 1 ? "Next: " + part.at(1) : ""; name = ""; }
+    if (c.v === "g") val = val.replace("%", "");
+    if (c.v === "d") val += " km";
+    if (c.v === "el") val += " m";
+    var lb = name ? Math.max(11, Math.min(17 * fsv, hpx * 0.28, room / (name.length * 0.46))) : 0;
+    var max = (two ? 20 : 30) * fsv, fs = Math.max(12, Math.min(max, (hpx - lb * 1.2 - (zone ? 16 : 4)) / 1.1, room / (Math.max(2, val.length) * 0.5)));
+    d.style.alignItems = "stretch"; d.style.padding = "0 " + pad + "px"; d.style.color = "var(--ink)";
+    var lab = el("div", "", name), num = el("div", "font-extrabold", val), small = el("div", "text-xs", sub);
+    lab.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;line-height:1.2;font-size:" + lb + "px;";
+    num.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1;font-size:" + fs + "px;";
+    small.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    if (name) d.append(lab);
+    d.append(num); if (sub) d.append(small);
+    if (zone) {
+      var z = mkZw(power ? "power" : "hr", d, true), st = stepAt(getWorkout(), state.elapsedSec).step, tg = power ? tgtP(st) : tgtH(st), on = power ? live.hasP : live.hasH;
+      z.st = c.st || (m && m.zs) || zstyle;
+      z.update({ v: power ? (on ? pow3() : 0) : live.hr, on: on, judged: state.isRunning, lo: tg ? tg.lo : null, hi: tg ? tg.hi : null });
+      d.dataset.zf = "1"; d.zfc = c; d.zfs = z.st; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
+    }
     return d;
   }
   var gpLast = { r: null, d: 0, mid: false }, gpHeld = null, gpXY = null, gpE = 0, gpFired = "", gpEst = { e: 0, km: 0 };
@@ -3255,6 +3284,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     tr.style.cssText = "height:" + Math.max(8, Math.min(28, hpx * 0.35)) + "px;border:1.5px solid #111;border-radius:99px;overflow:hidden;background:#fff;box-sizing:border-box;";
     fill.style.cssText = "height:100%;background:#111;width:" + (done ? 100 : Math.min(100, x.f * 100)) + "%;"; tr.append(fill);
     d.dataset.gp = "1"; d.style.alignItems = "stretch"; d.style.padding = "2px 8px"; d.style.gap = "3px"; d.style.color = "#111"; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
+    if (!demo) { row.style.color = "var(--muted)"; row.style.fontWeight = "400"; }
     d.append(row, tr); return d;
   }
   function sgCell(d, demo) {
@@ -3292,8 +3322,13 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   function gpCancel() { clearTimeout(gpHeld); gpHeld = null; }
   myOv.addEventListener("pointerdown", function(e) {
-    if (!e.target.closest("[data-gp]") || document.documentElement.dataset.locked) return;
-    gpCancel(); gpXY = new Array(e.clientX, e.clientY); gpHeld = setTimeout(function() { gpHeld = null; goalPop(); }, 2000);
+    var hit = e.target.closest("[data-gp],[data-zf]"); if (!hit || document.documentElement.dataset.locked) return;
+    gpCancel(); gpXY = new Array(e.clientX, e.clientY); gpHeld = setTimeout(function() {
+      gpHeld = null; if (document.documentElement.dataset.locked) return;
+      if (!hit.dataset.zf) { goalPop(); return; }
+      hit.zfc.st = ZKEYS.at((ZKEYS.indexOf(hit.zfs) + 1) % 4); pgSave();
+      var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }); if (m) pgDraw(myOv, m, false, myOv.clientHeight);
+    }, 2000);
   });
   document.addEventListener("pointermove", function(e) { if (gpHeld && Math.hypot(e.clientX - gpXY[0], e.clientY - gpXY[1]) > 10) gpCancel(); });
   document.addEventListener("pointerup", gpCancel); document.addEventListener("pointercancel", gpCancel);
@@ -3306,7 +3341,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var row = el("div", ""), sum = cells.reduce(function(a, o) { return a + o.c.w; }, 0);
       row.style.cssText = "display:flex;min-height:0;flex:" + r.h + " 1 0;" + (demo ? "border-bottom:2px solid #000;" : "") + (sel === i ? "background:#ddd;" : "");
       if (!demo && box.children.length) box.append(el("div", "wsep"));
-      cells.forEach(function(o) { var d = pgCell(o.c, W * o.c.w / sum, H * r.h / 24, demo); if (tapCell) d.addEventListener("click", function() { tapCell(i, o.j); }); row.append(d); });
+      cells.forEach(function(o) { var d = pgCell(o.c, W * o.c.w / sum, H * r.h / 24, demo, m); if (tapCell) d.addEventListener("click", function() { tapCell(i, o.j); }); row.append(d); });
       box.append(row);
     });
     if (used < 24 && !m.fill) { var gap = el("div", ""); gap.style.flex = (24 - used) + " 1 0"; box.append(gap); }
@@ -3384,6 +3419,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       pgDraw(box, m, true, sel ? 240 : H, function(i, j) { sel = { i: i, j: j }; draw(); }, null, sel ? sel.i : -1);
       if (!sel) {
         pgOv.append(el("div", "text-xs", "Tap a box to set its row and fill it."));
+        pgOv.append(el("div", "text-xs font-bold mt-2", "Power and HR starting style"), pgRow.apply(null, ZKEYS.map(function(k, n) {
+          return pgBtn(ZNAMES.at(n), function() { change(function() { m.zs = k; m.rows.forEach(function(r) { r.c.forEach(function(c) { delete c.st; }); }); }); }, (m.zs || zstyle) === k);
+        })));
         return;
       }
       var r = m.rows[sel.i], c = r.c[sel.j];
