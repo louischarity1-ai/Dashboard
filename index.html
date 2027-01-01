@@ -300,7 +300,7 @@ body.no-lines .wsep { display: none; }
 html[data-font="new"] body,html[data-font="new"] body *{font-family:EtNarrow,-apple-system,sans-serif !important}
 html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;font-size:28px !important}
 </style>
-<style>html.noTurn .bnTurn,html.noNN .bnNN{display:none !important}html body .tf1, html body .tf1 * { background:#000 !important; color:#fff !important; } html body .tf2, html body .tf2 * { background:#fff !important; color:#000 !important; }</style>
+<style>html.ngMap .ngM,html.ngTurn .ngT,html.ngClimb .ngC{display:none !important}html.noTurn .bnTurn,html.noNN .bnNN{display:none !important}html body .tf1, html body .tf1 * { background:#000 !important; color:#fff !important; } html body .tf2, html body .tf2 * { background:#fff !important; color:#000 !important; }</style>
 <style>html body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button){background:#fff !important;color:#000 !important;border:1px solid var(--line) !important}html body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button) *{color:inherit !important}html body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button).pal-on{background:#000 !important;color:#fff !important;border-color:#000 !important}.oneline{flex-wrap:nowrap !important}.oneline button{flex:1 1 auto;white-space:nowrap;padding-left:4px !important;padding-right:4px !important;font-size:13px !important}</style>
 <style>html[data-mode="night"] body button:not(.keep):not(.sw):not(#dkSave):not(#topbar button):not(#bottomnav button):not(#dock button).pal-on{border-color:#fff !important}</style>
 <style>.holdable{position:relative;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.holding::after{content:"";position:absolute;left:0;bottom:0;height:7px;width:100%;background:#F97401;transform-origin:left;animation:holdfill 2s linear forwards}@keyframes holdfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}</style>
@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step93 grouped fields, larger tile zone text · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step94 no-GPX hide window · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2222,6 +2222,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   nxArr.style.cssText = "width:36px;height:36px;flex:none;transition:transform .3s;"; nxArr.innerHTML = '<svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M12 2l8 10h-5.5v10h-5V12H4z"/></svg>';
   nxT1.style.fontSize = "calc(20px * var(--fs))"; nxT2.style.color = "var(--muted)"; nxBox.append(nxT1, nxT2); nxBar.append(nxArr, nxBox);
   var mCan = document.createElement("canvas"); mCan.style.cssText = "display:block;width:100%;height:200px;";
+  mMap.classList.add("ngM"); nxBar.classList.add("ngT");
   mMap.append(nxBar, mCan);
   var mapHead = true; try { if (localStorage.getItem("cyc_head_v1") === "0") mapHead = false; } catch (e) {}
   function hdUpd(prev, la, lo, v, hd) {
@@ -3210,7 +3211,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (!sw) { showScreen(rideScr + (d < 0 ? 1 : -1)); return; }
     if (document.documentElement.dataset.locked) return;
     var v = gpViews(); PG.gpv = v[(v.indexOf(gpView()) + (d < 0 ? 1 : v.length - 1)) % v.length]; pgSave(); gpRedraw(); });
-  function pgHas(v) { if (v === "gpc") return gpClimbs(); if (v === "map" || isPr(v)) return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
+  function pgHas(v) { var g = window.NG || {}; if ((g.map && v === "map") || (g.turn && v === "tn") || (g.climb && isPr(v))) return false; if (v === "gpc") return gpClimbs(); if (v === "map" || isPr(v)) return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
   function avg(a, i) { var n = 0, s = 0; a.forEach(function(r) { var x = r.at(i); if (x !== null) { s += x; n++; } }); return n ? s / n : null; }
   function pgVal(v) {
     var g = gpsRec(), w = getWorkout(), p = stepAt(w, state.elapsedSec), pw = live.hasP ? Math.round(pow3()) : null, hr = live.hasH ? live.hr : null, x = null, i, q = 0, n = 0, s;
@@ -3725,6 +3726,39 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     drawers.push(ov); document.body.append(ov); return ov;
   }
   var menuSens, dispDrawer = mkDrawer("Settings", new Array(menuSens = mkSensorCard(), themeSec)), ridDrawer = mkDrawer("Rider profile", new Array(baseSec)), expDrawer = mkDrawer("Export", new Array(expBox));
+  window.NG = {};
+  var ngAsked = false, ngRan = false, ngPend = false, ngLast = route, ngWin = null;
+  turnBox.classList.add("ngT"); chBox.classList.add("ngC"); var ngStrip = document.getElementById("turnStrip"); if (ngStrip) ngStrip.classList.add("ngT");
+  function ngApply() {
+    var c = document.documentElement.classList;
+    c.toggle("ngMap", !!NG.map); c.toggle("ngTurn", !!NG.turn); c.toggle("ngClimb", !!NG.climb);
+    showScreen(rideScr);
+  }
+  function ngClose() { if (ngWin) { ngWin.remove(); ngWin = null; } }
+  function ngOpen(title, list) {
+    ngClose();
+    var back = el("div", ""), card = el("div", ""); back.id = "ngWin";
+    back.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;";
+    card.style.cssText = "background:var(--page,#fff);color:var(--ink);border-radius:14px;padding:14px;width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px;";
+    card.append(el("div", "text-base font-bold", title));
+    list.forEach(function(o) { var b = el("button", "pal-btn rounded-md text-base font-bold", o.at(0)); b.style.minHeight = "48px"; b.addEventListener("click", function() { ngClose(); o.at(1)(); }); card.append(b); });
+    back.append(card); document.body.append(back); ngWin = back;
+  }
+  function ngAsk() {
+    ngAsked = true; ngPend = false;
+    function pick(m, t, c) { return function() { NG.map = m; NG.turn = t; NG.climb = c; ngApply(); }; }
+    ngOpen("No GPX: hide for this ride", new Array(new Array("Maps", pick(true, false, false)), new Array("Turn directions", pick(false, true, false)), new Array("Climb profiles", pick(false, false, true)), new Array("All", pick(true, true, true)), new Array("None", pick(false, false, false))));
+  }
+  btnPlay.addEventListener("click", function() { setTimeout(function() { if (state.isRunning && !route && state.env === "Outdoor" && !ngAsked && !state.elapsedSec) ngAsk(); }, 0); });
+  rtDel.addEventListener("click", function() { ngAsk(); });
+  setInterval(function() {
+    if (state.isRunning) ngRan = true;
+    else if (ngRan && !state.elapsedSec) { ngRan = false; ngAsked = false; ngPend = false; NG = {}; ngClose(); ngApply(); }
+    if (route !== ngLast) { ngLast = route; ngPend = !!route && !!(NG.map || NG.turn || NG.climb); if (route) ngClose(); }
+    if (!ngPend || ngWin || tabs.ride.style.display === "none" || document.documentElement.dataset.locked || drawers.some(function(d) { return d.style.display === "block"; })) return;
+    ngPend = false;
+    ngOpen("GPX loaded: show what you hid?", new Array(new Array("Restore", function() { NG = {}; ngApply(); }), new Array("Keep hidden", function() {})));
+  }, 400);
   var topbar = el("div", ""); topbar.id = "topbar";
   var brand = el("div", ""); brand.innerHTML = '<div style="font-size:17px;font-weight:800;line-height:1.1">Étape Scientifique</div><div style="font-size:10px;opacity:.6;letter-spacing:.06em">Cycling Cockpit</div>';
   var tools = el("div", ""); tools.style.cssText = "display:flex;gap:6px;";
@@ -4478,12 +4512,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       } else if (on) {
         wasOff = false;
         if (t) {
-          if (d <= 500 && (state.isRunning || demoT)) { if (turnD !== t.d) { turnD = t.d; lvl = 0; } var lv = d <= 30 ? 3 : d <= 200 ? 2 : 1; if (pgOn(turnBn, "skipT", "bn") && lv > lvl) { lvl = lv; flash(); if (onRide() && !pageHas(new Array("tn"), new Array(ov, nxBar, turnBox))) dropShow("tn"); } }
+          if (d <= 500 && (state.isRunning || demoT)) { if (turnD !== t.d) { turnD = t.d; lvl = 0; } var lv = d <= 30 ? 3 : d <= 200 ? 2 : 1; if (pgOn(turnBn, "skipT", "bn") && lv > lvl) { lvl = lv; flash(); if (onRide() && !(window.NG || {}).turn && !pageHas(new Array("tn"), new Array(ov, nxBar, turnBox))) dropShow("tn"); } }
           ar.style.transform = "rotate(" + t.a + "deg)"; tx.textContent = turnWord(t.a) + (d <= 30 ? " now" : " in " + fmtD(d));
         } else tx.textContent = rw.prog === null ? "Waiting for GPS" : "Follow the route";
         sub.textContent = rw.prog === null ? "" : fmtD(route.len - rw.prog) + " to go";
       }
-      if (dKind && (!onRide() || (dKind === "tn" && (!pgOn(turnBn, "skipT", "bn") || !t)) || (dKind === "nn" && !pgOn(nnBn, "skipN", "bn")))) dropHide();
+      if (dKind && (!onRide() || (dKind === "tn" && ((window.NG || {}).turn || !pgOn(turnBn, "skipT", "bn") || !t)) || (dKind === "nn" && !pgOn(nnBn, "skipN", "bn")))) dropHide();
       if (dKind === "tn") { dAr.style.transform = ar.style.transform; dA.textContent = tx.textContent; dB.textContent = sub.textContent; }
       document.documentElement.classList.toggle("noTurn", !pgOn(turnBn, "skipT", "bn") && !off); document.documentElement.classList.toggle("noNN", !pgOn(nnBn, "skipN", "bn"));
       new Array(ov, nxBar, turnBox).forEach(function(x) { x.classList.add("bnTurn"); });
