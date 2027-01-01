@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step84 sheet tabs · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step85 climb text, lines · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2730,8 +2730,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   pf_Host.style.cssText = "position:fixed;z-index:21;display:none;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
   pf_L.style.cssText = "position:absolute;left:8px;top:2px;line-height:1.1;pointer-events:none;";
   pf_Rt.style.cssText = "position:absolute;right:8px;top:2px;line-height:1.1;text-align:right;pointer-events:none;";
-  pf_Ex.style.cssText = "position:absolute;left:8px;bottom:2px;right:48px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;";
-  pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:13px;font-weight:700;pointer-events:none;";
+  pf_Ex.style.cssText = "position:absolute;left:8px;bottom:2px;right:48px;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;";
+  pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:16px;font-weight:700;pointer-events:none;";
   pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "position:absolute;right:0;bottom:0;width:44px;height:44px;padding:26px 0 0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:11px;letter-spacing:1px;z-index:2;"; pf_Tab.textContent = "\u2022\u2022\u2022";
   pf_Dr.style.cssText = "position:fixed;left:0;right:0;z-index:60;box-shadow:0 0 12px rgba(0,0,0,.25);color:var(--ink);overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 16px;box-sizing:border-box;font-size:14px;";
   pf_Dr.append(pf_Rows, pf_List); pf_Rows.style.cssText = "display:grid;grid-template-columns:1fr 1fr;column-gap:8px;";
@@ -2763,7 +2763,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function pf_Paint() {
     if (!pf_H) return;
     var d = pf_Data(), tall = pf_Host.clientHeight >= 180, on = PG.prx || new Array();
-    function big(box, a, b) { box.textContent = ""; var v = el("div", "", a), l = el("div", "", b); v.style.cssText = "font-size:16px;font-weight:700;"; l.style.cssText = "font-size:11px;color:var(--muted);"; box.append(v, l); box.style.display = tall && pf_Tip.style.display === "none" ? "" : "none"; }
+    function big(box, a, b) { box.textContent = ""; var v = el("div", "", a), l = el("div", "", b); v.style.cssText = "font-size:28px;font-weight:700;"; l.style.cssText = "font-size:14px;color:var(--muted);"; box.append(v, l); box.style.display = tall && pf_Tip.style.display === "none" ? "" : "none"; }
     big(pf_L, d.g, "grade"); big(pf_Rt, d.togo, d.lab);
     pf_Ex.textContent = tall ? d.f.filter(function(x) { return on.indexOf(x[0]) >= 0; }).map(function(x) { return x[1] + " " + x[2]; }).join(" \u00B7 ") : "";
     if (pf_Dr.style.display === "none") return;
@@ -2799,8 +2799,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (!pf_H) { chHost.replaceWith(pf_Home); chSlRow.replaceWith(pf_SlHome); pf_Host.prepend(chHost); pf_Dr.prepend(chSlRow); }
     if (!pf_Host.parentNode) document.body.append(pf_Host);
     pf_Host.style.display = "block"; pf_Host.style.left = (r.left + 1) + "px"; pf_Host.style.top = (r.top + 1) + "px"; pf_Host.style.width = w + "px"; pf_Host.style.height = h + "px";
-    var ch = Math.max(48, h - (tall ? 56 : 18));
-    chHost.style.marginTop = (tall ? 36 : 0) + "px"; chHost.style.minHeight = "0";
+    var ch = Math.max(48, h - (tall ? 68 : 18));
+    chHost.style.marginTop = (tall ? 48 : 0) + "px"; chHost.style.minHeight = "0";
     if (ch !== pf_H || w !== pf_W) { pf_H = ch; pf_W = w; chKey = ""; }
     updClimb(npUpd()); pf_Paint(); pf_Place();
   }
@@ -3191,7 +3191,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function pgCell(c, wpx, hpx, demo) {
     var d = el("div", "");
     if (c.v === "tn") d.dataset.tn = "1";
-    d.style.cssText = "flex:" + c.w + " 1 0;min-width:0;border:1px solid #bbb;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;";
+    d.style.cssText = "flex:" + c.w + " 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;";
+    if (demo) d.style.border = "1px solid #bbb";
     if (c.v === "gp") return gpCell(d, hpx, demo);
     if (c.v === "sg") return sgCell(d, demo);
     if (c.v === "pr" && !demo) { d.dataset.pr = "1"; return d; }
@@ -3303,7 +3304,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var cells = r.c.map(function(c, j) { return { c: c, j: j }; }).filter(function(o) { return demo || pgHas(o.c.v); });
       used += r.h; if (!cells.length) return;
       var row = el("div", ""), sum = cells.reduce(function(a, o) { return a + o.c.w; }, 0);
-      row.style.cssText = "display:flex;min-height:0;flex:" + r.h + " 1 0;border-bottom:2px solid #000;" + (sel === i ? "background:#ddd;" : "");
+      row.style.cssText = "display:flex;min-height:0;flex:" + r.h + " 1 0;" + (demo ? "border-bottom:2px solid #000;" : "") + (sel === i ? "background:#ddd;" : "");
+      if (!demo && box.children.length) box.append(el("div", "wsep"));
       cells.forEach(function(o) { var d = pgCell(o.c, W * o.c.w / sum, H * r.h / 24, demo); if (tapCell) d.addEventListener("click", function() { tapCell(i, o.j); }); row.append(d); });
       box.append(row);
     });
