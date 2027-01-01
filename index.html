@@ -1728,7 +1728,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step89 grouped fields, larger tile zone text · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step90 grouped fields, larger tile zone text · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2677,7 +2677,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   function chartBuild() {
     var R = route; if (!R || !R.el) { chHost.textContent = R ? "This route file has no elevation. Import a GPX that includes elevation." : "Import a GPX route in Plan to see the climb profile."; chHost.style.color = "var(--muted)"; return false; }
-    chHost.style.color = ""; VW = Math.max(200, chHost.clientWidth || 314); VH = chH(); PT = pf_On ? 30 : 8; PWd = VW - PL - PR; PH = VH - PT - PB;
+    chHost.style.color = ""; VW = Math.max(200, chHost.clientWidth || 314); VH = chH(); PT = 8; PWd = VW - PL - PR; PH = VH - PT - PB;
     var tg2 = chTarget(R); chX0 = tg2[0] * chZoom; chX1 = R.len + (tg2[1] - R.len) * chZoom; if (chX1 - chX0 < 500) chX1 = Math.min(R.len, chX0 + 500);
     var n = R.pts.length, i0 = 0, i1 = n - 1, i, lo = 1e9, hi = -1e9;
     while (i0 < i1 && R.cum[i0 + 1] < chX0) i0++; while (i1 > i0 && R.cum[i1 - 1] > chX1) i1--;
@@ -2685,6 +2685,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var span = Math.max(20, hi - lo); emin = lo - span * 0.1; emax = hi + span * 0.1;
     if (emax - emin < 20) { var mid = (hi + lo) / 2; emin = mid - 10; emax = mid + 10; }
     function X(i) { return Math.max(PL, Math.min(PL + PWd, cxx(R.cum[i]))); }
+    if (pf_On) pf_Clear(R, i0, i1, X);
     var s2 = '<svg viewBox="0 0 ' + VW + ' ' + VH + '" width="' + VW + '" height="' + VH + '" style="display:block" role="img" aria-label="Climb profile">';
     var area = "M" + f1(X(i0)) + " " + (PT + PH); for (i = i0; i <= i1; i++) area += " L" + f1(X(i)) + " " + f1(cyy(R.el[i])); area += " L" + f1(X(i1)) + " " + (PT + PH) + " Z";
     s2 += '<path d="' + area + '" fill="var(--tile)"/>';
@@ -2699,6 +2700,25 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     s2 += '<text x="' + PL + '" y="' + (VH - 4) + '" font-size="10" fill="var(--muted)">' + (chX0 / 1000).toFixed(1) + ' km</text><text x="' + (PL + PWd / 2) + '" y="' + (VH - 4) + '" font-size="10" text-anchor="middle" fill="var(--muted)">' + ((chX0 + chX1) / 2000).toFixed(1) + '</text><text x="' + (PL + PWd) + '" y="' + (VH - 4) + '" font-size="10" text-anchor="end" fill="var(--muted)">' + (chX1 / 1000).toFixed(1) + ' km</text>';
     s2 += '<rect id="chRid" x="' + PL + '" y="' + PT + '" width="0" height="' + PH + '" fill="rgba(90,84,74,.25)"/><line id="chMk" x1="0" x2="0" y1="' + PT + '" y2="' + (PT + PH) + '" stroke="#1F6FA8" stroke-width="2" display="none"/><circle id="chMc" r="5" fill="#1F6FA8" stroke="#fff" stroke-width="2" display="none"/><line id="chXh" x1="0" x2="0" y1="' + PT + '" y2="' + (PT + PH) + '" stroke="var(--ink)" stroke-width="1" display="none"/><circle id="chXc" r="4" fill="var(--ink)" display="none"/></svg>';
     chHost.innerHTML = s2; return true;
+  }
+  function pf_Clear(R, i0, i1, X) {
+    var bw = 90, bh = 30, line = new Array(), nums = new Array(), i, j, x, y, px = null, py = 0;
+    for (i = i0; i <= i1; i++) {
+      x = X(i); y = cyy(R.el[i]);
+      if (px !== null) { var steps = Math.max(1, Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py)) / 4)); for (j = 1; j < steps; j++) line.push(new Array(px + (x - px) * j / steps, py + (y - py) * j / steps)); }
+      line.push(new Array(x, y)); px = x; py = y;
+    }
+    R.climbs.forEach(function(c) { if (c.d1 >= chX0 && c.d0 <= chX1) nums.push(Math.max(PL, cxx(c.d0)) + 3); });
+    var l = PL + 2, r = PL + PWd - bw - 2, t = PT + 13, b = PT + PH - bh - 2;
+    var spots = new Array(new Array(l, t), new Array(r, t), new Array(r, b), new Array(l, b));
+    function free(s) {
+      return s[0] >= 0 && s[1] >= 0 && s[1] + bh <= PT + PH && !line.some(function(q) { return q[0] > s[0] - 6 && q[0] < s[0] + bw + 6 && q[1] > s[1] - 6 && q[1] < s[1] + bh + 6; }) &&
+        !nums.some(function(n) { return n + 12 > s[0] && n < s[0] + bw && PT + 13 > s[1]; });
+    }
+    if (!spots[pf_Spot] || !free(spots[pf_Spot])) pf_Spot = spots.findIndex(free);
+    var at = spots[pf_Spot];
+    if (!at) { pf_Spot = 0; PT = 34; PH = VH - PT - PB; at = new Array(l, 2); }
+    pf_L.style.left = at[0] + "px"; pf_L.style.top = at[1] + "px";
   }
   function chartMark() {
     var q = function(id) { return chHost.querySelector("#" + id); }, rid = q("chRid"), mk = q("chMk"), mc = q("chMc"); if (!rid) return;
@@ -2724,15 +2744,16 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   chHost.addEventListener("pointercancel", function() { chDrag = false; });
   var pf_Host = el("div", ""), pf_Home = document.createComment("chart"), pf_SlHome = document.createComment("slider");
   var pf_L = el("div", ""), pf_Rt = el("div", ""), pf_Ex = el("div", ""), pf_Tip = el("div", ""), pf_Tab = el("button", ""), pf_Dr = el("div", ""), pf_Rows = el("div", ""), pf_List = el("div", ""), pf_Hide = null, pf_ListOn = false, pf_W = 0;
-  var pf_On = 0, pf_Var = "pr", pf_Top = el("div", ""), pf_G = el("div", ""), pf_Bot = el("div", ""), pf_Foot = el("div", ""), pf_Ret = el("button", "", "Return to climb");
-  var pf_Base = "z-index:21;flex-direction:column;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
+  var pf_On = 0, pf_Var = "pr", pf_Top = el("div", ""), pf_G = el("div", ""), pf_Bot = el("div", ""), pf_Foot = el("div", ""), pf_Ret = el("button", "", "\u21BA"), pf_Spot = 0;
+  var pf_Base = "z-index:21;flex-direction:row;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
   pf_Host.style.cssText = pf_Base + "display:none;";
-  pf_Top.style.cssText = pf_Bot.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;text-align:center;";
-  pf_G.style.cssText = "position:relative;flex:1;min-height:0;overflow:hidden;";
-  pf_Foot.style.cssText = "display:flex;justify-content:flex-end;align-items:center;gap:4px;height:34px;flex:none;";
+  pf_Top.style.cssText = "display:flex;flex-direction:column;justify-content:space-around;flex:1;min-height:0;overflow:hidden;";
+  pf_Bot.style.cssText = "display:flex;flex-direction:column;flex:none;width:96px;min-height:0;text-align:center;border-left:1px solid var(--line);";
+  pf_G.style.cssText = "position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;";
+  pf_Foot.style.cssText = "display:flex;justify-content:center;align-items:center;gap:4px;height:36px;flex:none;";
   pf_L.style.cssText = "position:absolute;left:6px;top:0;font-size:26px;font-weight:700;line-height:1.1;pointer-events:none;";
   pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:16px;font-weight:700;pointer-events:none;";
-  pf_Ret.style.cssText = "height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:14px;font-weight:700;";
+  pf_Ret.setAttribute("aria-label", "Return to climb"); pf_Ret.style.cssText = "width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:20px;font-weight:700;";
   pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "width:44px;height:34px;padding:0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:14px;letter-spacing:1px;"; pf_Tab.textContent = "\u2022\u2022\u2022";
   pf_Ret.addEventListener("click", function() { chPick = null; chZoom = 1; chSl.value = "100"; chKey = ""; pf_Tip.style.display = "none"; updClimb(npUpd()); pf_Paint(); });
   pf_Dr.style.cssText = "position:fixed;left:0;right:0;z-index:60;box-shadow:0 0 12px rgba(0,0,0,.25);color:var(--ink);overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 16px;box-sizing:border-box;font-size:14px;";
@@ -2767,19 +2788,24 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     r.style.cssText = "display:flex;justify-content:space-between;gap:8px;width:100%;min-height:40px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:14px;font-weight:700;padding:0;text-align:left;";
     r.append(x, y); r.addEventListener("click", fn); return r;
   }
-  function pf_Cell(x) {
-    var c = el("div", ""), v = el("div", "", x.at(2)), l = el("div", "", x.at(1));
-    v.style.cssText = "font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap;"; l.style.cssText = "font-size:13px;color:var(--muted);line-height:1.2;white-space:nowrap;";
+  function pf_Cell(x, space) {
+    var c = el("div", ""), v = el("div", "", x.at(2)), l = el("div", "", x.at(0) === "avg" ? "Avg grade" : x.at(1));
+    var big = space >= 44; v.style.cssText = "font-size:" + (big ? 24 : 18) + "px;font-weight:700;line-height:1.1;white-space:nowrap;"; l.style.cssText = "font-size:" + (big ? 13 : 11) + "px;color:var(--muted);line-height:1.1;white-space:nowrap;";
     c.append(v, l); return c;
   }
   function pf_Paint() {
     if (!pf_On) return;
     var d = pf_Data(), on = pf_Ticks(), show = d.f.filter(function(x) { return on.indexOf(x.at(0)) >= 0; }), ph = pf_Host.clientHeight;
     pf_L.textContent = d.g; pf_L.style.display = pf_Tip.style.display === "none" ? "" : "none";
-    pf_Top.textContent = ""; pf_Bot.textContent = "";
-    show.forEach(function(x, i) { (i < 3 ? pf_Top : pf_Bot).append(pf_Cell(x)); });
-    pf_Top.style.display = pf_Var !== "pr0" && ph >= 130 && show.length ? "grid" : "none"; pf_Bot.style.display = pf_Var === "pr" && ph >= 170 && show.length > 3 ? "grid" : "none";
-    pf_Ret.style.display = chPick || chZoom < 1 ? "" : "none";
+    var cur = d.p !== null && d.cl.some(function(c) { return d.p >= c.d0 && d.p <= c.d1; });
+    var lead = cur ? new Array("top", "avg", "left") : new Array("next", "climb", "gain");
+    show.sort(function(x, y) { return (lead.indexOf(x.at(0)) < 0) - (lead.indexOf(y.at(0)) < 0) || lead.indexOf(x.at(0)) - lead.indexOf(y.at(0)); });
+    var room = ph - 36, count = pf_Var === "pr0" ? 0 : Math.min(3, Math.max(0, Math.floor(room / 30)));
+    pf_Top.textContent = ""; pf_Bot.style.width = pf_Var === "pr0" || !count || !show.length ? "48px" : "96px";
+    pf_Foot.style.flexDirection = pf_Bot.style.width === "48px" ? "column-reverse" : "row"; pf_Foot.style.height = pf_Bot.style.width === "48px" ? "auto" : "36px";
+    pf_Top.style.justifyContent = "space-around";
+    show.slice(0, count).forEach(function(x) { pf_Top.append(pf_Cell(x, room / Math.max(1, count))); });
+    pf_Ret.style.display = ""; pf_Ret.style.visibility = chPick || chZoom < 1 ? "visible" : "hidden";
     if (pf_Dr.style.display === "none") return;
     var key = JSON.stringify(new Array(d.f, on, pf_ListOn, d.cl.length, chPick ? d.cl.indexOf(chPick) : -1));
     if (key === pf_Rows.dataset.k) return; pf_Rows.dataset.k = key; pf_Rows.textContent = ""; pf_List.textContent = "";
@@ -2800,7 +2826,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   pf_Tab.addEventListener("click", function() { pf_Dr.style.display = pf_Dr.style.display === "none" ? "block" : "none"; pf_Rows.dataset.k = ""; pf_Paint(); pf_Place(); });
   document.addEventListener("pointerdown", function(e) { if (pf_H && pf_Dr.style.display !== "none" && !pf_Dr.contains(e.target) && !pf_Host.contains(e.target)) pf_Dr.style.display = "none"; }, true);
   new Array("pointerdown", "pointermove", "pointerup").forEach(function(t) { chHost.addEventListener(t, function(e) { if (pf_H && (t !== "pointermove" || e.buttons)) pf_Show(chRead.textContent); }); });
-  pf_G.append(pf_L, pf_Tip); pf_Foot.append(pf_Ret, pf_Tab); pf_Host.append(pf_Top, pf_G, pf_Bot, pf_Foot); document.body.append(pf_Dr);
+  pf_G.append(pf_L, pf_Tip); pf_Foot.append(pf_Ret, pf_Tab); pf_Bot.append(pf_Top, pf_Foot); pf_Host.append(pf_G, pf_Bot); document.body.append(pf_Dr);
   function pf_Off() {
     if (!pf_On) return;
     pf_On = 0; pf_H = 0; pf_W = 0; chPick = null; pf_Host.style.display = "none"; pf_Dr.style.display = "none"; pf_Tip.style.display = "none"; chHost.style.minHeight = "60px";
