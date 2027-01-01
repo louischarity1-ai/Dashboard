@@ -194,6 +194,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
         (b.mine||[]).forEach(function(x){if(x&&ids.indexOf(x.id)<0){a.mine.push(x);n++}});
         var fill=function(t,f){Object.keys(f||{}).forEach(function(q){if(!(q in t)){t[q]=f[q];n++}})};
         a.hide=a.hide||{};fill(a.hide,b.hide);
+        if(Array.isArray(b.climbT)){a.climbT=a.climbT||[];b.climbT.forEach(function(x){if(!x||!x.a||!x.b)return;var m=a.climbT.find(function(y){return String(y.a)===String(x.a)&&String(y.b)===String(x.b)});if(!m){a.climbT.push(x);n++}else if(x.best<m.best){m.best=x.best;n++}})}
         if(b.seg){if(!a.seg){a.seg=b.seg;n++}else{a.seg.sel=a.seg.sel||{};a.seg.best=a.seg.best||{};fill(a.seg.sel,b.seg.sel);fill(a.seg.best,b.seg.best)}}
       }
       if(n){writes[k]=JSON.stringify(a);added+=n}
@@ -1728,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step90 grouped fields, larger tile zone text · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step93 grouped fields, larger tile zone text · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2744,7 +2745,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   chHost.addEventListener("pointercancel", function() { chDrag = false; });
   var pf_Host = el("div", ""), pf_Home = document.createComment("chart"), pf_SlHome = document.createComment("slider");
   var pf_L = el("div", ""), pf_Rt = el("div", ""), pf_Ex = el("div", ""), pf_Tip = el("div", ""), pf_Tab = el("button", ""), pf_Dr = el("div", ""), pf_Rows = el("div", ""), pf_List = el("div", ""), pf_Hide = null, pf_ListOn = false, pf_W = 0;
-  var pf_On = 0, pf_Var = "pr", pf_Top = el("div", ""), pf_G = el("div", ""), pf_Bot = el("div", ""), pf_Foot = el("div", ""), pf_Ret = el("button", "", "\u21BA"), pf_Spot = 0;
+  var pf_On = 0, pf_Var = "pr", pf_Top = el("div", ""), pf_G = el("div", ""), pf_Bot = el("div", ""), pf_Foot = el("div", ""), pf_Spot = 0;
+  window.clDone = {};
+  function pf_Time(t) { t = Math.round(t); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
   var pf_Base = "z-index:21;flex-direction:row;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
   pf_Host.style.cssText = pf_Base + "display:none;";
   pf_Top.style.cssText = "display:flex;flex-direction:column;justify-content:space-around;flex:1;min-height:0;overflow:hidden;";
@@ -2753,9 +2756,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   pf_Foot.style.cssText = "display:flex;justify-content:center;align-items:center;gap:4px;height:36px;flex:none;";
   pf_L.style.cssText = "position:absolute;left:6px;top:0;font-size:26px;font-weight:700;line-height:1.1;pointer-events:none;";
   pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:16px;font-weight:700;pointer-events:none;";
-  pf_Ret.setAttribute("aria-label", "Return to climb"); pf_Ret.style.cssText = "width:44px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font-size:20px;font-weight:700;";
   pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "width:44px;height:34px;padding:0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:14px;letter-spacing:1px;"; pf_Tab.textContent = "\u2022\u2022\u2022";
-  pf_Ret.addEventListener("click", function() { chPick = null; chZoom = 1; chSl.value = "100"; chKey = ""; pf_Tip.style.display = "none"; updClimb(npUpd()); pf_Paint(); });
   pf_Dr.style.cssText = "position:fixed;left:0;right:0;z-index:60;box-shadow:0 0 12px rgba(0,0,0,.25);color:var(--ink);overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 16px;box-sizing:border-box;font-size:14px;";
   pf_Dr.append(pf_Rows, pf_List); pf_Rows.style.cssText = "display:grid;grid-template-columns:1fr 1fr;column-gap:8px;";
   function pf_Place() {
@@ -2805,28 +2806,34 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     pf_Foot.style.flexDirection = pf_Bot.style.width === "48px" ? "column-reverse" : "row"; pf_Foot.style.height = pf_Bot.style.width === "48px" ? "auto" : "36px";
     pf_Top.style.justifyContent = "space-around";
     show.slice(0, count).forEach(function(x) { pf_Top.append(pf_Cell(x, room / Math.max(1, count))); });
-    pf_Ret.style.display = ""; pf_Ret.style.visibility = chPick || chZoom < 1 ? "visible" : "hidden";
     if (pf_Dr.style.display === "none") return;
-    var key = JSON.stringify(new Array(d.f, on, pf_ListOn, d.cl.length, chPick ? d.cl.indexOf(chPick) : -1));
+    var key = JSON.stringify(new Array(d.f, window.clDone, on, pf_ListOn, d.cl.length, chPick ? d.cl.indexOf(chPick) : -1));
     if (key === pf_Rows.dataset.k) return; pf_Rows.dataset.k = key; pf_Rows.textContent = ""; pf_List.textContent = "";
     d.f.forEach(function(x) {
       var k = x.at(0), has = on.indexOf(k) >= 0;
       pf_Rows.append(pf_Row((has ? "\u2611 " : "\u2610 ") + x.at(1), x.at(2), function() { PG.pr6 = has ? on.filter(function(y) { return y !== k; }) : on.concat(k); pgSave(); pf_Paint(); pf_Sync(); }));
     });
-    var up = pf_Row("Upcoming climbs", pf_ListOn ? "\u25BE" : "\u203A", function() { pf_ListOn = !pf_ListOn; pf_Paint(); }); up.style.gridColumn = "1 / -1"; pf_Rows.append(up);
+    var up = pf_Row("Climbs", pf_ListOn ? "\u25BE" : "\u203A", function() { pf_ListOn = !pf_ListOn; pf_Paint(); }); up.style.paddingRight = "8px";
+    var now = pf_Row("Current climb", "", function() { chPick = null; chZoom = 1; chSl.value = "100"; chKey = ""; pf_Tip.style.display = "none"; pf_Dr.style.display = "none"; updClimb(npUpd()); pf_Paint(); });
+    now.style.justifyContent = "center"; now.style.borderLeft = "1px solid var(--line)"; pf_Rows.append(up, now);
     if (!pf_ListOn) return;
     d.cl.forEach(function(c, i) {
-      if (d.p !== null && c.d1 < d.p) return;
-      pf_List.append(pf_Row((chPick === c ? "\u25CF " : "") + "Climb " + (i + 1) + " \u00B7 " + (c.len / 1000).toFixed(1) + " km \u00B7 " + c.avg.toFixed(1) + "%", d.p === null || c.d0 <= d.p ? "" : "in " + fmtD(c.d0 - d.p), function() {
+      var done = window.clDone[i], past = !!done || (d.p !== null && c.d1 <= d.p + 10), note = "";
+      if (done) { var gap = done.ref ? done.t - done.ref : null; note = pf_Time(done.t) + (gap === null ? " \u00B7 first time" : " \u00B7 " + (gap < 0 ? "\u2212" : "+") + pf_Time(Math.abs(gap)) + (gap < 0 ? " PR" : "")); }
+      else if (past) note = "not timed";
+      else if (d.p !== null && c.d0 > d.p) note = "in " + fmtD(c.d0 - d.p);
+      var row = pf_Row((chPick === c ? "\u25CF " : "") + "Climb " + (i + 1) + " \u00B7 " + (c.len / 1000).toFixed(1) + " km \u00B7 " + c.avg.toFixed(1) + "%", note, function() {
         chPick = c; chZoom = 1; chSl.value = "100"; chKey = ""; updClimb(npUpd()); pf_Show(climbText(c));
-      }));
+      });
+      if (past) { row.style.setProperty("background", "rgba(128,128,128,.28)", "important"); }
+      pf_List.append(row);
     });
   }
   function pf_Show(t) { clearTimeout(pf_Hide); pf_Tip.textContent = t; pf_Tip.style.display = "block"; pf_Paint(); pf_Hide = setTimeout(function() { pf_Tip.style.display = "none"; pf_Paint(); }, 5000); }
   pf_Tab.addEventListener("click", function() { pf_Dr.style.display = pf_Dr.style.display === "none" ? "block" : "none"; pf_Rows.dataset.k = ""; pf_Paint(); pf_Place(); });
   document.addEventListener("pointerdown", function(e) { if (pf_H && pf_Dr.style.display !== "none" && !pf_Dr.contains(e.target) && !pf_Host.contains(e.target)) pf_Dr.style.display = "none"; }, true);
   new Array("pointerdown", "pointermove", "pointerup").forEach(function(t) { chHost.addEventListener(t, function(e) { if (pf_H && (t !== "pointermove" || e.buttons)) pf_Show(chRead.textContent); }); });
-  pf_G.append(pf_L, pf_Tip); pf_Foot.append(pf_Ret, pf_Tab); pf_Bot.append(pf_Top, pf_Foot); pf_Host.append(pf_G, pf_Bot); document.body.append(pf_Dr);
+  pf_G.append(pf_L, pf_Tip); pf_Foot.append(pf_Tab); pf_Bot.append(pf_Top, pf_Foot); pf_Host.append(pf_G, pf_Bot); document.body.append(pf_Dr);
   function pf_Off() {
     if (!pf_On) return;
     pf_On = 0; pf_H = 0; pf_W = 0; chPick = null; pf_Host.style.display = "none"; pf_Dr.style.display = "none"; pf_Tip.style.display = "none"; chHost.style.minHeight = "60px";
@@ -3177,7 +3184,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function pgSave() { try { localStorage.setItem("cyc_pages_v1", JSON.stringify(PG)); } catch (e) { say("Could not save: storage is full."); } }
   var TYPES = "Free ride,Zone ride,Sessions,Build your own".split(","), WHERE = "Indoor,Outdoor".split(",");
   var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
-  var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile 6 fields", pr3: "Climb profile 3 fields", pr0: "Climb profile only", sb: "Session bars", gp: "Progress bar", sg: "Segment bar" };
+  var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile 6 fields", pr3: "Climb profile 3 fields", pr0: "Climb profile only", sb: "Session bars", gp: "Progress swipe", gpc: "Climb bar", gpd: "Duration bar", gpk: "Distance bar", sg: "Segment bar" };
   var NEED = { map: 9, pr: 9, pr3: 8, pr0: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
   var COLS = { "Full": "1", "½ + ½": "1,1", "⅓ + ⅔": "1,2", "⅔ + ⅓": "2,1", "¼ + ¾": "1,3", "¾ + ¼": "3,1", "¼ + ½ + ¼": "1,2,1" };
   var TPL = { "Trainer": "3:t,md|6:pb|6:hb|3:c,ia,dr", "Trainer Steps": "3:t,md|3:nn|6:pb|6:hb|3:c", "Map": "9:map|3:p,np|3:h,c|3:s,g", "Targets": "3:tn|6:t|6:p|6:h|3:c", "Climb": "3:tn|3:p,z|9:pr|3:g|3:c,np", "All-in-one": "9:map|3:p,h,c,np|12:pr", "Numbers": "6:p,np|6:h,c|6:s,g|6:d,el", "Big Numbers": "6:s|6:p|6:z|6:c,np" };
@@ -3197,9 +3204,13 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   myOv.style.cssText = "position:fixed;left:0;right:0;z-index:20;background:var(--bg,#fff);display:none;flex-direction:column;padding:0 6px;";
   pgOv.style.cssText = "position:fixed;inset:0;z-index:80;background:#fff;color:#000;overflow:auto;display:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 40px;";
   document.body.append(myOv, pgOv);
-  myOv.addEventListener("touchstart", function(e) { swX = e.touches[0].clientX; e.stopPropagation(); });
-  myOv.addEventListener("touchend", function(e) { var d = e.changedTouches[0].clientX - swX; e.stopPropagation(); if (Math.abs(d) > 50) showScreen(rideScr + (d < 0 ? 1 : -1)); });
-  function pgHas(v) { if (v === "map" || isPr(v)) return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
+  myOv.addEventListener("touchstart", function(e) { swX = e.touches[0].clientX; gpTouch = !!e.target.closest("[data-swipe]"); e.stopPropagation(); });
+  myOv.addEventListener("touchcancel", function() { gpTouch = false; });
+  myOv.addEventListener("touchend", function(e) { var d = e.changedTouches[0].clientX - swX; e.stopPropagation(); var sw = gpTouch; gpTouch = false; if (Math.abs(d) <= 50) return;
+    if (!sw) { showScreen(rideScr + (d < 0 ? 1 : -1)); return; }
+    if (document.documentElement.dataset.locked) return;
+    var v = gpViews(); PG.gpv = v[(v.indexOf(gpView()) + (d < 0 ? 1 : v.length - 1)) % v.length]; pgSave(); gpRedraw(); });
+  function pgHas(v) { if (v === "gpc") return gpClimbs(); if (v === "map" || isPr(v)) return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
   function avg(a, i) { var n = 0, s = 0; a.forEach(function(r) { var x = r.at(i); if (x !== null) { s += x; n++; } }); return n ? s / n : null; }
   function pgVal(v) {
     var g = gpsRec(), w = getWorkout(), p = stepAt(w, state.elapsedSec), pw = live.hasP ? Math.round(pow3()) : null, hr = live.hasH ? live.hr : null, x = null, i, q = 0, n = 0, s;
@@ -3236,7 +3247,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (c.v === "tn") d.dataset.tn = "1";
     d.style.cssText = "flex:" + c.w + " 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;";
     if (demo) d.style.border = "1px solid #bbb";
-    if (c.v === "gp") return gpCell(d, hpx, demo);
+    if (/^gp[cdk]?$/.test(c.v)) return gpCell(d, hpx, demo, c.v);
     if (c.v === "sg") return sgCell(d, demo);
     if (isPr(c.v) && !demo) { d.dataset.pr = c.v; return d; }
     if (c.v === "map" && !demo) { d.dataset.map = "1"; return d; }
@@ -3282,22 +3293,39 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     }
     return d;
   }
-  var gpLast = { r: null, d: 0, mid: false }, gpHeld = null, gpXY = null, gpE = 0, gpFired = "", gpEst = { e: 0, km: 0 };
+  var gpLast = { r: null, d: 0, mid: false }, gpHeld = null, gpXY = null, gpE = 0, gpFired = {}, gpTouch = false, gpTX = 0, gpEst = { e: 0, km: 0 };
   try { gpEst = JSON.parse(localStorage.getItem("cyc_est_v1")) || gpEst; } catch (e) {}
   function gpKey() { return route ? route.name + "|" + Math.round(route.len) : ""; }
-  function gpGoal() { if (!route) return PG.goal || null; return PG.rgoal && PG.rgoal.r === gpKey() ? PG.rgoal : { k: "gpx" }; }
-  function gpInfo() {
-    var g = gpGoal(), out = state.env === "Outdoor", est = out ? "" : "est. ";
-    if (!g) return { a: "Progress", b: "Hold 2 s to add end goal", f: 0 };
-    if (g.k === "min") {
-      var t = state.elapsedSec / 60;
-      return { a: Math.floor(t) + " min", b: Math.ceil(Math.max(0, g.v - t)) + " min to go", f: t / g.v, done: t >= g.v };
+  function gpClimbs() { return !!(route && route.climbs && route.climbs.length); }
+  function gpOld(k) { var r = PG.rgoal && route && PG.rgoal.r === gpKey() ? PG.rgoal : null; if (r && r.k === k) return r.v; return PG.goal && PG.goal.k === k ? PG.goal.v : 0; }
+  function gpMin() { return PG.gmin !== undefined ? PG.gmin : gpOld("min"); }
+  function gpOwn() { if (route) return PG.rgoal && PG.rgoal.r === gpKey() && PG.rgoal.k === "km" ? PG.rgoal.v : 0; return PG.gkm !== undefined ? PG.gkm : gpOld("km"); }
+  function gpViews() { return gpClimbs() ? new Array("gpc", "gpd", "gpk") : new Array("gpd", "gpk"); }
+  function gpView() { var v = gpViews(); return v.indexOf(PG.gpv) >= 0 ? PG.gpv : gpMin() && !gpOwn() && !route ? "gpd" : "gpk"; }
+  function gpInfo(v) {
+    var out = state.env === "Outdoor";
+    if (v === "gpc") {
+      if (!gpClimbs()) return { a: "Climb", b: "No climbs", f: 0 };
+      var p = rw.prog !== null ? rw.prog : gpLast.r === route ? gpLast.d : 0, cl = route.climbs, i = cl.findIndex(function(c) { return c.d1 > p; });
+      if (i < 0) return { a: "Climbs", b: "All done", f: 1 };
+      var c = cl[i], name = "Climb " + (i + 1) + "/" + cl.length;
+      if (p >= c.d0) return { a: name, b: fmtD(c.d1 - p) + " to top", f: (p - c.d0) / (c.d1 - c.d0) };
+      var from = i ? cl[i - 1].d1 : 0;
+      return { a: name, b: "in " + fmtD(c.d0 - p), f: c.d0 > from ? (p - from) / (c.d0 - from) : 0 };
     }
-    if (!out && !PG.kg) return { a: "Progress", b: "Hold 2 s to add your weight", f: 0 };
-    var end = g.k === "gpx" ? route.len / 1000 : g.v;
-    var d = !out ? gpEst.km : g.k === "gpx" ? (gpLast.r === route ? gpLast.d / 1000 : 0) : gps.dist / 1000;
-    return { a: est + d.toFixed(1) + " km", b: Math.max(0, end - d).toFixed(1) + " km to go", f: d / end, done: d >= end - (g.k === "gpx" ? 0.03 : 0) };
+    if (v === "gpd") {
+      var g = gpMin(), t = state.elapsedSec / 60;
+      if (!g) return { a: "Duration " + Math.floor(t) + " min", b: "No goal", f: 0 };
+      return { a: "Duration " + Math.floor(t) + " min", b: Math.ceil(Math.max(0, g - t)) + " min to go", f: t / g, done: t >= g };
+    }
+    if (!out && !PG.kg) return { a: "Distance", b: "Add weight", f: 0 };
+    var own = gpOwn(), end = own || (route ? route.len / 1000 : 0), u = PG.gmi ? 0.621371 : 1, n = PG.gmi ? " mi" : " km";
+    var d = !out ? gpEst.km : !own && route ? (gpLast.r === route ? gpLast.d / 1000 : 0) : gps.dist / 1000;
+    var a = "Distance " + (out ? "" : "est. ") + (d * u).toFixed(1) + n;
+    if (!end) return { a: a, b: "No goal", f: 0 };
+    return { a: a, b: (Math.max(0, end - d) * u).toFixed(1) + n + " to go", f: d / end, done: d >= end - (!own && route ? 0.03 : 0) };
   }
+  function gpMark(v) { return (v === "gpd" ? gpMin() : (gpOwn() || "gpx") + String(state.env)) + "|" + gpKey(); }
   function gpSpeed(w) {
     var lo = 0, hi = 30, M = PG.kg + 9, i, v;
     for (i = 0; i < 30; i++) { v = (lo + hi) / 2; if (v * (0.005 * M * 9.81 + 0.5 * 1.225 * 0.32 * v * v) > w * 0.975) hi = v; else lo = v; }
@@ -3305,7 +3333,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   function gpTick() {
     var sec = state.elapsedSec;
-    if (sec < gpE || (sec > 0 && sec < gpEst.e)) { gpE = 0; gpFired = ""; gpEst = { e: 0, km: 0 }; gpLast.r = null; }
+    if (sec < gpE || (sec > 0 && sec < gpEst.e)) { gpE = 0; gpFired = {}; gpEst = { e: 0, km: 0 }; gpLast.r = null; }
     if (route && gpLast.r !== route) gpLast = { r: route, d: 0, mid: false };
     if (route && rw.prog !== null) {
       var f = rw.prog / route.len; if (f > 0.25 && f < 0.9) gpLast.mid = true;
@@ -3316,21 +3344,23 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     }
     if (sec > 0 && sec !== gpEst.e) { gpEst.e = sec; try { localStorage.setItem("cyc_est_v1", JSON.stringify(gpEst)); } catch (e) {} }
     gpE = sec;
-    var used = PG.mine.some(function(m) { return pgRows(m).some(function(r) { return r.c.some(function(c) { return c.v === "gp"; }); }); });
+    var used = PG.mine.some(function(m) { return pgRows(m).some(function(r) { return r.c.some(function(c) { return /^gp[dk]?$/.test(c.v); }); }); });
     if (!used || !(state.isRunning || demoT)) return;
-    var key = JSON.stringify(gpGoal()) + gpKey();
-    if (gpFired !== key && gpInfo().done) { gpFired = key; playBeep(988, 0.15); setTimeout(function() { playBeep(1319, 0.4); }, 220); }
+    new Array("gpd", "gpk").forEach(function(v) {
+      if (gpFired[v] !== gpMark(v) && gpInfo(v).done) { gpFired[v] = gpMark(v); playBeep(988, 0.15); setTimeout(function() { playBeep(1319, 0.4); }, 220); }
+    });
   }
   function gpFlag() { var f = el("span", ""); f.style.cssText = "display:inline-block;width:24px;height:16px;flex:none;border:1px solid #000;background:repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/8px 8px;"; return f; }
-  function gpCell(d, hpx, demo) {
-    var x = demo ? { a: "12.3 km", b: "27.7 km to go", f: 0.31 } : gpInfo(), done = !demo && (x.done || gpFired === JSON.stringify(gpGoal()) + gpKey());
+  function gpCell(d, hpx, demo, type) {
+    var v = type === "gp" ? (demo ? "gpk" : gpView()) : type;
+    var x = demo ? { a: v === "gpc" ? "Climb 1/3" : v === "gpd" ? "Duration 12 min" : "Distance 12.3 km", b: v === "gpc" ? "0.8 km to top" : v === "gpd" ? "18 min to go" : "27.7 km to go", f: 0.31 } : gpInfo(v), done = !demo && v !== "gpc" && (x.done || gpFired[v] === gpMark(v));
     var row = el("div", ""), tr = el("div", ""), fill = el("div", ""), size = Math.max(11, Math.min(16, hpx * 0.2)) + "px";
     row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:" + size + ";";
-    if (done) { row.style.justifyContent = "center"; row.append(gpFlag(), el("span", "", "Goal achieved"), gpFlag()); }
+    if (done) { row.style.justifyContent = "center"; row.append(gpFlag(), el("span", "", (v === "gpd" ? "Duration" : "Distance") + " goal achieved"), gpFlag()); }
     else row.append(el("span", "", x.a), el("span", "", x.b));
     tr.style.cssText = "height:" + Math.max(8, Math.min(28, hpx * 0.35)) + "px;border:1.5px solid #111;border-radius:99px;overflow:hidden;background:#fff;box-sizing:border-box;";
     fill.style.cssText = "height:100%;background:#111;width:" + (done ? 100 : Math.min(100, x.f * 100)) + "%;"; tr.append(fill);
-    d.dataset.gp = "1"; d.style.alignItems = "stretch"; d.style.padding = "2px 8px"; d.style.gap = "3px"; d.style.color = "#111"; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
+    d.dataset.gp = v; if (type === "gp") d.dataset.swipe = "1"; d.style.alignItems = "stretch"; d.style.padding = "2px 8px"; d.style.gap = "3px"; d.style.color = "#111"; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
     if (!demo) { row.style.color = "var(--muted)"; row.style.fontWeight = "400"; }
     d.append(row, tr); return d;
   }
@@ -3341,30 +3371,46 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     fill.style.cssText = "position:absolute;left:0;bottom:0;height:7px;background:#F97401;width:" + (demo ? "40%" : segFill.style.width || "0") + ";";
     d.append(t, g, fill); return d;
   }
-  function goalPop() {
-    var cur = route ? (PG.rgoal && PG.rgoal.r === gpKey() ? PG.rgoal : null) : PG.goal, out = state.env === "Outdoor";
-    var kind = cur ? cur.k : route ? "km" : "min", back = el("div", ""), card = el("div", ""), inp = el("input", "w-full p-2 rounded-md border"), kg = el("input", "w-full p-2 rounded-md border"), pick = el("div", "");
+  function gpRedraw() { var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }); if (m) pgDraw(myOv, m, false, myOv.clientHeight); }
+  function gpAll() {
+    var box = el("div", ""), top = document.querySelector("#topbar").getBoundingClientRect().bottom;
+    box.style.cssText = "position:fixed;left:0;right:0;top:" + top + "px;z-index:90;background:#fff;color:#111;padding:8px 6px;border-bottom:2px solid #111;box-shadow:0 8px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px;";
+    function draw() { box.textContent = ""; gpViews().forEach(function(v) { var d = el("div", ""); d.style.cssText = "display:flex;flex-direction:column;"; box.append(gpCell(d, 72, false, v)); }); }
+    draw(); var tick = setInterval(draw, 1000), end = setTimeout(close, 5000);
+    function close() { clearInterval(tick); clearTimeout(end); box.remove(); }
+    box.addEventListener("click", close); document.body.append(box);
+  }
+  function goalPop(v) {
+    var out = state.env === "Outdoor", mi = !!PG.gmi, u = mi ? 0.621371 : 1, back = el("div", ""), card = el("div", ""), inp = el("input", "w-full p-2 rounded-md border"), kg = el("input", "w-full p-2 rounded-md border"), pick = el("div", "");
     back.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:14vh 20px 0;";
     card.style.cssText = "background:#fff;color:#000;border-radius:14px;padding:14px;width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px;";
     new Array(inp, kg).forEach(function(x) { x.type = "number"; x.inputMode = "decimal"; x.min = "0"; x.style.cssText = "font-size:16px;color:#000;background:#fff;"; });
-    inp.value = cur ? cur.v : ""; kg.value = PG.kg || ""; kg.placeholder = "Your weight (kg), for est. km"; pick.style.cssText = "display:flex;gap:8px;";
+    var now = v === "gpd" ? gpMin() : gpOwn() || (route ? route.len / 1000 : 0);
+    inp.value = !now ? "" : v === "gpd" ? now : +(now * u).toFixed(1); kg.value = PG.kg || ""; kg.placeholder = "Your weight (kg), for est. distance"; pick.style.cssText = "display:flex;gap:8px;";
+    var first = inp.value;
     function paint() {
-      pick.textContent = ""; inp.placeholder = kind === "min" ? "Minutes" : "Kilometres";
-      pick.append(pgBtn("Time (min)", function() { kind = "min"; paint(); }, kind === "min"), pgBtn("Distance (km)", function() { kind = "km"; paint(); }, kind === "km"));
+      pick.textContent = ""; inp.placeholder = v === "gpd" ? "Minutes" : mi ? "Miles" : "Kilometres";
+      function unit(m) { return pgBtn(m ? "Miles" : "Km", function() { if (m === mi) return; var n = parseFloat(inp.value), same = inp.value === first; mi = m; u = mi ? 0.621371 : 1; if (n > 0) { inp.value = +(n * (m ? 0.621371 : 1 / 0.621371)).toFixed(1); if (same) first = inp.value; } paint(); }, m === mi); }
+      pick.append(unit(false), unit(true));
     }
-    paint();
+    function keep() { PG.gmin = gpMin(); if (!route) PG.gkm = gpOwn(); }
     var btns = el("div", ""); btns.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
-    btns.append(pgBtn("Cancel", function() { back.remove(); }), pgBtn("Clear", function() { if (route) delete PG.rgoal; else delete PG.goal; pgSave(); back.remove(); }), pgBtn("Save", function() {
-      var v = parseFloat(inp.value), w = parseFloat(kg.value), weighed = !out && w >= 30 && w <= 200;
-      if (!out && kg.value !== "" && !weighed) { say("Enter a weight from 30 to 200 kg."); return; }
-      if (!out && !weighed && kind === "km" && v > 0) { say("Add your weight for distance indoors."); return; }
-      if (!(v > 0) && !(route && weighed && inp.value === "")) { say("Enter a number above 0."); return; }
-      if (weighed) PG.kg = w;
-      if (v > 0) { if (route) PG.rgoal = { r: gpKey(), k: kind, v: v }; else PG.goal = { k: kind, v: v }; }
-      pgSave(); back.remove();
-    }, true));
-    card.append(el("div", "font-bold", route ? "Change goal for this route" : "Add end goal"), pick, inp);
-    if (!out) card.append(kg);
+    btns.append(pgBtn("All", function() { back.remove(); gpAll(); }), pgBtn("Cancel", function() { back.remove(); }));
+    card.append(el("div", "font-bold", v === "gpc" ? "Climb" : v === "gpd" ? "Duration goal" : "Distance goal"));
+    if (v !== "gpc") {
+      if (v === "gpk") { paint(); card.append(pick); } else inp.placeholder = "Minutes";
+      card.append(inp); if (v === "gpk" && !out) card.append(kg);
+      btns.append(pgBtn("Clear", function() { keep(); if (v === "gpd") PG.gmin = 0; else if (route) delete PG.rgoal; else PG.gkm = 0; pgSave(); back.remove(); gpRedraw(); }), pgBtn("Save", function() {
+        var n = parseFloat(inp.value), w = parseFloat(kg.value), dist = v === "gpk";
+        if (dist && !out) { if (!(w >= 30 && w <= 200)) { say("Enter a weight from 30 to 200 kg."); return; } PG.kg = w; }
+        var blank = dist && route && inp.value === "";
+        if (!blank && !(n > 0)) { say("Enter a number above 0."); return; }
+        keep();
+        if (!dist) PG.gmin = n;
+        else { PG.gmi = mi; if (inp.value !== first) { if (route) { if (blank) delete PG.rgoal; else PG.rgoal = { r: gpKey(), k: "km", v: n / u }; } else PG.gkm = n / u; } }
+        pgSave(); back.remove(); gpRedraw();
+      }, true));
+    }
     card.append(btns); back.append(card); document.body.append(back);
   }
   function gpCancel() { clearTimeout(gpHeld); gpHeld = null; }
@@ -3372,7 +3418,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var hit = e.target.closest("[data-gp],[data-zf]"); if (!hit || document.documentElement.dataset.locked) return;
     gpCancel(); gpXY = new Array(e.clientX, e.clientY); gpHeld = setTimeout(function() {
       gpHeld = null; if (document.documentElement.dataset.locked) return;
-      if (!hit.dataset.zf) { goalPop(); return; }
+      if (!hit.dataset.zf) { goalPop(hit.dataset.gp); return; }
       hit.zfc.st = ZKEYS.at((ZKEYS.indexOf(hit.zfs) + 1) % 4); pgSave();
       var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }); if (m) pgDraw(myOv, m, false, myOv.clientHeight);
     }, 2000);
@@ -3400,7 +3446,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (!m || !tab || tab.textContent.trim() !== "Ride") { myOv.style.display = "none"; return; }
     var top = document.querySelector("#topbar").getBoundingClientRect().bottom, low = window.innerHeight - bottomnav.getBoundingClientRect().top + 24;
     myOv.style.display = "flex"; myOv.style.top = top + "px"; myOv.style.bottom = low + "px";
-    if (!gpHeld) pgDraw(myOv, m, false, window.innerHeight - top - low);
+    if (!gpHeld && !gpTouch) pgDraw(myOv, m, false, window.innerHeight - top - low);
   }, 1000);
   function pgBtn(t, fn, on) { var b = el("button", "px-3 py-2 rounded-md text-xs font-bold" + (on ? " pal-on" : ""), t); b.addEventListener("click", fn); return b; }
   function pgRow() { var r = el("div", "flex flex-wrap gap-2 my-2"); r.append.apply(r, arguments); return r; }
@@ -3600,6 +3646,33 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     segShow(up.n + " in " + (up.s - d < 1000 ? Math.round(up.s - d) + " m" : ((up.s - d) / 1000).toFixed(1) + " km"), 0, pr ? "PR " + mmss(pr) : "No PR yet");
   }
   var segBorn = Date.now(), segGone = false; setInterval(segTick, 500);
+  // Climb times: saved with pages data (PG.climbT). Wall-clock time, so pauses count.
+  var clRun = null, clPrev = null, clSeen = 0, clRoute = null;
+  function clFind(c) {
+    var a = clPoint(c.d0), b = clPoint(c.d1);
+    var rec = (PG.climbT || new Array()).find(function(r) { return hav(r.a[0], r.a[1], a[0], a[1]) < 100 && hav(r.b[0], r.b[1], b[0], b[1]) < 100 && Math.abs(r.len - c.len) < c.len * 0.15; });
+    return { rec: rec, a: a, b: b };
+  }
+  function clPoint(d) { var i = 0; while (i < route.cum.length - 1 && route.cum[i] < d) i++; return new Array(Math.round(route.pts[i][0] * 1e5) / 1e5, Math.round(route.pts[i][1] * 1e5) / 1e5); }
+  function clTick() {
+    if (route !== clRoute || (!state.isRunning && !state.elapsedSec)) { clRoute = route; clRun = null; clPrev = null; window.clDone = {}; }
+    if (!state.isRunning) { clSeen = 0; return; }
+    var now = Date.now(), d = rw.prog;
+    if (!route || !route.climbs || d === null || demoT) { if (clRun && clSeen && now - clSeen > 30000) clRun = null; return; }
+    if (clRun && (d < clRun.c.d0 - 80 || (clPrev !== null && Math.abs(d - clPrev) > 300) || (clSeen && now - clSeen > 30000))) clRun = null;
+    if (clRun && d >= clRun.c.d1 - 10) {
+      var c = clRun.c, t = (now - clRun.t0) / 1000, f = clFind(c), ref = f.rec ? f.rec.best : 0;
+      if (!f.rec) { PG.climbT = PG.climbT || new Array(); PG.climbT.push({ a: f.a, b: f.b, len: Math.round(c.len), best: t }); pgSave(); }
+      else if (t < ref) { f.rec.best = t; pgSave(); }
+      window.clDone[route.climbs.indexOf(c)] = { t: t, ref: ref }; clRun = null;
+    }
+    if (!clRun && clPrev !== null) {
+      var hit = route.climbs.find(function(k) { return clPrev < k.d0 + 5 && d >= k.d0 && d - clPrev <= 250 && d < k.d1; });
+      if (hit) { clRun = { c: hit, t0: now }; delete window.clDone[route.climbs.indexOf(hit)]; }
+    }
+    clPrev = d; clSeen = now;
+  }
+  setInterval(clTick, 500);
   function segSetup() {
     var c = segCfg(); pgHead("Segments", function() { pgOv.style.display = "none"; });
     pgOv.append(pgRow(pgBtn(c.on ? "Segments on" : "Segments off", function() { c.on = !c.on; segCues = {}; pgSave(); segSetup(); }, c.on)));
@@ -3682,6 +3755,18 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   dotsBox = el("div", ""); dotsBox.style.cssText = "position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:none;justify-content:center;gap:10px;z-index:45;pointer-events:none;";
   Array.from(Array(16).keys()).forEach(function(k) { var d = el("span", ""); d.style.cssText = "width:9px;height:9px;border-radius:50%;background:rgba(60,50,30,.28);pointer-events:auto;cursor:pointer;"; d.addEventListener("click", function() { showScreen(k); }); dotEls.push(d); dotsBox.append(d); });
   document.body.append(dotsBox);
+  // Wider swipe band around the page dots (about 56 px), with a shorter swipe.
+  var bandX = null, bandY = 0;
+  document.addEventListener("touchstart", function(e) {
+    bandX = null; var t = e.touches[0], r = dotsBox.getBoundingClientRect(), g = e.target;
+    if (e.touches.length !== 1 || !r.height || document.documentElement.dataset.locked || t.clientY < r.bottom - 50 || t.clientY > r.bottom + 6) return;
+    if (!(tabs.ride.contains(g) || myOv.contains(g) || dotsBox.contains(g)) || g.closest("input,[data-swipe]")) return;
+    bandX = t.clientX; bandY = t.clientY;
+  }, { capture: true, passive: true });
+  document.addEventListener("touchend", function(e) {
+    if (bandX === null) return; var t = e.changedTouches[0], dx = t.clientX - bandX, dy = t.clientY - bandY; bandX = null;
+    if (Math.abs(dx) > 30 && Math.abs(dx) > 1.3 * Math.abs(dy)) { e.stopPropagation(); showScreen(rideScr + (dx < 0 ? 1 : -1)); }
+  }, { capture: true, passive: true });
   tabs.ride.addEventListener("touchstart", function(e) { var t = e.touches.item(0); swX = t.clientX; swY = t.clientY; swOk = e.touches.length === 1 && !scrollBox.contains(e.target) && !chBox.contains(e.target) && !mWrap.contains(e.target); }, { passive: true });
   tabs.ride.addEventListener("touchend", function(e) { if (!swOk) return; swOk = false; var t = e.changedTouches.item(0), dx = t.clientX - swX, dy = t.clientY - swY; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) showScreen(rideScr + (dx < 0 ? 1 : -1)); }, { passive: true });
   /* ===== STEP 34: top bar, ride dock, one menu, lap list ===== */
