@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step95 no-GPX map choice · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step96 thirds and quarters rows · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3187,7 +3187,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
   var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile 6 fields", pr3: "Climb profile 3 fields", pr0: "Climb profile only", sb: "Session bars", gp: "Progress swipe", gpc: "Climb bar", gpd: "Duration bar", gpk: "Distance bar", sg: "Segment bar" };
   var NEED = { map: 9, pr: 9, pr3: 8, pr0: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
-  var COLS = { "Full": "1", "½ + ½": "1,1", "⅓ + ⅔": "1,2", "⅔ + ⅓": "2,1", "¼ + ¾": "1,3", "¾ + ¼": "3,1", "¼ + ½ + ¼": "1,2,1" };
+  var COLS = { "Full": "1", "½ + ½": "1,1", "⅓ + ⅔": "1,2", "⅔ + ⅓": "2,1", "¼ + ¾": "1,3", "¾ + ¼": "3,1", "¼ + ½ + ¼": "1,2,1", "⅓ + ⅓ + ⅓": "1,1,1", "¼ + ¼ + ¼ + ¼": "1,1,1,1" };
   var TPL = { "Trainer": "3:t,md|6:pb|6:hb|3:c,ia,dr", "Trainer Steps": "3:t,md|3:nn|6:pb|6:hb|3:c", "Map": "9:map|3:p,np|3:h,c|3:s,g", "Targets": "3:tn|6:t|6:p|6:h|3:c", "Climb": "3:tn|3:p,z|9:pr|3:g|3:c,np", "All-in-one": "9:map|3:p,h,c,np|12:pr", "Numbers": "6:p,np|6:h,c|6:s,g|6:d,el", "Big Numbers": "6:s|6:p|6:z|6:c,np" };
   function tplRows(n) { return TPL[n].split("|").map(function(r) { var a = r.split(":"); return { h: Number(a[0]), c: a[1].split(",").map(function(v) { return { w: 1, v: v }; }) }; }); }
   function pgRows(m) { if (!m.rows) { m.rows = (m.cells || new Array()).map(function(x) { return { h: 3, c: new Array({ w: 1, v: x.v }) }; }); delete m.cells; } return m.rows; }
