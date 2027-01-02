@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step99 HR and cadence averages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step100 five zone displays, swipe · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2880,8 +2880,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   /* ===== STEP 28: zone display styles, free ride, zone ride, zone sounds ===== */
   var zstyle = "area", znOn = false;
-  try { var zs0 = localStorage.getItem("cyc_zstyle_v1"); if (zs0 === "line" || zs0 === "zones" || zs0 === "tile") zstyle = zs0; znOn = localStorage.getItem("cyc_zsound_v1") === "on"; } catch (e) {}
-  trow("Zone display", mkSeg(new Array(new Array("line", "Scale + line"), new Array("area", "Scale + target area"), new Array("zones", "Colour zones"), new Array("tile", "Colour tile")), function() { return zstyle; }, function(v) { zstyle = v; keep("cyc_zstyle_v1", v); }));
+  try { var zs0 = localStorage.getItem("cyc_zstyle_v1"); if (zs0 === "line" || zs0 === "zones" || zs0 === "tile" || zs0 === "none") zstyle = zs0; znOn = localStorage.getItem("cyc_zsound_v1") === "on"; } catch (e) {}
+  trow("Zone display", mkSeg(new Array(new Array("line", "Scale + line"), new Array("area", "Scale + target area"), new Array("zones", "Colour zones"), new Array("tile", "Colour tile"), new Array("none", "Plain")), function() { return zstyle; }, function(v) { zstyle = v; keep("cyc_zstyle_v1", v); }));
   trow("Zone sounds (zone and free rides)", mkSeg(new Array(new Array("off", "Off"), new Array("on", "On")), function() { return znOn ? "on" : "off"; }, function(v) { znOn = v === "on"; keep("cyc_zsound_v1", v); }));
   var PZR = { 1: new Array(30, 55), 2: new Array(56, 75), 3: new Array(76, 90), 4: new Array(91, 105), 5: new Array(106, 120), 6: new Array(121, 150) }, HZR = { 1: new Array(55, 68), 2: new Array(69, 83), 3: new Array(84, 94), 4: new Array(95, 105), 5: new Array(106, 115) };
   state.mode = "free"; state.zk = "power"; state.zn = 2;
@@ -2903,7 +2903,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function zcols() { return new Array("var(--b-rest)", "var(--b-z2)", "var(--b-tempo)", "var(--b-thr)", "var(--b-vo2)", "#7a2a12"); }
   function mkZw(kind, host, compact) {
     var ZCOLS = zcols(), w = { kind: kind }, root = el("div", ""), bar = el("div", ""), base = el("div", ""), segs = el("div", ""), band = el("div", ""), tl = el("div", ""), mk = el("div", ""), lab = el("div", "text-xs");
-    var fr = kind === "hr" ? new Array(0.5, 0.69, 0.84, 0.95, 1.06, 1.15) : new Array(0, 0.55, 0.75, 0.9, 1.05, 1.2, 1.5), n = fr.length - 1, i;
+    var cad = kind === "cad", fr = cad ? new Array(40, 70, 100, 130) : kind === "hr" ? new Array(0.5, 0.69, 0.84, 0.95, 1.06, 1.15) : new Array(0, 0.55, 0.75, 0.9, 1.05, 1.2, 1.5), n = fr.length - 1, i;
     root.style.cssText = "margin-top:" + (compact ? 3 : 5) + "px;"; bar.style.cssText = "position:relative;height:" + (compact ? 8 : 12) + "px;";
     base.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;border-radius:6px;overflow:hidden;";
     segs.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;display:none;border-radius:6px;overflow:hidden;";
@@ -2913,22 +2913,27 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     mk.style.cssText = "position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;border-radius:3px;border:1px solid #fff;display:none;";
     bar.append(base, segs, band, tl, mk); lab.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1em;" + (compact ? "font-size:calc(11px * var(--fs));" : ""); root.append(bar, lab); host.append(root);
     w.lab = lab; w.update = function(o) {
-      var ref = kind === "hr" ? state.lthr : state.ftp, f0 = fr[0], f1 = fr[n];
+      var ref = cad ? 1 : kind === "hr" ? state.lthr : state.ftp, f0 = fr[0], f1 = fr[n];
       function pos(x) { return Math.max(0, Math.min(100, (x / ref - f0) / (f1 - f0) * 100)) + "%"; }
-      var st = w.st || zstyle, has = !!o.on, tg = o.lo !== null && o.lo !== undefined, dir = (has && o.judged && tg) ? (o.v > o.hi ? 1 : (o.v < o.lo ? -1 : 0)) : null;
-      var zi = has ? (kind === "hr" ? hz(Math.round(o.v / ref * 100)) : pz(Math.round(o.v / ref * 100))) : 0, zc = zi ? ZCOLS[zi - 1] : "var(--line)";
+      var st = w.st || (state.mode === "free" ? "none" : zstyle), has = !!o.on, tg = o.lo !== null && o.lo !== undefined, dir = (has && o.judged && tg) ? (o.v > o.hi ? 1 : (o.v < o.lo ? -1 : 0)) : null;
+      if (cad && !tg) st = "none";
+      bar.style.display = lab.style.display = "none"; root.style.display = st === "none" ? "none" : "";
+      if (st === "none") { host.style.background = ""; host.style.color = ""; return; }
+      if (cad && tg) { var cut = new Array(f0, Math.max(f0, o.lo), Math.min(f1, o.hi), f1), cc = new Array("var(--lo)", "var(--in)", "var(--hi)"); w.segs.forEach(function(q, k) { q.style.flex = Math.max(0, cut[k + 1] - cut[k]) + " 0 0"; q.style.background = cc[k]; }); }
+      var zi = cad ? (has ? (tg && o.v > o.hi ? 3 : (tg && o.v < o.lo ? 1 : 2)) : 0) : has ? (kind === "hr" ? hz(Math.round(o.v / ref * 100)) : pz(Math.round(o.v / ref * 100))) : 0, zc = cad ? "var(--ink)" : zi ? ZCOLS[zi - 1] : "var(--line)";
       var dc = dir === null ? null : (dir > 0 ? "var(--hi)" : (dir < 0 ? "var(--lo)" : "var(--in)"));
       bar.style.display = st === "tile" ? "none" : "block";
       base.style.background = st === "line" ? "linear-gradient(90deg,#80BEE0 0%,#8DC188 35%,#E3B341 60%,#F97401 80%,#B3402A 100%)" : (st === "area" ? "var(--line)" : "transparent");
       segs.style.display = st === "zones" ? "flex" : "none"; w.segs.forEach(function(sg2, k) { sg2.style.opacity = (has && k === zi - 1) ? "1" : ".4"; });
       var showBand = tg && (st === "area" || st === "zones"); band.style.display = showBand ? "block" : "none";
-      if (showBand) { band.style.left = pos(o.lo); band.style.width = "calc(" + pos(o.hi) + " - " + pos(o.lo) + ")"; if (st === "area") { band.style.background = kind === "hr" ? "var(--hrc)" : "var(--pw)"; band.style.opacity = ".4"; band.style.border = "0"; } else { band.style.background = "transparent"; band.style.opacity = "1"; band.style.border = "2px solid var(--ink)"; } }
+      if (showBand) { band.style.left = pos(o.lo); band.style.width = "calc(" + pos(o.hi) + " - " + pos(o.lo) + ")"; if (st === "area") { band.style.background = kind === "hr" ? "var(--hrc)" : kind === "cad" ? "var(--in)" : "var(--pw)"; band.style.opacity = ".4"; band.style.border = "0"; } else { band.style.background = "transparent"; band.style.opacity = "1"; band.style.border = "2px solid var(--ink)"; } }
       tl.style.display = (tg && st === "line") ? "block" : "none"; if (tg) tl.style.left = pos((o.lo + o.hi) / 2);
       mk.style.display = (has && st !== "tile") ? "block" : "none"; if (has) { mk.style.left = pos(o.v); mk.style.background = dc || ((st === "area" && !tg) ? zc : "var(--ink)"); }
       lab.style.display = (compact && st !== "tile") ? "none" : "";
       lab.textContent = !has ? "" : (dir === null ? "Zone " + zi : (dir === 0 ? "Zone " + zi + " \u00B7 in zone" : (dir > 0 ? "Zone " + zi + " \u00B7 \u25B2 above target" : "Zone " + zi + " \u00B7 \u25BC below target")));
-      if (w.short) lab.textContent = !has ? "" : "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : ""));
-      if (has && kind === "hr") { var lo = 0, hi = 0, b; for (b = 30; b < 251; b++) if (hz(Math.round(b / ref * 100)) === zi) { if (!lo) lo = b; hi = b; } lab.textContent = "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : "")) + " \u00B7 " + (zi === 1 ? "up to " + hi : (zi === 5 ? lo + "+" : lo + "\u2013" + hi)) + " bpm"; }
+      if (cad) lab.textContent = (dir > 0 ? "\u25B2 " : (dir < 0 ? "\u25BC " : "")) + Math.round(o.lo) + "\u2013" + Math.round(o.hi) + " rpm";
+      else if (w.short) lab.textContent = !has ? "" : "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : ""));
+      if (has && kind === "hr" && !w.short) { var lo = 0, hi = 0, b; for (b = 30; b < 251; b++) if (hz(Math.round(b / ref * 100)) === zi) { if (!lo) lo = b; hi = b; } lab.textContent = "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : "")) + " \u00B7 " + (zi === 1 ? "up to " + hi : (zi === 5 ? lo + "+" : lo + "\u2013" + hi)) + " bpm"; }
       if (st === "tile") {
         var bg = "var(--tile)", fg = "var(--ink)";
         if (has) { if (dir === null) { if (!tg) { bg = ZCOLS[zi - 1]; fg = zi >= 6 ? "#fff" : "#1a1a1a"; } } else if (dir === 0) { bg = "#8DC188"; fg = "#1f3d1c"; } else if (dir < 0) { bg = "#80BEE0"; fg = "#0c3a57"; } else { bg = "#FCBA80"; fg = "#5a3000"; } }
@@ -3270,11 +3275,11 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (c.v === "pb" || c.v === "hb") { var bar = el("div", ""), pct = Math.min(100, (Number(val) || 0) / ((c.v === "pb" ? state.ftp * 1.5 : state.lthr * 1.15) || 1) * 100); bar.style.cssText = "width:90%;height:6px;flex:none;background:linear-gradient(90deg,#F97401 " + pct + "%,#ddd " + pct + "%);"; d.append(bar); }
     return d;
   }
-  var ZKEYS = new Array("line", "area", "zones", "tile"), ZNAMES = new Array("Scale + line", "Target area", "Colour zones", "Colour tile");
+  var ZKEYS = new Array("line", "area", "zones", "tile", "none"), ZNAMES = new Array("Scale + line", "Target area", "Colour zones", "Colour tile", "Plain");
   var LIVE = { p: "3-second power", pb: "3-second power", h: "Heart rate", hb: "Heart rate", np: "Normalized power", s: "Speed (km/h)", g: "Gradient (%)", el: "Elevation gained" };
   function pgLiveCell(d, c, wpx, hpx, m) {
     var fsv = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs")) || 1, pad = wpx < 150 ? 6 : 16, room = wpx - pad * 2;
-    var power = c.v === "p" || c.v === "pb", zone = power || c.v === "h" || c.v === "hb", two = c.v === "tn" || c.v === "nn";
+    var power = /^(p|pb|ia|np)$/.test(c.v), kind = power ? "power" : /^(h|hb|z|avh|lvh|ivh)$/.test(c.v) ? "hr" : /^(c|avc|lvc|ivc)$/.test(c.v) ? "cad" : "", zst = c.st || (state.mode === "free" ? "none" : (m && m.zs) || zstyle), now = stepAt(getWorkout(), state.elapsedSec).step, band = state.mode !== "free" && now.cad ? now.cad : null, zone = !!kind && zst !== "none" && !(kind === "cad" && !band), two = c.v === "tn" || c.v === "nn";
     var name = c.v === "tn" ? "" : LIVE[c.v] || VAL[c.v], val = String(pgVal(c.v)), sub = "";
     if (c.v === "tn") sub = nxT2.textContent;
     if (c.v === "nn") { var part = val.split(" \u203A "); val = part.at(0); sub = part.length > 1 ? "Next: " + part.at(1) : ""; name = ""; }
@@ -3283,8 +3288,8 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     if (c.v === "el") val += " m";
     if (wpx < 150 && name === "3-second power") name = "3 s power";
     var lb = name ? Math.max(11, Math.min(17 * fsv, hpx * 0.28, room / (name.length * 0.46))) : 0;
-    var tile = zone && (c.st || (m && m.zs) || zstyle) === "tile", zt = tile ? Math.max(11, Math.min(20 * fsv, hpx * 0.14, room / 12)) : 11;
-    var max = (two ? 20 : 30) * fsv, fs = Math.max(12, Math.min(max, (hpx - lb * 1.2 - (zone ? 16 : 4) - (zt - 11) * 1.3) / 1.1, room / (Math.max(2, val.length) * 0.5)));
+    var tile = zone && zst === "tile", zt = tile ? Math.max(11, Math.min(20 * fsv, hpx * 0.14, room / 12)) : 11;
+    var max = (two ? 20 : 30) * fsv, fs = Math.max(12, Math.min(max, (hpx - lb * 1.2 - (zone ? 12 + (lb || 13) * 1.25 : 4) - (zt - 11) * 1.3) / 1.1, room / (Math.max(2, val.length) * 0.5)));
     d.style.alignItems = "stretch"; d.style.padding = "0 " + pad + "px"; d.style.color = "var(--ink)";
     var lab = el("div", "", name), num = el("div", "font-extrabold", val), small = el("div", "text-xs", sub);
     lab.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;line-height:1.2;font-size:" + lb + "px;";
@@ -3292,13 +3297,13 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     small.style.cssText = "color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
     if (name) d.append(lab);
     d.append(num); if (sub) d.append(small);
-    if (zone) {
-      var z = mkZw(power ? "power" : "hr", d, true), st = stepAt(getWorkout(), state.elapsedSec).step, tg = power ? tgtP(st) : tgtH(st), on = power ? live.hasP : live.hasH;
-      z.st = c.st || (m && m.zs) || zstyle;
-      if (tile) z.lab.style.fontSize = zt + "px";
-      z.short = wpx < 150;
-      z.update({ v: power ? (on ? pow3() : 0) : live.hr, on: on, judged: state.isRunning, lo: tg ? tg.lo : null, hi: tg ? tg.hi : null });
-      d.dataset.zf = "1"; d.zfc = c; d.zfs = z.st; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
+    if (kind) {
+      var z = mkZw(kind, d, true), whole = /^(np|avh|lvh|avc|lvc)$/.test(c.v), zv = c.v === "z" ? live.hr : parseFloat(pgVal(c.v)), on = isFinite(zv) && (c.v === "z" ? live.hasH : true);
+      var tg = kind === "cad" ? (band ? { lo: band[0], hi: band[1] } : null) : whole || state.mode === "free" ? null : power ? tgtP(now) : tgtH(now);
+      z.st = zst; z.lab.style.fontSize = (tile ? zt : (lb || 13)) + "px"; z.short = wpx < (lb || 13) * 13;
+      z.update({ v: on ? zv : 0, on: on, judged: state.isRunning && !whole, lo: tg ? tg.lo : null, hi: tg ? tg.hi : null });
+      d.dataset.zf = "1"; d.zfc = c; d.zfs = zst; d.style.touchAction = "none"; d.style.userSelect = d.style.webkitUserSelect = d.style.webkitTouchCallout = "none";
+
     }
     return d;
   }
@@ -3423,13 +3428,19 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     card.append(btns); back.append(card); document.body.append(back);
   }
   function gpCancel() { clearTimeout(gpHeld); gpHeld = null; }
+  var zsw = null;
+  myOv.addEventListener("pointerdown", function(e) { var h = e.target.closest("[data-zf]"); zsw = h && !document.documentElement.dataset.locked ? { c: h.zfc, s: h.zfs, x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener("pointerup", function() { zsw = null; });
+  document.addEventListener("pointermove", function(e) {
+    if (!zsw) return; var dx = e.clientX - zsw.x, dy = e.clientY - zsw.y; if (Math.abs(dy) < 40 || Math.abs(dy) < 1.5 * Math.abs(dx)) return;
+    zsw.c.st = ZKEYS[(ZKEYS.indexOf(zsw.s) + (dy < 0 ? 1 : 4)) % 5]; zsw = null; pgSave();
+    var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }); if (m) pgDraw(myOv, m, false, myOv.clientHeight);
+  });
   myOv.addEventListener("pointerdown", function(e) {
-    var hit = e.target.closest("[data-gp],[data-zf]"); if (!hit || document.documentElement.dataset.locked) return;
+    var hit = e.target.closest("[data-gp]"); if (!hit || document.documentElement.dataset.locked) return;
     gpCancel(); gpXY = new Array(e.clientX, e.clientY); gpHeld = setTimeout(function() {
       gpHeld = null; if (document.documentElement.dataset.locked) return;
-      if (!hit.dataset.zf) { goalPop(hit.dataset.gp); return; }
-      hit.zfc.st = ZKEYS.at((ZKEYS.indexOf(hit.zfs) + 1) % 4); pgSave();
-      var m = PG.mine.find(function(x) { return "my:" + x.id === rideName; }); if (m) pgDraw(myOv, m, false, myOv.clientHeight);
+      goalPop(hit.dataset.gp);
     }, 2000);
   });
   document.addEventListener("pointermove", function(e) { if (gpHeld && Math.hypot(e.clientX - gpXY[0], e.clientY - gpXY[1]) > 10) gpCancel(); });
