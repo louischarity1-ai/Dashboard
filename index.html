@@ -1349,7 +1349,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   setWake();
 
   function saveRide(force) {
-    if (live.rec.length < 30) return;
+    if (live.rec.length < 30 || !live.rec.some(function(r) { return r.at(0) !== null || r.at(1) !== null || r.at(4); })) return;
     var now = Date.now(); if (!force && now - lastSave < 10000) return; lastSave = now;
     var old = readSaved();
     if (old && old.start !== live.start && !putSlot(old)) { if (fullWarned !== live.start) { fullWarned = live.start; say("Save slots full. Old ride kept, this one is not autosaved: hold Pause to save it."); } return; }
@@ -1655,7 +1655,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var w = getWorkout(), info = stepAt(w, state.elapsedSec), p = pow3();
     if (Date.now() - live.lastCrankSeen > 2500) live.cad = 0;
     if (!state.isRunning && state.elapsedSec === 0) resetRide();
-    if (state.isRunning && (live.hasP || live.hasH || gpsRec() || (state.env === "Outdoor" && live.rec.length))) recordSec(p, info.index);
+    if (state.isRunning) recordSec(p, info.index);
     renderLive(w, info, p);
     saveRide(false);
     recInfo.textContent = live.rec.length ? "Recorded " + fmtTime(live.rec.length) + " · " + live.rec.length + " samples" : "No ride recorded yet. Press Start outdoors, or connect a sensor.";
@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step96 thirds and quarters rows · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step99 HR and cadence averages · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -2545,12 +2545,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     } catch (e) {}
   }
   var bellOn = true; try { bellOn = localStorage.getItem("cyc_bellon_v1") !== "off"; } catch (e) {}
-  var bellBtn = el("button", "keep", ""); bellBtn.innerHTML = SVG('<path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/>').replace('width="18" height="18"', 'width="30" height="30"');
+  var bellBtn = el("button", "keep", ""); bellBtn.innerHTML = SVG('<path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/>').replace('width="18" height="18"', 'width="22" height="22"');
   bellBtn.style.cssText = "position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:54px;height:54px;padding:0;border-radius:50%;background:#fff;color:#F97401;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;z-index:75;touch-action:manipulation;";
   bellBtn.setAttribute("aria-label", "Ring bell"); document.body.append(bellBtn);
   bellBtn.style.touchAction = "none";
   var bellFx = null;
-  function bellPlace() { if (!dkSlot) return; var sr = dkSlot.getBoundingClientRect(); if (!sr.width) return; bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto"; bellBtn.style.left = sr.left + "px"; bellBtn.style.top = sr.top + "px"; }
+  function bellPlace() { if (!dkSlot) return; var sr = dkSlot.getBoundingClientRect(); if (!sr.width) return; bellBtn.style.right = "auto"; bellBtn.style.bottom = "auto"; bellBtn.style.left = sr.left + "px"; bellBtn.style.top = sr.top + "px"; var ref = document.querySelector('#dock button[aria-label="Plan, Ride and Data"]'); if (!ref) return; var rr = ref.getBoundingClientRect(), cs = getComputedStyle(ref); bellBtn.style.top = rr.top + "px"; bellBtn.style.width = sr.width + "px"; bellBtn.style.height = rr.height + "px"; bellBtn.style.borderRadius = "24px"; bellBtn.style.boxShadow = "none"; bellBtn.style.border = "1.5px solid " + cs.borderTopColor; bellBtn.style.color = cs.color; bellBtn.style.background = cs.backgroundColor; }
   bellBtn.style.userSelect = "none"; bellBtn.style.webkitUserSelect = "none"; bellBtn.style.webkitTouchCallout = "none"; bellBtn.style.touchAction = "manipulation";
   bellBtn.addEventListener("contextmenu", function(e) { e.preventDefault(); });
   bellBtn.addEventListener("click", function() { ringBell(true); });
@@ -2752,12 +2752,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   var pf_Base = "z-index:21;flex-direction:row;overflow:hidden;background:var(--page,#fff);color:var(--ink);touch-action:none;";
   pf_Host.style.cssText = pf_Base + "display:none;";
   pf_Top.style.cssText = "display:flex;flex-direction:column;justify-content:space-around;flex:1;min-height:0;overflow:hidden;";
-  pf_Bot.style.cssText = "display:flex;flex-direction:column;flex:none;width:96px;min-height:0;text-align:center;border-left:1px solid var(--line);";
+  pf_Bot.style.cssText = "display:flex;flex-direction:column;flex:none;width:96px;min-height:0;position:relative;text-align:center;border-left:1px solid var(--line);";
   pf_G.style.cssText = "position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;";
-  pf_Foot.style.cssText = "display:flex;justify-content:center;align-items:center;gap:4px;height:36px;flex:none;";
+  pf_Foot.style.cssText = "position:absolute;right:0;bottom:0;width:44px;height:34px;";
   pf_L.style.cssText = "position:absolute;left:6px;top:0;font-size:26px;font-weight:700;line-height:1.1;pointer-events:none;";
   pf_Tip.style.cssText = "position:absolute;left:6px;right:6px;top:2px;display:none;border:1px solid var(--ink);border-radius:8px;background:var(--page,#fff);padding:4px 8px;font-size:16px;font-weight:700;pointer-events:none;";
-  pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "width:44px;height:34px;padding:0;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:14px;letter-spacing:1px;"; pf_Tab.textContent = "\u2022\u2022\u2022";
+  pf_Tab.setAttribute("aria-label", "Climb options"); pf_Tab.style.cssText = "width:44px;height:34px;padding:0 2px 1px 0;display:flex;align-items:flex-end;justify-content:flex-end;border:0 !important;background:none !important;box-shadow:none !important;color:#666;font-size:12px;line-height:8px;letter-spacing:0;"; pf_Tab.textContent = "\u2022\u2022\u2022";
   pf_Dr.style.cssText = "position:fixed;left:0;right:0;z-index:60;box-shadow:0 0 12px rgba(0,0,0,.25);color:var(--ink);overflow-y:auto;display:none;touch-action:pan-y;background:var(--page,#fff);border-top:2px solid var(--ink);border-radius:14px 14px 0 0;padding:4px 12px 16px;box-sizing:border-box;font-size:14px;";
   pf_Dr.append(pf_Rows, pf_List); pf_Rows.style.cssText = "display:grid;grid-template-columns:1fr 1fr;column-gap:8px;";
   function pf_Place() {
@@ -2792,7 +2792,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   }
   function pf_Cell(x, space) {
     var c = el("div", ""), v = el("div", "", x.at(2)), l = el("div", "", x.at(0) === "avg" ? "Avg grade" : x.at(1));
-    var big = space >= 44; v.style.cssText = "font-size:" + (big ? 24 : 18) + "px;font-weight:700;line-height:1.1;white-space:nowrap;"; l.style.cssText = "font-size:" + (big ? 13 : 11) + "px;color:var(--muted);line-height:1.1;white-space:nowrap;";
+    v.style.cssText = "font-size:" + Math.max(18, Math.min(24, Math.floor(space * 0.55))) + "px;font-weight:700;line-height:1.1;white-space:nowrap;"; l.style.cssText = "font-size:" + (space >= 44 ? 13 : 11) + "px;color:var(--muted);line-height:1.1;white-space:nowrap;";
     c.append(v, l); return c;
   }
   function pf_Paint() {
@@ -2802,11 +2802,9 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var cur = d.p !== null && d.cl.some(function(c) { return d.p >= c.d0 && d.p <= c.d1; });
     var lead = cur ? new Array("top", "avg", "left") : new Array("next", "climb", "gain");
     show.sort(function(x, y) { return (lead.indexOf(x.at(0)) < 0) - (lead.indexOf(y.at(0)) < 0) || lead.indexOf(x.at(0)) - lead.indexOf(y.at(0)); });
-    var room = ph - 36, count = pf_Var === "pr0" ? 0 : Math.min(3, Math.max(0, Math.floor(room / 30)));
-    pf_Top.textContent = ""; pf_Bot.style.width = pf_Var === "pr0" || !count || !show.length ? "48px" : "96px";
-    pf_Foot.style.flexDirection = pf_Bot.style.width === "48px" ? "column-reverse" : "row"; pf_Foot.style.height = pf_Bot.style.width === "48px" ? "auto" : "36px";
-    pf_Top.style.justifyContent = "space-around";
-    show.slice(0, count).forEach(function(x) { pf_Top.append(pf_Cell(x, room / Math.max(1, count))); });
+    var count = Math.min(show.length, Math.max(0, Math.floor(ph / 33)));
+    pf_Top.textContent = ""; pf_Bot.style.width = count ? "96px" : "24px";
+    show.slice(0, count).forEach(function(x) { pf_Top.append(pf_Cell(x, ph / count)); });
     if (pf_Dr.style.display === "none") return;
     var key = JSON.stringify(new Array(d.f, window.clDone, on, pf_ListOn, d.cl.length, chPick ? d.cl.indexOf(chPick) : -1));
     if (key === pf_Rows.dataset.k) return; pf_Rows.dataset.k = key; pf_Rows.textContent = ""; pf_List.textContent = "";
@@ -2930,6 +2928,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       lab.style.display = (compact && st !== "tile") ? "none" : "";
       lab.textContent = !has ? "" : (dir === null ? "Zone " + zi : (dir === 0 ? "Zone " + zi + " \u00B7 in zone" : (dir > 0 ? "Zone " + zi + " \u00B7 \u25B2 above target" : "Zone " + zi + " \u00B7 \u25BC below target")));
       if (w.short) lab.textContent = !has ? "" : "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : ""));
+      if (has && kind === "hr") { var lo = 0, hi = 0, b; for (b = 30; b < 251; b++) if (hz(Math.round(b / ref * 100)) === zi) { if (!lo) lo = b; hi = b; } lab.textContent = "Zone " + zi + (dir > 0 ? " \u25B2" : (dir < 0 ? " \u25BC" : "")) + " \u00B7 " + (zi === 1 ? "up to " + hi : (zi === 5 ? lo + "+" : lo + "\u2013" + hi)) + " bpm"; }
       if (st === "tile") {
         var bg = "var(--tile)", fg = "var(--ink)";
         if (has) { if (dir === null) { if (!tg) { bg = ZCOLS[zi - 1]; fg = zi >= 6 ? "#fff" : "#1a1a1a"; } } else if (dir === 0) { bg = "#8DC188"; fg = "#1f3d1c"; } else if (dir < 0) { bg = "#80BEE0"; fg = "#0c3a57"; } else { bg = "#FCBA80"; fg = "#5a3000"; } }
@@ -3185,14 +3184,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   function pgSave() { try { localStorage.setItem("cyc_pages_v1", JSON.stringify(PG)); } catch (e) { say("Could not save: storage is full."); } }
   var TYPES = "Free ride,Zone ride,Sessions,Build your own".split(","), WHERE = "Indoor,Outdoor".split(",");
   var NAMES = { live: "Trainer", main: "Map", workout: "Targets", climb: "Climb", all: "All-in-one" };
-  var VAL = { p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile 6 fields", pr3: "Climb profile 3 fields", pr0: "Climb profile only", sb: "Session bars", gp: "Progress swipe", gpc: "Climb bar", gpd: "Duration bar", gpk: "Distance bar", sg: "Segment bar" };
-  var NEED = { map: 9, pr: 9, pr3: 8, pr0: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
+  var VAL = { avh: "HR average", lvh: "HR lap avg", ivh: "HR interval avg", avc: "Cadence average", lvc: "Cadence lap avg", ivc: "Cadence interval avg", p: "3 s power", pb: "Power bar", h: "Heart rate", hb: "HR bar", z: "HR zone", c: "Cadence", np: "NP", ia: "Interval avg", dr: "Pw:HR drift", s: "Speed", g: "Gradient", d: "Distance", el: "Elevation", t: "Time", md: "Mode", nn: "Now/Next", tn: "Turn strip", map: "Map", pr: "Climb profile", pr3: "Climb profile", pr0: "Climb profile", sb: "Session bars", gp: "Progress swipe", gpc: "Climb bar", gpd: "Duration bar", gpk: "Distance bar", sg: "Segment bar" };
+  var NEED = { map: 9, pr: 6, pr3: 6, pr0: 6, sb: 6 }, HT = { 3: "⅛", 6: "¼", 8: "⅓", 9: "⅜", 12: "½", 16: "⅔", 18: "¾", 24: "Full" };
   var COLS = { "Full": "1", "½ + ½": "1,1", "⅓ + ⅔": "1,2", "⅔ + ⅓": "2,1", "¼ + ¾": "1,3", "¾ + ¼": "3,1", "¼ + ½ + ¼": "1,2,1", "⅓ + ⅓ + ⅓": "1,1,1", "¼ + ¼ + ¼ + ¼": "1,1,1,1" };
   var TPL = { "Trainer": "3:t,md|6:pb|6:hb|3:c,ia,dr", "Trainer Steps": "3:t,md|3:nn|6:pb|6:hb|3:c", "Map": "9:map|3:p,np|3:h,c|3:s,g", "Targets": "3:tn|6:t|6:p|6:h|3:c", "Climb": "3:tn|3:p,z|9:pr|3:g|3:c,np", "All-in-one": "9:map|3:p,h,c,np|12:pr", "Numbers": "6:p,np|6:h,c|6:s,g|6:d,el", "Big Numbers": "6:s|6:p|6:z|6:c,np" };
   function tplRows(n) { return TPL[n].split("|").map(function(r) { var a = r.split(":"); return { h: Number(a[0]), c: a[1].split(",").map(function(v) { return { w: 1, v: v }; }) }; }); }
   function pgRows(m) { if (!m.rows) { m.rows = (m.cells || new Array()).map(function(x) { return { h: 3, c: new Array({ w: 1, v: x.v }) }; }); delete m.cells; } return m.rows; }
   function isPr(v) { return v === "pr" || v === "pr3" || v === "pr0"; }
-  PG.mine.forEach(function(m) { (m.rows || new Array()).forEach(function(r) { r.c.forEach(function(c) { if (c.v === "pr" && r.h < 9) c.v = r.h >= 8 ? "pr3" : "pr0"; }); }); });
+  PG.mine.forEach(function(m) { (m.rows || new Array()).forEach(function(r) { r.c.forEach(function(c) { if (c.v === "pr3" || c.v === "pr0") c.v = "pr"; }); }); });
   function pgName(id) { return id === "extras" ? (state.env === "Outdoor" ? "Numbers" : "Trainer Steps") : NAMES[id]; }
   function pgType() { return state.mode === "free" ? TYPES[0] : state.mode === "zone" ? TYPES[1] : /bld|build|own|custom/.test(state.mode) ? TYPES[3] : TYPES[2]; }
   function pgFits(r) { return !!r && !!r.types && !!r.where && r.types.indexOf(pgType()) >= 0 && r.where.indexOf(state.env) >= 0; }
@@ -3213,6 +3212,14 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     var v = gpViews(); PG.gpv = v[(v.indexOf(gpView()) + (d < 0 ? 1 : v.length - 1)) % v.length]; pgSave(); gpRedraw(); });
   function pgHas(v) { if ((window.NG || {}).map && v === "map") return false; if (v === "gpc") return gpClimbs(); if (v === "map" || isPr(v)) return !!route; if (v === "tn") return !!route && state.env === "Outdoor" && (turnBn || dirOff || rw.off > 50); if (v === "sg") return !!route && state.env === "Outdoor"; if (v === "nn" && !nnBn) return false; if (v === "sb" || v === "nn") return state.mode !== "free"; return true; }
   function avg(a, i) { var n = 0, s = 0; a.forEach(function(r) { var x = r.at(i); if (x !== null) { s += x; n++; } }); return n ? s / n : null; }
+  // col 1 = heart rate, col 2 = cadence; zeros (coasting, dropouts) are left out
+  function avgOf(rec, col, scope, lapStart, free) {
+    if (!rec.length || (scope === "i" && free)) return null;
+    var from = scope === "l" ? lapStart : 0, i, x, sum = 0, n = 0;
+    if (scope === "i") { from = rec.length - 1; while (from > 0 && rec[from - 1][3] === rec[rec.length - 1][3]) from--; }
+    for (i = from; i < rec.length; i++) { x = rec[i][col]; if (x > 0) { sum += x; n++; } }
+    return n ? Math.round(sum / n) : null;
+  }
   function pgVal(v) {
     var g = gpsRec(), w = getWorkout(), p = stepAt(w, state.elapsedSec), pw = live.hasP ? Math.round(pow3()) : null, hr = live.hasH ? live.hr : null, x = null, i, q = 0, n = 0, s;
     if (v === "p" || v === "pb") x = pw;
@@ -3223,6 +3230,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     else if (v === "ia") { s = avg(live.rec.slice(-Math.max(1, p.step.durationSec - p.rem)), 0); if (s !== null && live.rec.length) x = Math.round(s); }
     else if (v === "dr" && live.rec.length >= 600) { var a = live.rec.slice(0, live.rec.length >> 1), b = live.rec.slice(live.rec.length >> 1), r1 = avg(a, 0) / avg(a, 1), r2 = avg(b, 0) / avg(b, 1); if (isFinite(r1 / r2)) x = ((r1 / r2 - 1) * 100).toFixed(1) + "%"; }
     else if (v === "s") x = spd;
+    else if (/^[ali]v[hc]$/.test(v)) x = avgOf(live.rec, v.charAt(2) === "h" ? 1 : 2, v.charAt(0), live.laps.at(-1) || 0, state.mode === "free");
     else if (v === "g" && route && g) { var at = segAlong(g[0], g[1]).d; x = (segEle(Math.min(route.len, at + 50)) - segEle(Math.max(0, at - 50))).toFixed(1) + "%"; }
     else if (v === "d" && g) x = (g[3] / 1000).toFixed(2);
     else if (v === "el" && g) x = Math.round(g[4]);
@@ -3522,12 +3530,12 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var hs = Object.keys(HT).map(Number).filter(function(h) { return h <= r.h + left; }).map(function(h) { return pgBtn(HT[h], function() { change(function() { r.h = h; }); }, r.h === h); });
       var cs = Object.keys(COLS).map(function(k) { var w = COLS[k].split(",").map(Number); return pgBtn(k, function() { change(function() { r.c = w.map(function(x, n) { return { w: x, v: r.c[n] ? r.c[n].v : "" }; }); sel.j = 0; }); }, r.c.map(function(x) { return x.w; }).join() === COLS[k]); });
       var grp = el("div", "");
-      new Array(new Array("Power", "p np ia"), new Array("Heart rate", "h dr"), new Array("Ride data", "c s d t g el"), new Array("Climb profile", "pr pr3 pr0"), new Array("Route", "map tn gp sg"), new Array("Session", "nn sb")).forEach(function(q) {
+      new Array(new Array("Power", "p np ia"), new Array("Heart rate", "h avh lvh ivh dr"), new Array("Ride data", "c avc lvc ivc s d t g el"), new Array("Climb profile", "pr"), new Array("Route", "map tn gp sg"), new Array("Session", "nn sb")).forEach(function(q) {
         var bs = q.at(1).split(" ").filter(function(v) { return !NEED[v] || (r.c.length === 1 && r.h >= NEED[v]); }).map(function(v) { return pgBtn(VAL[v], function() { change(function() { c.v = v; }); }, c.v === v); });
         var cl = q.at(0) === "Climb profile";
         if (!bs.length && !cl) return;
         grp.append(el("div", "text-xs font-bold mt-2", q.at(0)));
-        if (cl) grp.append(el("div", "text-xs", "Full width. Height: 6 fields \u215C, 3 fields \u2153, profile only \u00BC."));
+        if (cl) grp.append(el("div", "text-xs", "Full width, \u00BC height or more. Taller shows more fields."));
         if (bs.length) grp.append(pgRow.apply(null, bs));
       });
       function move(d) { var k = sel.i + d; if (k < 0 || k >= m.rows.length) return; change(function() { m.rows.splice(k, 0, m.rows.splice(sel.i, 1)[0]); sel.i = k; }); }
