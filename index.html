@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step103 centred start, tap-to-edit bars · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step104 build your own with bars · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3828,15 +3828,17 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
         var c = el("div", ""); c.style.cssText = "width:100%;height:" + Math.round(HT2[k.z] / 1.5) + "%;background:" + (i === sel ? "#9a3412" : "#f97316") + ";";
         d.append(c); d.addEventListener("click", function() { sel = i; show("edit"); }); strip.append(d);
       });
-      var total = buildCustom(draft).totalSec;
-      box.append(strip, el("div", "text-sm", Math.round(total / 60) + " min total \u00B7 tap a bar to edit"));
+      var built = buildCustom(draft), total = built.totalSec, sq = built.steps.reduce(function(a, x) { return a + x.durationSec * Math.pow(x.ftpPct / 100, 2); }, 0);
+      box.append(row(new Array("Outdoor", "Indoor").map(function(e) { return btn(e, function() { if (state.isRunning) return; (e === "Outdoor" ? btnOut : btnIn).click(); show("edit"); }, state.env === e); })));
+      box.append(strip, el("div", "text-sm", Math.round(total / 60) + " min total \u00B7 planned TSS " + Math.round(sq / 36) + " \u00B7 tap a bar to edit"));
       var b = bl[sel - 1];
       if (!b) { var key = sel === 0 ? "wu" : "cd"; box.append(stepper(sel === 0 ? "Warm-up" : "Cool-down", draft[key] + " min", function() { draft[key] = Math.max(0, draft[key] - 1); }, function() { draft[key] = Math.min(30, draft[key] + 1); })); }
       else {
         var keys = Object.keys(ZT), move = function(n) { b.z = keys.at(Math.max(0, Math.min(keys.length - 1, keys.indexOf(b.z) + n))); };
         box.append(stepper("Zone", ZT[b.z].l, function() { move(-1); }, function() { move(1); }),
           stepper("Time", b.min + " min", function() { b.min = Math.max(0.25, b.min - (b.min > 1 ? 1 : 0.25)); }, function() { b.min = Math.min(300, b.min + (b.min >= 1 ? 1 : 0.25)); }),
-          stepper("Repeats", String(b.reps), function() { b.reps = Math.max(1, b.reps - 1); }, function() { b.reps = Math.min(30, b.reps + 1); if (!b.rest) b.rest = 2; }));
+          stepper("Repeats", String(b.reps), function() { b.reps = Math.max(1, b.reps - 1); }, function() { b.reps = Math.min(30, b.reps + 1); if (!b.rest) b.rest = 3; }));
+        if (b.reps > 1) box.append(stepper("Rest", b.rest + " min", function() { b.rest = Math.max(0, b.rest - 1); }, function() { b.rest = Math.min(30, b.rest + 1); }));
       }
       var add = btn("Add after", function() { var at = Math.min(sel, bl.length); bl.splice(at, 0, { z: "z2", min: 5, reps: 1, rest: 0 }); sel = at + 1; show("edit"); });
       var del = btn("Delete", function() { if (b && bl.length > 1) { bl.splice(sel - 1, 1); show("edit"); } });
@@ -3844,13 +3846,20 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       var msg = el("div", "text-sm font-bold", "");
       var save = btn("Save", function() {
         var n = draft.name.trim(); if (!n) { msg.textContent = "Type a name first."; return; }
-        var list = bldSaved().filter(function(x) { return x.name !== n; }), copy = JSON.parse(JSON.stringify(draft)); copy.name = n; list.unshift(copy); bldStore(list); bldSavedList(); msg.textContent = "Saved to My sessions.";
+        var list = bldSaved().filter(function(x) { return x.name !== n; }), copy = JSON.parse(JSON.stringify(draft)); copy.name = n; list.unshift(copy); bldStore(list); bldSavedList(); show("edit");
       });
       var go = btn("Load to ride", function() {
         if (state.isRunning) { msg.textContent = "Pause the timer first."; return; }
         state.custom = JSON.parse(JSON.stringify(draft)); state.elapsedSec = 0; renderWorkouts(); showTab("ride");
       }, true);
       box.append(row(new Array(add, del)), row(new Array(name, save)), msg, row(new Array(go)));
+      var mine = bldSaved();
+      if (mine.length) box.append(el("div", "text-sm font-bold", "My sessions"));
+      mine.forEach(function(m, i) {
+        var open = btn(m.name, function() { draft = JSON.parse(JSON.stringify(m)); sel = 1; show("edit"); });
+        var gone = btn("\u2715", function() { if (gone.textContent !== "Delete?") { gone.textContent = "Delete?"; return; } var a = bldSaved(); a.splice(i, 1); bldStore(a); bldSavedList(); show("edit"); });
+        gone.style.flex = "0 0 88px"; box.append(row(new Array(open, gone)));
+      });
     }
     function show(view) {
       box.innerHTML = ""; tabs.plan.classList.toggle("stHide", view !== "all");
@@ -3862,7 +3871,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       box.append(row(new Array("Outdoor", "Indoor").map(function(e) { return btn(e, function() { (e === "Outdoor" ? btnOut : btnIn).click(); if (pick) load(pick.at(0), pick.at(1)); else show("session"); }, state.env === e); })));
       box.append(row(new Array(new Array("30 min", "z1", 30), new Array("45 min", "z3", 45), new Array("60 min", "z4", 60)).map(function(q) { return btn(q.at(0), function() { load(q.at(1), q.at(2)); }, pick && pick.at(1) === q.at(2)); })));
       if (pick) { preview(); box.append(row(new Array(btn("Edit bars", function() { draft = toDraft(); sel = 1; show("edit"); })))); box.append(row(new Array(btn("Load to ride", function() { showTab("ride"); }, true)))); }
-      box.append(row(new Array(btn("Zone ride", function() { setMode("zone"); show("all"); }), btn("Build your own", function() { setMode("session"); show("all"); presOpen("bld"); }))));
+      box.append(row(new Array(btn("Zone ride", function() { setMode("zone"); show("all"); }), btn("Build your own", function() { setMode("session"); if (state.mode !== "session") return; draft = { name: "", wu: 10, cd: 5, blocks: new Array({ z: "z2", min: 20, reps: 1, rest: 3 }) }; sel = 1; show("edit"); }))));
       box.append(row(new Array(btn("All workouts", function() { setMode("session"); show("all"); }))));
     }
     var plain = showTab;
