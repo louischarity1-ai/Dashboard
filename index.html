@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step104 build your own with bars · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step105 all workouts, zone ride, power or HR · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3791,20 +3791,63 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
         (env === "Outdoor" ? btnOut : btnIn).click(); showTab("ride");
       }); return b;
     }
+    var cat = "all";
+    function pmRow(view) {
+      return row(new Array(new Array("power", "Power"), new Array("hr", "Heart rate")).map(function(o) { return btn(o.at(1), function() { primary = o.at(0); try { localStorage.setItem("cyc_primary_v1", primary); } catch (e) {} applyPrimary(); syncPr(); show(view); }, primary === o.at(0)); }));
+    }
+    function envRow(after) {
+      return row(new Array("Outdoor", "Indoor").map(function(e) { return btn(e, function() { if (state.isRunning) return; (e === "Outdoor" ? btnOut : btnIn).click(); after(); }, state.env === e); }));
+    }
+    function bars(steps, h) {
+      var strip = el("div", ""), top = 1, key = primary === "hr" ? "lthrPct" : "ftpPct";
+      steps.forEach(function(x) { top = Math.max(top, x[key]); });
+      strip.style.cssText = "display:flex;align-items:flex-end;width:100%;height:" + h + "px;";
+      steps.forEach(function(x) { var d = el("div", ""); d.style.cssText = "flex:" + x.durationSec + " 0 0;min-width:0;height:" + Math.round(x[key] / top * 100) + "%;background:#f97316;border-right:1px solid var(--page,#fff);"; strip.append(d); });
+      return strip;
+    }
+    function stats(w) {
+      var tot = 0, sq = 0; w.steps.forEach(function(x) { tot += x.durationSec; sq += x.durationSec * Math.pow(x.ftpPct / 100, 2); });
+      return Math.round(tot / 60) + " min \u00B7 IF " + Math.sqrt(sq / tot).toFixed(2) + " \u00B7 TSS " + Math.round(sq / 36);
+    }
+    function open(cid, idx, mins) {
+      setMode("session"); if (state.mode !== "session") return;
+      var env = state.env; idx = Math.min(idx, PROTOCOLS[cid][env].length - 1);
+      (env === "Outdoor" ? btnOut : btnIn).click(); state.custom = null; state.catId = cid; catSelect.value = cid; state.workoutIdx = idx; renderWorkouts();
+      pick = new Array(cid, mins, idx); show("session");
+    }
+    function list() {
+      var pills = row(new Array(btn("All", function() { cat = "all"; show("list"); }, cat === "all")).concat(CATEGORIES.map(function(c) { return btn(c.name.split(" (")[0].split(" /")[0], function() { cat = c.id; show("list"); }, cat === c.id); })));
+      pills.style.overflowX = "auto"; Array.from(pills.children).forEach(function(b) { b.style.cssText += ";flex:0 0 auto;min-height:44px;padding:0 14px;font-size:15px;"; });
+      box.append(envRow(function() { show("list"); }), pills, row(new Array(btn("My sessions", function() { setMode("session"); if (state.mode !== "session") return; draft = { name: "", wu: 10, cd: 5, blocks: new Array({ z: "z2", min: 20, reps: 1, rest: 3 }) }; sel = 1; show("edit"); }), btn("Search and filters", function() { setMode("session"); show("all"); }))));
+      CATEGORIES.forEach(function(c) {
+        if (cat !== "all" && cat !== c.id) return;
+        ((PROTOCOLS[c.id] || {})[state.env] || new Array()).forEach(function(n, i) {
+          var w = buildWorkout(c.id, state.env, i), card = el("button", "pal-btn");
+          card.style.cssText = "display:block;flex:none;width:100%;text-align:left;border-radius:18px;padding:10px 12px;";
+          card.append(bars(w.steps, 28), el("div", "text-base font-bold", w.title), el("div", "text-sm", stats(w)));
+          card.addEventListener("click", function() { open(c.id, i, 0); }); box.append(card);
+        });
+      });
+    }
+    function zone() {
+      var hr = state.zk === "hr", max = hr ? 5 : 6, zn = Math.min(state.zn, max), rg = hr ? HZR[zn] : PZR[zn], base = hr ? state.lthr : state.ftp;
+      function set(k, n) { state.zk = k; state.zn = n; modeSave(); applyModeUI(); renderWorkouts(); show("zone"); }
+      box.append(envRow(function() { show("zone"); }), row(new Array(btn("Power", function() { set("power", state.zn); }, !hr), btn("Heart rate", function() { set("hr", Math.min(5, state.zn)); }, hr))));
+      for (var a = 1; a <= max; a += 3) { var line = new Array(); for (var z = a; z < a + 3 && z <= max; z++) line.push(function(n) { return btn("Z" + n, function() { set(state.zk, n); }, zn === n); }(z)); box.append(row(line)); }
+      var bar = el("div", ""), wrap = el("div", ""); wrap.style.cssText = "height:90px;display:flex;align-items:flex-end;"; bar.style.cssText = "width:100%;background:#f97316;border-radius:8px;height:" + Math.round(20 + zn / 6 * 80) + "%;"; wrap.append(bar);
+      box.append(wrap, el("div", "text-base font-bold", "Zone " + zn + " \u00B7 " + rg[0] + "\u2013" + rg[1] + "% " + (hr ? "LTHR" : "FTP") + " \u00B7 " + Math.round(rg[0] / 100 * base) + "\u2013" + Math.round(rg[1] / 100 * base) + (hr ? " bpm" : " W")), el("div", "text-sm", "No time limit"));
+      box.append(row(new Array(btn("Edit bars", function() { setMode("session"); if (state.mode !== "session") return; primary = state.zk; applyPrimary(); syncPr(); draft = { name: "", wu: 10, cd: 5, blocks: new Array({ z: "z" + zn, min: 20, reps: 1, rest: 3 }) }; sel = 1; show("edit"); }))));
+      box.append(row(new Array(btn("Load to ride", function() { primary = state.zk; applyPrimary(); syncPr(); showTab("ride"); }, true))));
+    }
     function load(cid, mins) {
       setMode("session"); if (state.mode !== "session") return;
       var env = state.env, best = 0, gap = 1e9;
       PROTOCOLS[cid][env].forEach(function(n, i) { var d = Math.abs(buildWorkout(cid, env, i).totalSec - mins * 60); if (d < gap) { gap = d; best = i; } });
-      (env === "Outdoor" ? btnOut : btnIn).click(); state.catId = cid; catSelect.value = cid; state.workoutIdx = best; renderWorkouts();
-      pick = new Array(cid, mins); show("session");
+      open(cid, best, mins);
     }
     function preview() {
-      var w = getWorkout(), tot = 0, sq = 0, top = 1, strip = el("div", "");
-      w.steps.forEach(function(x) { tot += x.durationSec; sq += x.durationSec * Math.pow(x.ftpPct / 100, 2); top = Math.max(top, x.ftpPct); });
-      strip.style.cssText = "display:flex;align-items:flex-end;height:90px;width:100%;";
-      w.steps.forEach(function(x) { var d = el("div", ""); d.style.cssText = "flex:" + x.durationSec + " 0 0;min-width:0;height:" + Math.round(x.ftpPct / top * 100) + "%;background:#f97316;border-right:1px solid var(--page,#fff);"; strip.append(d); });
-      var f = Math.sqrt(sq / tot);
-      box.append(el("div", "text-base font-bold", w.title), strip, el("div", "text-sm", Math.round(tot / 60) + " min \u00B7 planned IF " + f.toFixed(2) + " \u00B7 TSS " + Math.round(tot / 3600 * f * f * 100)));
+      var w = getWorkout();
+      box.append(el("div", "text-base font-bold", w.title), bars(w.steps, 90), el("div", "text-sm", stats(w) + " (planned)"), pmRow("session"));
     }
     function row(list) { var r = el("div", ""); r.style.cssText = "display:flex;gap:8px;"; list.forEach(function(b) { r.append(b); }); return r; }
     var HT2 = { rest: 45, z1: 55, z2: 68, z3: 83, ss: 91, z4: 100, z5: 115, z6: 135, max: 150 };
@@ -3864,15 +3907,16 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     function show(view) {
       box.innerHTML = ""; tabs.plan.classList.toggle("stHide", view !== "all");
       box.style.justifyContent = view === "start" ? "center" : ""; box.style.minHeight = view === "start" ? "calc(100dvh - 230px)" : "";
-      if (view === "edit") { box.append(row(new Array(btn("\u2039 Back", function() { show("session"); })))); editor(); return; }
+      if (view === "edit") { box.append(row(new Array(btn("\u2039 Back", function() { show("session"); })))); box.append(pmRow("edit")); editor(); return; }
+      if (view === "list" || view === "zone") { box.append(row(new Array(btn("\u2039 Back", function() { pick = null; show("session"); })))); (view === "list" ? list : zone)(); return; }
       if (view === "all") { if (!state.elapsedSec) box.append(row(new Array(btn("\u2039 Start screen", function() { show("start"); })))); return; }
       if (view === "start") { box.append(big("Outdoor"), big("Indoor"), row(new Array(btn("Select session", function() { pick = null; show("session"); }, true)))); return; }
-      box.append(row(new Array(btn("\u2039 Back", function() { show("start"); }))));
-      box.append(row(new Array("Outdoor", "Indoor").map(function(e) { return btn(e, function() { (e === "Outdoor" ? btnOut : btnIn).click(); if (pick) load(pick.at(0), pick.at(1)); else show("session"); }, state.env === e); })));
+      box.append(row(new Array(btn("\u2039 Back", function() { show(pick && !pick.at(1) ? "list" : "start"); }))));
+      box.append(row(new Array("Outdoor", "Indoor").map(function(e) { return btn(e, function() { (e === "Outdoor" ? btnOut : btnIn).click(); if (pick && pick.at(1)) load(pick.at(0), pick.at(1)); else if (pick) open(pick.at(0), pick.at(2), 0); else show("session"); }, state.env === e); })));
       box.append(row(new Array(new Array("30 min", "z1", 30), new Array("45 min", "z3", 45), new Array("60 min", "z4", 60)).map(function(q) { return btn(q.at(0), function() { load(q.at(1), q.at(2)); }, pick && pick.at(1) === q.at(2)); })));
       if (pick) { preview(); box.append(row(new Array(btn("Edit bars", function() { draft = toDraft(); sel = 1; show("edit"); })))); box.append(row(new Array(btn("Load to ride", function() { showTab("ride"); }, true)))); }
-      box.append(row(new Array(btn("Zone ride", function() { setMode("zone"); show("all"); }), btn("Build your own", function() { setMode("session"); if (state.mode !== "session") return; draft = { name: "", wu: 10, cd: 5, blocks: new Array({ z: "z2", min: 20, reps: 1, rest: 3 }) }; sel = 1; show("edit"); }))));
-      box.append(row(new Array(btn("All workouts", function() { setMode("session"); show("all"); }))));
+      box.append(row(new Array(btn("Zone ride", function() { setMode("zone"); if (state.mode === "zone") show("zone"); }), btn("Build your own", function() { setMode("session"); if (state.mode !== "session") return; draft = { name: "", wu: 10, cd: 5, blocks: new Array({ z: "z2", min: 20, reps: 1, rest: 3 }) }; sel = 1; show("edit"); }))));
+      box.append(row(new Array(btn("All workouts", function() { pick = null; show("list"); }))));
     }
     var plain = showTab;
     showTab = function(k) { plain(k); if (k === "plan") show(state.isRunning || state.elapsedSec ? "all" : "start"); };
