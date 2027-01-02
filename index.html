@@ -1729,7 +1729,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
   syncFuel(); trow("Fuel alert", gFuel); trow("Text size", gFs); trow("Session bars", gBw); gBw.parentNode.style.flexWrap = "wrap"; trow("Voice cues", gVoice); trow("Sound in silent mode", gSil); trow("Night mode", sw);
   var capTxt = function() {
     var b = navigator.bluetooth, yn = function(v) { return v ? "yes" : "no"; };
-    return "Build: step102 start screen and session presets · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
+    return "Build: step103 centred start, tap-to-edit bars · Web Bluetooth " + yn(b) + " · saved-device reconnect (getDevices) " + yn(b && typeof b.getDevices === "function") +
       " · advertisement scan " + yn(window.BluetoothDevice && "watchAdvertisements" in BluetoothDevice.prototype) +
       " · service worker " + yn("serviceWorker" in navigator) + " · wake lock " + yn("wakeLock" in navigator) +
       " · speech " + yn("speechSynthesis" in window) + " · Web Audio " + yn(window.AudioContext || window.webkitAudioContext) + " · audio session " + yn(navigator.audioSession) + " · share files " + yn(navigator.canShare) + " · pointer events " + yn(window.PointerEvent) + " · geolocation " + yn(navigator.geolocation);
@@ -3778,7 +3778,7 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
     ngOpen("GPX loaded: show what you hid?", new Array(new Array("Restore", function() { NG = {}; ngApply(); }), new Array("Keep hidden", function() {})));
   }, 400);
   setTimeout(function() {
-    var box = el("div", ""), pick = null; box.id = "stBox"; box.style.cssText = "display:flex;flex-direction:column;gap:12px;padding:12px;width:100%;box-sizing:border-box;";
+    var box = el("div", ""), pick = null, draft = null, sel = 1; box.id = "stBox"; box.style.cssText = "display:flex;flex-direction:column;gap:12px;padding:12px;width:100%;box-sizing:border-box;";
     tabs.plan.prepend(box);
     function btn(text, fn, on) {
       var b = el("button", "pal-btn", text); b.style.cssText = "flex:1;min-height:52px;border-radius:26px;font-size:18px;font-weight:700;" + (on ? "border:2px solid #f97316 !important;" : ""); b.addEventListener("click", fn); return b;
@@ -3807,14 +3807,61 @@ html[data-font="new"] body .wm{font-family:EtSerif,EtNarrow,serif !important;fon
       box.append(el("div", "text-base font-bold", w.title), strip, el("div", "text-sm", Math.round(tot / 60) + " min \u00B7 planned IF " + f.toFixed(2) + " \u00B7 TSS " + Math.round(tot / 3600 * f * f * 100)));
     }
     function row(list) { var r = el("div", ""); r.style.cssText = "display:flex;gap:8px;"; list.forEach(function(b) { r.append(b); }); return r; }
+    var HT2 = { rest: 45, z1: 55, z2: 68, z3: 83, ss: 91, z4: 100, z5: 115, z6: 135, max: 150 };
+    function toDraft() {
+      var st = getWorkout().steps, n = st.length, d = { name: "", wu: Math.round(st.at(0).durationSec / 60), cd: Math.round(st.at(n - 1).durationSec / 60), blocks: new Array() };
+      st.slice(1, n - 1).forEach(function(x) { var f = x.ftpPct, z = x.max ? "max" : f < 56 ? "z1" : f < 76 ? "z2" : f < 88 ? "z3" : f < 95 ? "ss" : f < 106 ? "z4" : f < 121 ? "z5" : "z6"; d.blocks.push({ z: z, min: Math.max(0.25, Math.round(x.durationSec / 15) / 4), reps: 1, rest: 0 }); });
+      return d;
+    }
+    function stepper(name, value, down, up) {
+      var r = el("div", ""), t = el("div", "text-base font-bold", name), v = el("div", "text-base font-bold", value);
+      r.style.cssText = "display:flex;align-items:center;gap:8px;"; t.style.flex = "1"; v.style.cssText = "min-width:88px;text-align:center;";
+      var a = btn("\u2212", function() { down(); show("edit"); }), b = btn("+", function() { up(); show("edit"); }); a.style.flex = b.style.flex = "0 0 56px";
+      r.append(t, a, v, b); return r;
+    }
+    function editor() {
+      var bl = draft.blocks; sel = Math.max(0, Math.min(sel, bl.length + 1));
+      var strip = el("div", ""); strip.style.cssText = "display:flex;align-items:flex-end;height:110px;width:100%;";
+      new Array({ z: "z1", min: draft.wu }).concat(bl, new Array({ z: "z1", min: draft.cd })).forEach(function(k, i) {
+        var len = k.min * (k.reps || 1) + (k.rest || 0) * ((k.reps || 1) - 1), d = el("div", "");
+        d.style.cssText = "flex:" + Math.max(len, 0.5) + " 0 0;min-width:6px;cursor:pointer;height:100%;display:flex;align-items:flex-end;border-right:1px solid var(--page,#fff);";
+        var c = el("div", ""); c.style.cssText = "width:100%;height:" + Math.round(HT2[k.z] / 1.5) + "%;background:" + (i === sel ? "#9a3412" : "#f97316") + ";";
+        d.append(c); d.addEventListener("click", function() { sel = i; show("edit"); }); strip.append(d);
+      });
+      var total = buildCustom(draft).totalSec;
+      box.append(strip, el("div", "text-sm", Math.round(total / 60) + " min total \u00B7 tap a bar to edit"));
+      var b = bl[sel - 1];
+      if (!b) { var key = sel === 0 ? "wu" : "cd"; box.append(stepper(sel === 0 ? "Warm-up" : "Cool-down", draft[key] + " min", function() { draft[key] = Math.max(0, draft[key] - 1); }, function() { draft[key] = Math.min(30, draft[key] + 1); })); }
+      else {
+        var keys = Object.keys(ZT), move = function(n) { b.z = keys.at(Math.max(0, Math.min(keys.length - 1, keys.indexOf(b.z) + n))); };
+        box.append(stepper("Zone", ZT[b.z].l, function() { move(-1); }, function() { move(1); }),
+          stepper("Time", b.min + " min", function() { b.min = Math.max(0.25, b.min - (b.min > 1 ? 1 : 0.25)); }, function() { b.min = Math.min(300, b.min + (b.min >= 1 ? 1 : 0.25)); }),
+          stepper("Repeats", String(b.reps), function() { b.reps = Math.max(1, b.reps - 1); }, function() { b.reps = Math.min(30, b.reps + 1); if (!b.rest) b.rest = 2; }));
+      }
+      var add = btn("Add after", function() { var at = Math.min(sel, bl.length); bl.splice(at, 0, { z: "z2", min: 5, reps: 1, rest: 0 }); sel = at + 1; show("edit"); });
+      var del = btn("Delete", function() { if (b && bl.length > 1) { bl.splice(sel - 1, 1); show("edit"); } });
+      var name = el("input", ""); name.type = "text"; name.placeholder = "Name to save"; name.value = draft.name; name.style.cssText = "flex:2;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px;font-size:16px;"; name.addEventListener("input", function() { draft.name = name.value; });
+      var msg = el("div", "text-sm font-bold", "");
+      var save = btn("Save", function() {
+        var n = draft.name.trim(); if (!n) { msg.textContent = "Type a name first."; return; }
+        var list = bldSaved().filter(function(x) { return x.name !== n; }), copy = JSON.parse(JSON.stringify(draft)); copy.name = n; list.unshift(copy); bldStore(list); bldSavedList(); msg.textContent = "Saved to My sessions.";
+      });
+      var go = btn("Load to ride", function() {
+        if (state.isRunning) { msg.textContent = "Pause the timer first."; return; }
+        state.custom = JSON.parse(JSON.stringify(draft)); state.elapsedSec = 0; renderWorkouts(); showTab("ride");
+      }, true);
+      box.append(row(new Array(add, del)), row(new Array(name, save)), msg, row(new Array(go)));
+    }
     function show(view) {
       box.innerHTML = ""; tabs.plan.classList.toggle("stHide", view !== "all");
+      box.style.justifyContent = view === "start" ? "center" : ""; box.style.minHeight = view === "start" ? "calc(100dvh - 230px)" : "";
+      if (view === "edit") { box.append(row(new Array(btn("\u2039 Back", function() { show("session"); })))); editor(); return; }
       if (view === "all") { if (!state.elapsedSec) box.append(row(new Array(btn("\u2039 Start screen", function() { show("start"); })))); return; }
       if (view === "start") { box.append(big("Outdoor"), big("Indoor"), row(new Array(btn("Select session", function() { pick = null; show("session"); }, true)))); return; }
       box.append(row(new Array(btn("\u2039 Back", function() { show("start"); }))));
       box.append(row(new Array("Outdoor", "Indoor").map(function(e) { return btn(e, function() { (e === "Outdoor" ? btnOut : btnIn).click(); if (pick) load(pick.at(0), pick.at(1)); else show("session"); }, state.env === e); })));
       box.append(row(new Array(new Array("30 min", "z1", 30), new Array("45 min", "z3", 45), new Array("60 min", "z4", 60)).map(function(q) { return btn(q.at(0), function() { load(q.at(1), q.at(2)); }, pick && pick.at(1) === q.at(2)); })));
-      if (pick) { preview(); box.append(row(new Array(btn("Load to ride", function() { showTab("ride"); }, true)))); }
+      if (pick) { preview(); box.append(row(new Array(btn("Edit bars", function() { draft = toDraft(); sel = 1; show("edit"); })))); box.append(row(new Array(btn("Load to ride", function() { showTab("ride"); }, true)))); }
       box.append(row(new Array(btn("Zone ride", function() { setMode("zone"); show("all"); }), btn("Build your own", function() { setMode("session"); show("all"); presOpen("bld"); }))));
       box.append(row(new Array(btn("All workouts", function() { setMode("session"); show("all"); }))));
     }
